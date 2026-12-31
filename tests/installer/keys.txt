@@ -43,3 +43,21 @@ press Form 113
 up Form 81
 up Edit 81
 a|
+down Memo 67
+press Memo 99
+up Memo 67
+down Memo 9
+press Memo 9
+up Memo 9
+down Memo 81
+press Memo 113
+up Memo 81
+shift down Memo 16
+shift down Memo 9
+press Memo 9
+up Memo 9
+up Memo 16
+down Memo 68
+press Memo 100
+up Memo 68
+before|c		d

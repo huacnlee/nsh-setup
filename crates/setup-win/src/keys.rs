@@ -7,7 +7,7 @@ use std::{ptr::null_mut, sync::OnceLock};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, WPARAM},
     UI::{
-        Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT},
+        Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT, VK_TAB},
         WindowsAndMessaging::{
             CallNextHookEx, GA_ROOT, GW_OWNER, GetAncestor, GetWindow, GetWindowThreadProcessId,
             HC_ACTION, MSG, PM_REMOVE, SetWindowsHookExW, WH_GETMESSAGE, WM_CHAR, WM_KEYDOWN,
@@ -51,6 +51,9 @@ fn tell(message: &MSG) {
     let event = match message.message {
         WM_KEYDOWN | WM_SYSKEYDOWN => Event::Down(code, held()),
         WM_KEYUP | WM_SYSKEYUP => Event::Up(code, held()),
+        // A field gets this one from the window, which tells of it itself. Control and I give the same letter.
+        // SAFETY: the function has no conditions.
+        WM_CHAR if code == VK_TAB && unsafe { GetKeyState(i32::from(VK_TAB)) } < 0 => return,
         WM_CHAR => Event::Letter(code),
         _ => return,
     };

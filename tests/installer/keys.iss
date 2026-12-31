@@ -38,7 +38,7 @@ begin
     Key := #0;
 end;
 
-procedure Show(Title: String; Previews: Boolean; Style: TFormBorderStyle);
+procedure Show(Title: String; Previews: Boolean; Style: TFormBorderStyle; InMemo: Boolean);
 var
   Form: TSetupForm;
   Edit: TNewEdit;
@@ -75,7 +75,14 @@ begin
   Button.Top := 150;
   Button.Cancel := True;
   Button.ModalResult := mrCancel;
-  Form.ActiveControl := Edit;
+  Button.Default := InMemo;
+  // The memo takes the Tab key as a letter, and leaves the Enter key to the button.
+  Memo.WantTabs := InMemo;
+  Memo.WantReturns := not InMemo;
+  if InMemo then
+    Form.ActiveControl := Memo
+  else
+    Form.ActiveControl := Edit;
   Form.ShowModal;
   Heard := Heard + Edit.Text + '|' + Memo.Text + #13#10;
   Form.Free;
@@ -83,10 +90,12 @@ end;
 
 function InitializeSetup: Boolean;
 begin
-  Show('Keys', False, bsDialog);
+  Show('Keys', False, bsDialog, False);
   // The second window must not hear of the last key of the first.
   Sleep(1000);
-  Show('Previewed keys', True, bsToolWindow);
+  Show('Previewed keys', True, bsToolWindow, False);
+  Sleep(1000);
+  Show('Keys with tabs', False, bsDialog, True);
   SaveStringToFile(ExpandConstant('{param:OUT}'), Heard, False);
   Result := False;
 end;

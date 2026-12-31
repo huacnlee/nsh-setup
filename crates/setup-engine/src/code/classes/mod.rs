@@ -80,6 +80,8 @@ struct Object {
 pub(super) struct Objects {
     list: Vec<Option<Object>>,
     controls: HashMap<Id, ObjectRef>,
+    /// What the windows of Setup belong to, once it is there.
+    application: ObjectRef,
     /// The number of the next page.
     next_page: i32,
 }
@@ -123,6 +125,18 @@ impl Objects {
         if let Some(owner) = self.get_mut(owner) {
             owner.components.push(object);
         }
+    }
+
+    /// The owner of the windows of Setup. Two components without a name come before them, as in the original.
+    fn application(&mut self) -> ObjectRef {
+        if self.application == ObjectRef::NIL {
+            self.application = self.add("TComponent", Body::None);
+            for _ in 0..2 {
+                let component = self.add("TComponent", Body::None);
+                self.set_owner(component, self.application);
+            }
+        }
+        self.application
     }
 
     /// The component with a name.
@@ -219,6 +233,9 @@ impl App {
         if let Some(form) = form {
             let owner = self.object_of(form);
             self.code.objects.set_owner(object, owner);
+        } else if matches!(class, "TWizardForm" | "TUninstallProgressForm") {
+            let owner = self.code.objects.application();
+            self.code.objects.set_owner(object, owner);
         }
         object
     }
@@ -241,12 +258,12 @@ impl App {
         Ok(())
     }
 
-    /// Whether a box for lines keeps the Enter key. Only some boxes of the program do not.
+    /// Whether a box for lines keeps the Enter key. Those of the wizard that only show a text do not.
     pub(crate) fn keeps_returns(&self, id: Id) -> bool {
         let object = self.code.objects.controls.get(&id);
         let own = object.and_then(|object| self.code.objects.get(*object));
         let value = own.and_then(|own| own.values.get("wantreturns")?.as_bool());
-        value.unwrap_or(true)
+        value.unwrap_or_else(|| !self.ui.get().tree[id].look.leaves_returns)
     }
 
     /// Says once in the log that a key was not changed by the script, whose control uses it already.
@@ -520,10 +537,6 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, class: &str) -> Answer
         return Ok(value.clone());
     }
     match key.as_str() {
-        // The windows of Setup belong to an object that is not there.
-        "owner" if matches!(class, "TWizardForm" | "TUninstallProgressForm") => {
-            missing(class, call.name)
-        }
         "owner" => answer(own.owner),
         "name" => answer(own.name.as_str()),
         "tag" | "designinfo" => answer(0),

@@ -3,7 +3,8 @@
 import { cleanup, computed, effect, Image, keymap, signal, untracked, View, type ViewRef } from "nsh";
 import { Window, type WindowRef } from "nsh/desktop";
 import { Installer, type Form, type ViewNode } from "setup-native";
-import { hasOwnControls, isListOpen, TITLE_BAR_HEIGHT, TitleBar } from "../ui";
+import { type FieldRef, hasOwnControls, isListOpen, TITLE_BAR_HEIGHT, TitleBar } from "../ui";
+import { fieldLetters } from "./events";
 import { Nodes, type FormContext } from "./node";
 
 /** The kinds that the Enter key presses, instead of the default button. */
@@ -20,7 +21,13 @@ const LEAVES_ARROWS = new Set<ViewNode["kind"]>(["button", "pictureButton", "che
 const NEVER_FOCUSED = new Set<ViewNode["kind"]>(["panel", "page", "label", "image", "progress", "line"]);
 
 /** Binds the keys of a window. */
-function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => number | null, choose: (node: ViewNode) => void) {
+function bindKeys(
+  form: () => Form,
+  refs: Map<number, ViewRef>,
+  fields: Map<number, FieldRef>,
+  focused: () => number | null,
+  choose: (node: ViewNode) => void,
+) {
   const find = (is: (node: ViewNode) => boolean) => form().nodes.find(is);
   const submit = () => {
     const current = find((node) => node.id === focused());
@@ -32,6 +39,27 @@ function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => n
     if (isListOpen()) return;
     keymap.bind("enter", submit, { overFocused: true });
     keymap.bind("escape", () => press(find((node) => node.isCancel)), { when: "always" });
+  });
+  // A box for lines can take the Tab key as a letter, and leave the Enter key to the window.
+  const box = computed(() => {
+    const node = find((node) => node.id === focused());
+    return node?.kind === "memo" || node?.kind === "richText" ? node : undefined;
+  });
+  const type = (letter: string, text: string) => {
+    const node = untracked(box);
+    if (!node) return;
+    fieldLetters(node)?.({ key: letter });
+    if (!node.isReadOnly) fields.get(node.id)?.insertText(text);
+  };
+  const wantsTabs = computed(() => box()?.wantsTabs ?? false);
+  const leavesReturns = computed(() => box()?.leavesReturns ?? false);
+  effect(() => {
+    if (!wantsTabs()) return;
+    const tab = () => type("\t", "\t");
+    keymap.bind({ tab, "shift+tab": tab }, { when: "always", overFocused: true });
+  });
+  effect(() => {
+    if (leavesReturns()) keymap.bind("enter", submit, { when: "always", overFocused: true });
   });
   // Alt and a letter go to the control whose text marks it.
   const marked = (node: ViewNode) => [node.mnemonic, ...node.rows.map((row) => row.mnemonic)];
@@ -96,6 +124,7 @@ function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => n
 
 function Content(props: { form: Form; isMaximized: boolean }) {
   const refs = new Map<number, ViewRef>();
+  const fields = new Map<number, FieldRef>();
   const focused = signal<number | null>(null);
   // The Tab key passes by a radio button beside a checked one, which so cannot have the keyboard until it is chosen.
   const chosen = signal<number | null>(null);
@@ -109,12 +138,14 @@ function Content(props: { form: Form; isMaximized: boolean }) {
   const submit = bindKeys(
     () => props.form,
     refs,
+    fields,
     () => focused(),
     choose,
   );
   const context: FormContext = {
     nodes: () => props.form.nodes,
     refs,
+    fields,
     submit,
     choose,
     chosen: () => chosen(),

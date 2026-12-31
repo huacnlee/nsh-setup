@@ -6,6 +6,8 @@ export interface FieldRef {
   readonly node: ViewRef;
   focus(): void;
   setSelection(start: number, end: number): void;
+  /** Types a text in place of the selection. */
+  insertText(text: string): void;
 }
 
 /** A field for a line of text, or for more. */

@@ -40,6 +40,8 @@ export interface FormContext {
   nodes: () => ViewNode[];
   /** Knows the views that can get the keyboard. */
   refs: Map<number, ViewRef>;
+  /** Knows the fields, to type into them. */
+  fields: Map<number, FieldRef>;
   onFocus: (id: number) => void;
   /** Presses the default button. */
   submit: () => void;
@@ -120,6 +122,10 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
   const parts = {
     ref: (ref: FieldRef) => {
       input = ref;
+      props.form.fields.set(
+        untracked(() => props.node.id),
+        ref,
+      );
       props.form.refs.set(
         untracked(() => props.node.id),
         ref.node,

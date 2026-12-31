@@ -292,6 +292,10 @@ pub struct Look {
     pub letter_case: LetterCase,
     /// The selected letters of a box for text.
     pub selection: Selection,
+    /// Whether a box for lines gets the Tab key as a letter.
+    pub wants_tabs: bool,
+    /// Whether the Enter key in a box for lines is for the window.
+    pub leaves_returns: bool,
     /// Whether the user changed its text.
     pub is_modified: bool,
     /// What a bevel draws.

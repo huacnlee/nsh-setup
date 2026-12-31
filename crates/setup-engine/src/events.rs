@@ -342,7 +342,7 @@ impl Cx<'_> {
         const ARROWS: std::ops::RangeInclusive<u16> = 37..=40;
         let kind = tree[id].kind;
         match code {
-            TAB => true,
+            TAB => !(matches!(kind, Kind::Memo | Kind::RichText) && tree[id].look.wants_tabs),
             ENTER if kind == Kind::Button => true,
             code if ARROWS.contains(&code) => matches!(
                 kind,

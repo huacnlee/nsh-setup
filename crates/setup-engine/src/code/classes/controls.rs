@@ -35,6 +35,7 @@ const BUTTON_FACE: i32 = i32::MIN | 15;
 const CLASSES: &[(&str, Kind, i32, i32)] = &[
     ("TLabel", Kind::StaticText, 65, 17),
     ("TNewStaticText", Kind::StaticText, 65, 17),
+    ("TCustomLinkLabel", Kind::LinkLabel, 53, 17),
     ("TLinkLabel", Kind::LinkLabel, 53, 17),
     ("TNewLinkLabel", Kind::LinkLabel, 53, 17),
     ("TEdit", Kind::Edit, 121, 21),
@@ -916,10 +917,10 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
         "modalresult" if kind == Kind::BitmapButton => control.look.button.modal_result.into(),
         "default" if kind == Kind::BitmapButton => control.look.button.is_default.into(),
         "cancel" if kind == Kind::BitmapButton => control.look.button.is_cancel.into(),
-        "wantreturns" => true.into(),
+        "wantreturns" => (!control.look.leaves_returns).into(),
         "wanttabs" => match control.data {
             Data::CheckList { wants_tabs, .. } => wants_tabs.into(),
-            _ => false.into(),
+            _ => control.look.wants_tabs.into(),
         },
         "borderstyle" => {
             let is_borderless = match control.data {
@@ -1292,7 +1293,7 @@ pub(super) fn set(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
                 *has_border = number != 0;
             }
         }),
-        "wantreturns" => return Ok(flag),
+        "wantreturns" => call.change_tree(|tree| tree[id].look.leaves_returns = !flag),
         "usevisualstyle" if kind == Kind::LinkLabel => {
             let is_new = call
                 .object(object)?
@@ -1311,11 +1312,9 @@ pub(super) fn set(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
                 tree.show_link_labels(&WindowsMetrics);
             });
         }
-        "wanttabs" if flag && kind != Kind::CheckListBox => return Ok(false),
-        "wanttabs" => call.change_tree(|tree| {
-            if let Data::CheckList { wants_tabs, .. } = &mut tree[id].data {
-                *wants_tabs = flag;
-            }
+        "wanttabs" => call.change_tree(|tree| match &mut tree[id].data {
+            Data::CheckList { wants_tabs, .. } => *wants_tabs = flag,
+            _ => tree[id].look.wants_tabs = flag,
         }),
         "borderwidth" | "stylename" | "styleelements" => {
             call.set_quiet(object, key, value, 0)?;

@@ -152,8 +152,7 @@ ext/setup-native/  the bridge
 
 ### Windows and classes of `[Code]`
 
-- Drag and drop, `WantTabs` outside of `TNewCheckListBox`, `TCustomLinkLabel.Create`, and the `Owner` of `WizardForm` and
-  `UninstallProgressForm` are errors that name them.
+- Drag and drop is an error that names it.
 - Only forms have a `Handle`. Controls are drawn and are no windows, so theirs is an error that names it.
 - `OnKeyDown` hears of each key, but cannot keep the arrows and the space bar from a control: the log says so when a script
   tries. A hook of the thread with the windows tells of the keys, as the fields of NSH do not.

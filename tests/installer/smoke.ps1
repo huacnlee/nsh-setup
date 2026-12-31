@@ -114,7 +114,9 @@ $shift = 16
 foreach ($form in @(
         # A, the left arrow, Delete, Shift and B, Backspace, Q, X, Tab, C, Enter, D, Tab, Escape.
         @('Keys', @(65, 37, 46, @($shift, 66), 8, 81, 88, 9, 67, 13, 68, 9, 27)),
-        @('Previewed keys', @(65, 81, 27)))) {
+        @('Previewed keys', @(65, 81, 27)),
+        # C, Tab, Q, Shift and Tab, D, Enter.
+        @('Keys with tabs', @(67, 9, 81, @($shift, 9), 68, 13)))) {
     $isFound = $false
     for ($i = 0; $i -lt 60 -and -not $isFound; $i++) {
         Start-Sleep -Milliseconds 500

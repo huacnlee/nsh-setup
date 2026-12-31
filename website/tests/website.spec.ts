@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ci, compile, compilers, copy, downloads, nshPackage, parameters, released, releases, repo, script, silent } from '../src/lib/copy';
+import { ci, compile, compilers, copy, downloads, nshPackage, parameters, released, releases, repo, script, silent, theme, themeScript } from '../src/lib/copy';
 
 const site = 'https://huacnlee.github.io/nsh-setup';
 const languages = [
@@ -18,8 +18,8 @@ for (const { path, lang, address, t } of languages) {
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.headline.join(lang === 'en' ? ' ' : ''));
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', address);
-    const pictures = page.locator('.modes img');
-    await expect(pictures).toHaveCount(4);
+    const pictures = page.locator('#wizard img, .theme .themed');
+    await expect(pictures).toHaveCount(6);
     for (const picture of await pictures.all()) {
       await picture.scrollIntoViewIfNeeded();
       await expect.poll(() => picture.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
@@ -65,21 +65,21 @@ for (const { path, lang, address, t } of languages) {
 
 test('the languages link to each other', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('link', { name: '中文' }).click();
+  await page.getByRole('link', { name: '中文', exact: true }).click();
   await expect(page).toHaveURL(/\/nsh-setup\/zh-CN\/$/);
-  await page.getByRole('link', { name: 'English' }).click();
+  await page.getByRole('link', { name: 'English', exact: true }).click();
   await expect(page).toHaveURL(/\/nsh-setup\/$/);
 });
 
 test('every copy button copies its text', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('./');
-  const texts = { swap: `${compilers.nsh} ${parameters}`, silent, script, compile, ci, 'nsh-package': nshPackage };
+  const texts = { swap: `${compilers.nsh} ${parameters}`, silent, script, compile, ci, 'nsh-package': nshPackage, 'theme-script': themeScript, 'theme-json': theme };
   await expect(page.locator('button[data-copy]')).toHaveCount(Object.keys(texts).length);
   for (const [id, text] of Object.entries(texts)) {
     const button = page.locator(`button[data-copy="${id}"]`);
     await button.click();
-    await expect(button).toHaveText('Copied');
+    await expect(button).toContainText('Copied');
     await expect(page.getByRole('status')).toHaveText('Copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
   }
@@ -106,7 +106,7 @@ test('the theme follows the system until it is chosen, and is remembered', async
   await expect(root).toHaveAttribute('data-theme', 'dark');
 });
 
-test('the keyboard reaches the content, and the panel marks the section', async ({ page }) => {
+test('the keyboard reaches the content, and the navigation marks the section', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('./');
   await page.keyboard.press('Tab');
@@ -117,6 +117,23 @@ test('the keyboard reaches the content, and the panel marks the section', async 
   await link.click();
   await expect(link).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('.sections [aria-current]')).toHaveCount(1);
+});
+
+test('the pictures follow the chosen style', async ({ page }) => {
+  await page.goto('./');
+  const themed = page.locator('.theme .themed'), plain = page.locator('.theme .plain');
+  await expect(themed).toHaveCount(2);
+  for (const picture of await themed.all()) await expect(picture).toBeVisible();
+  for (const picture of await plain.all()) await expect(picture).toBeHidden();
+  await page.getByRole('radio', { name: 'Paperboat' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: copy.en.styleDefault })).toBeChecked();
+  for (const picture of await themed.all()) await expect(picture).toBeHidden();
+  for (const picture of await plain.all()) await expect(picture).toBeVisible();
+});
+
+test('the theme that is shown is valid', () => {
+  expect(Object.keys(JSON.parse(theme).cssVars)).toEqual(['theme', 'light', 'dark']);
 });
 
 test('robots.txt and the sitemap name both pages', async ({ page }) => {

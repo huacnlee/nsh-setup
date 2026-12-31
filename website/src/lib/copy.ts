@@ -1,7 +1,7 @@
 export type Language = 'en' | 'zh-CN';
 
 /** Set to true once a release has the files below: the page then offers them in place of the build from source. */
-export const released: boolean = false;
+export const released: boolean = true;
 
 export const repo = 'https://github.com/huacnlee/nsh-setup';
 export const releases = `${repo}/releases`;
@@ -35,7 +35,27 @@ Source: "MyApp.exe"; DestDir: "{app}"
 Name: "{autoprograms}\\My App"; Filename: "{app}\\MyApp.exe"
 
 [Run]
-Filename: "{app}\\MyApp.exe"; Description: "Start My App"; Flags: postinstall nowait skipifsilent`;
+Filename: "{app}\\MyApp.exe"; \\
+  Description: "Start My App"; Flags: postinstall nowait skipifsilent`;
+
+export const themeScript = `[Setup]
+WizardStyle=modern dynamic
+WizardStyleFile=theme.json`;
+export const theme = `{
+  "cssVars": {
+    "theme": { "radius": "14px" },
+    "light": {
+      "primary": "#116329",
+      "primary-foreground": "#ffffff",
+      "ring": "#116329"
+    },
+    "dark": {
+      "primary": "#3fb950",
+      "primary-foreground": "#0d1117",
+      "ring": "#3fb950"
+    }
+  }
+}`;
 
 // In texts, `code` is between backticks.
 const en = {
@@ -45,19 +65,26 @@ const en = {
   copy: 'Copy', copied: 'Copied', copyFailed: 'Could not copy. Select the text instead.',
 
   headline: ['Keep your Inno Setup script.', 'Replace the compiler.'],
-  lead: 'nsh-setup builds Windows installers from the `.iss` file you already have. The wizard asks the same questions in the same order, in windows that are sharp and follow the dark mode of Windows.',
-  warning: 'Not ready for your users yet.',
-  warningUnreleased: 'nsh-setup is in development and has no release. It is tested in Wine, but not on real Windows so far.',
-  warningReleased: 'nsh-setup is tested in Wine, but not on real Windows so far.',
-  before: 'With Inno Setup', after: 'With nsh-setup', same: 'The same parameters and the same script',
+  lead: 'nsh-setup builds Windows installers from the `.iss` file you already have. The wizard asks the same questions in the same order, in new windows that can have the style of your app.',
+  warning: released ? 'nsh-setup is new.' : 'Not ready for your users yet.',
+  warningUnreleased: 'nsh-setup is in development and has no release. On real Windows, only a small installer has been tested so far, the rest in Wine.',
+  warningReleased: 'On real Windows, only a small installer has been tested so far, the rest in Wine. Try your installer on the versions of Windows that you support before you ship it.',
+  before: 'With Inno Setup', after: 'With nsh-setup', same: 'The same parameters and the same script', swapLabel: 'the command with nsh-setup',
   build: 'Build from source', download: 'Download', github: 'View on GitHub',
 
   wizardNav: 'The wizard',
   wizardTitle: 'The wizard your users know, drawn anew',
-  wizardBody: 'Pages, buttons, texts and keyboard shortcuts are those of Inno Setup. The windows are drawn by [Native Shell](https://nsh.dev): sharp on every display, and light or dark as Windows is.',
+  wizardBody: 'Pages, buttons, texts and keyboard shortcuts are those of Inno Setup. The windows are drawn by [Native Shell](https://nsh.dev): sharp on every display. With `WizardStyle=modern dynamic`, they follow the light or dark mode of Windows.',
   light: 'Light', dark: 'Dark',
-  welcomeAlt: 'The welcome page of an installer', componentsAlt: 'The page that selects components, with a list of check boxes and their sizes',
-  wizardNote: 'These pictures are from a development build on macOS. On Windows, the text is in Segoe UI.',
+  welcomeAlt: 'The welcome page, with the picture of the installer above the heading',
+  folderAlt: 'The page that selects the folder of the app', componentsAlt: 'The page that selects components, with a list of check boxes and their sizes',
+  wizardNote: 'Two pages of a sample installer, with the window buttons of Windows. The pictures were taken on macOS: on Windows, the text is in Segoe UI.',
+
+  styleNav: 'Your own style',
+  styleTitle: 'Your own style',
+  styleBody: 'Give the wizard the colors, corners and font of your app with a theme of [nsh-ui](https://ui.nsh.dev). Name only what you change. The installer and the uninstaller both use it.',
+  styleChoice: 'Style of the wizard', styleDefault: 'Default', styleThemed: ', with the theme of Paperboat', stylePlain: ', in the default style',
+  styleNote: `Inno Setup takes only \`.vsf\` files there. If your script also has to compile with it, put the line in a condition, [as the README shows](${repo}#your-own-style).`,
 
   switchNav: 'Switching',
   switchTitle: 'What stays the same when you switch',
@@ -100,7 +127,7 @@ const en = {
     ['Installers run on', '32-bit and 64-bit Windows', '64-bit Windows'],
     ['DLLs that `[Code]` can call', '32-bit, or 64-bit with a 64-bit Setup', '64-bit'],
     ['Events in `[Code]`', 'All', 'All but those of keys, the mouse, and drag and drop'],
-    ['Custom styles (`.vsf`)', 'Yes', 'No'],
+    ['Custom styles', '`.vsf` files', '`theme.json`'],
     ['Size of a small installer', '2.3 MB', '5 MB'],
   ],
   differencesArchitecture: 'A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. nsh-setup makes a 64-bit one and warns you.',
@@ -109,7 +136,7 @@ const en = {
   getNav: 'Get nsh-setup',
   getTitle: 'Get nsh-setup',
   sourceBody: 'There is no download yet. To try nsh-setup today, build it from source. You need Rust, the `nsh` command and, on Linux and macOS, `cargo-xwin`.',
-  downloadBody: 'Unpack the archive and put its directory on your `PATH`, or call its `ISCC` by its path.',
+  downloadBody: 'Unpack the archive, keep its files together, and put its directory on your `PATH`, or call its `ISCC` by its path. The programs are not signed.',
   checksums: 'Checksums', allReleases: 'All releases',
 
   contribute: 'Contribute', docs: 'Design document', issues: 'Issues', license: 'MIT license',
@@ -124,19 +151,26 @@ const zh: typeof en = {
   copy: '复制', copied: '已复制', copyFailed: '复制失败，请手动选中文字。',
 
   headline: ['保留 Inno Setup 脚本，', '只换编译器。'],
-  lead: 'nsh-setup 直接用你现有的 `.iss` 文件制作 Windows 安装程序。向导的问题和顺序都不变，窗口更清晰，并跟随 Windows 的深色模式。',
-  warning: '目前还不能交付给你的用户。',
-  warningUnreleased: 'nsh-setup 仍在开发，尚未发布版本。它在 Wine 中做过测试，还没有在真实的 Windows 上测试。',
-  warningReleased: 'nsh-setup 在 Wine 中做过测试，还没有在真实的 Windows 上测试。',
-  before: '使用 Inno Setup', after: '使用 nsh-setup', same: '参数和脚本都不变',
+  lead: 'nsh-setup 直接用你现有的 `.iss` 文件制作 Windows 安装程序。向导的问题和顺序都不变，窗口是全新的，还可以换上你的应用的风格。',
+  warning: released ? 'nsh-setup 还很新。' : '目前还不能交付给你的用户。',
+  warningUnreleased: 'nsh-setup 仍在开发，尚未发布版本。真实的 Windows 上目前只测过一个小型安装程序，其余在 Wine 中测试。',
+  warningReleased: '真实 Windows 上目前只测过一个小型安装程序，其余在 Wine 中测试；交付前请在你支持的 Windows 版本上试一遍。',
+  before: '使用 Inno Setup', after: '使用 nsh-setup', same: '参数和脚本都不变', swapLabel: '使用 nsh-setup 的命令',
   build: '从源码构建', download: '下载', github: '在 GitHub 上查看',
 
   wizardNav: '安装向导',
   wizardTitle: '用户熟悉的向导，重新绘制的窗口',
-  wizardBody: '页面、按钮、文字和键盘快捷键都与 Inno Setup 相同。窗口由 [Native Shell](https://nsh.dev) 绘制，在各种屏幕上都清晰，并跟随 Windows 的浅色或深色模式。',
+  wizardBody: '页面、按钮、文字和键盘快捷键都与 Inno Setup 相同。窗口由 [Native Shell](https://nsh.dev) 绘制，在各种屏幕上都清晰。设置 `WizardStyle=modern dynamic` 后，会跟随 Windows 的浅色或深色模式。',
   light: '浅色', dark: '深色',
-  welcomeAlt: '安装程序的欢迎页', componentsAlt: '选择组件的页面，列出各组件的复选框和大小',
-  wizardNote: '图片来自 macOS 上的开发版本。在 Windows 上，文字使用 Segoe UI 字体。',
+  welcomeAlt: '欢迎页，安装程序的图标在标题上方',
+  folderAlt: '选择安装文件夹的页面', componentsAlt: '选择组件的页面，列出各组件的复选框和大小',
+  wizardNote: '图中是示例安装程序的两个页面，窗口按钮为 Windows 样式。图片在 macOS 上截取，在 Windows 上文字使用 Segoe UI 字体。',
+
+  styleNav: '自己的风格',
+  styleTitle: '自己的风格',
+  styleBody: '用一份 [nsh-ui](https://ui.nsh.dev) 主题，让向导使用你的应用的颜色、圆角和字体。只需写出要改的部分，安装程序和卸载程序都会使用它。',
+  styleChoice: '向导的样式', styleDefault: '默认', styleThemed: '，使用 Paperboat 的主题', stylePlain: '，默认样式',
+  styleNote: `Inno Setup 在这里只接受 \`.vsf\` 文件。如果脚本还要用它编译，请给这一行加上条件，[写法见 README](${repo}#your-own-style)（英文）。`,
 
   switchNav: '迁移',
   switchTitle: '换过来之后，这些都不变',
@@ -179,7 +213,7 @@ const zh: typeof en = {
     ['安装程序可运行于', '32 位和 64 位 Windows', '64 位 Windows'],
     ['`[Code]` 可调用的 DLL', '32 位；使用 64 位 Setup 时为 64 位', '64 位'],
     ['`[Code]` 中的事件', '全部', '除键盘、鼠标和拖放以外的全部事件'],
-    ['自定义样式（`.vsf`）', '支持', '不支持'],
+    ['自定义样式', '`.vsf` 文件', '`theme.json`'],
     ['小型安装程序的大小', '2.3 MB', '5 MB'],
   ],
   differencesArchitecture: '脚本没有设置 `SetupArchitecture` 时，Inno Setup 会生成 32 位的 Setup 程序，nsh-setup 则生成 64 位的，并给出警告。',
@@ -188,7 +222,7 @@ const zh: typeof en = {
   getNav: '获取 nsh-setup',
   getTitle: '获取 nsh-setup',
   sourceBody: '目前还没有可下载的版本。想现在试用，可以从源码构建。你需要 Rust、`nsh` 命令，在 Linux 和 macOS 上还需要 `cargo-xwin`。',
-  downloadBody: '解压后把目录加入 `PATH`，或用完整路径调用其中的 `ISCC`。',
+  downloadBody: '解压后保持文件在同一目录，把该目录加入 `PATH`，或用完整路径调用其中的 `ISCC`。这些程序没有签名。',
   checksums: '校验和', allReleases: '所有版本',
 
   contribute: '参与贡献', docs: '设计文档', issues: 'Issues', license: 'MIT 许可证',

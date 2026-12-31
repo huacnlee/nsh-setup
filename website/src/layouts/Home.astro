@@ -1,10 +1,14 @@
 ---
 import '../styles/global.css';
+import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import martian from '@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2?url';
 import { Image } from 'astro:assets';
 import Code from '../components/Code.astro';
+import Copy from '../components/Copy.astro';
 import Mark from '../components/Mark.astro';
 import Parameters from '../components/Parameters.astro';
 import Text from '../components/Text.astro';
+import Theme from '../components/Theme.astro';
 import welcomeLight from '../assets/welcome-light.webp';
 import welcomeDark from '../assets/welcome-dark.webp';
 import componentsLight from '../assets/components-light.webp';
@@ -20,7 +24,7 @@ const home = language === 'en' ? '' : 'zh-CN/';
 const file = (path: string) => `${repo}/blob/main/${path}`;
 const buildGuide = file('CONTRIBUTING.md#build');
 const sections = [
-  ['wizard', t.wizardNav], ['switch', t.switchNav], ['first', t.firstNav], ['machines', t.machinesNav],
+  ['wizard', t.wizardNav], ['style', t.styleNav], ['switch', t.switchNav], ['first', t.firstNav], ['machines', t.machinesNav],
   ['native-shell', t.nshNav], ['differences', t.differencesNav], ['get', t.getNav],
 ];
 const modes = [
@@ -35,11 +39,12 @@ const modes = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>nsh-setup: {t.title}</title>
     <meta name="description" content={t.description} />
-    <meta name="theme-color" content="#2C5FD3" />
+    <meta name="theme-color" content="#f6f7f9" />
     <link rel="canonical" href={absolute(home)} />
     <link rel="alternate" hreflang="en" href={absolute('')} />
     <link rel="alternate" hreflang="zh-CN" href={absolute('zh-CN/')} />
     <link rel="alternate" hreflang="x-default" href={absolute('')} />
+    {[archivo, martian].map(font => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
     <link rel="icon" type="image/svg+xml" href={asset('icon.svg')} />
     <link rel="apple-touch-icon" href={asset('icon.png')} />
     <meta property="og:title" content={`nsh-setup: ${t.title}`} />
@@ -77,12 +82,12 @@ const modes = [
           <h1>{t.headline.map((part, i) => <>{i > 0 && language === 'en' && ' '}<span>{part}</span></>)}</h1>
           <p class="lead"><Text text={t.lead} /></p>
 
-          <div class="swap">
+          <div class="pane swap">
             <dl>
               <div class="old"><dt>{t.before}</dt><dd><code><span class="program">{compilers.inno}</span> <Parameters /></code></dd></div>
               <div class="new"><dt>{t.after}</dt><dd><code id="swap"><span class="program">{compilers.nsh}</span> <Parameters /></code></dd></div>
             </dl>
-            <div class="swap-foot"><p>{t.same}</p><button type="button" class="button small" data-copy="swap">{t.copy}</button></div>
+            <div class="swap-foot"><p>{t.same}</p><Copy {language} of="swap" what={t.swapLabel} /></div>
           </div>
 
           <p class="warning" role="note">
@@ -92,8 +97,8 @@ const modes = [
         </div>
 
         <div class="buttons">
-          <a class="button" href={repo}>{t.github}</a>
           {released ? <a class="button primary" href="#get">{t.download}</a> : <a class="button primary" href={buildGuide}>{t.build}</a>}
+          <a class="button" href={repo}>{t.github}</a>
         </div>
 
         <section id="wizard" aria-labelledby="wizard-title">
@@ -101,13 +106,20 @@ const modes = [
           <p><Text text={t.wizardBody} /></p>
           <div class="modes">
             {modes.map(({ name, pictures }) => (
-              <figure>
+              <figure class={name === t.dark ? 'dark' : 'light'}>
                 <figcaption>{name}</figcaption>
-                {pictures.map(([src, alt]) => <Image {src} {alt} widths={[480, 800, 1188]} sizes="(min-width: 1240px) 440px, (min-width: 700px) 45vw, 92vw" />)}
+                {pictures.map(([src, alt]) => <Image {src} {alt} widths={[480, 800, 1192]} sizes="(min-width: 1240px) 470px, (min-width: 700px) 45vw, 88vw" />)}
               </figure>
             ))}
           </div>
           <p class="note">{t.wizardNote}</p>
+        </section>
+
+        <section id="style" aria-labelledby="style-title">
+          <h2 id="style-title">{t.styleTitle}</h2>
+          <p><Text text={t.styleBody} /></p>
+          <Theme {language} />
+          <p class="note"><Text text={t.styleNote} /></p>
         </section>
 
         <section id="switch" aria-labelledby="switch-title">
@@ -143,7 +155,7 @@ const modes = [
           <p><Text text={t.differencesBody} /></p>
           <table>
             <thead><tr>{t.differencesHead.map(head => <th scope="col">{head}</th>)}</tr></thead>
-            <tbody>{t.differences.map(([subject, inno, nsh]) => <tr><th scope="row"><Text text={subject} /></th><td>{inno}</td><td>{nsh}</td></tr>)}</tbody>
+            <tbody>{t.differences.map(([subject, inno, nsh]) => <tr><th scope="row"><Text text={subject} /></th><td><Text text={inno} /></td><td><Text text={nsh} /></td></tr>)}</tbody>
           </table>
           <p><Text text={t.differencesArchitecture} /></p>
           <p><Text text={t.differencesMore} /></p>
@@ -186,6 +198,7 @@ const modes = [
       const apply = (dark: boolean) => {
         root.dataset.theme = dark ? 'dark' : 'light';
         toggle.setAttribute('aria-pressed', String(dark));
+        document.querySelector('meta[name="theme-color"]')!.setAttribute('content', dark ? '#0c0e11' : '#f6f7f9');
       };
       apply(root.dataset.theme === 'dark');
       toggle.addEventListener('click', () => {
@@ -198,19 +211,19 @@ const modes = [
       // Copy buttons.
       const status = document.getElementById('status')!;
       document.querySelectorAll<HTMLButtonElement>('button[data-copy]').forEach(button => {
-        const idle = button.textContent!;
+        const label = button.querySelector('span')!, idle = label.textContent!;
         let reset = 0;
         button.addEventListener('click', async () => {
           clearTimeout(reset);
           try {
             await navigator.clipboard.writeText(document.getElementById(button.dataset.copy!)!.textContent!);
-            button.textContent = status.textContent = status.dataset.copied!;
+            label.textContent = status.textContent = status.dataset.copied!;
             button.classList.add('copied');
           } catch {
-            button.textContent = status.textContent = status.dataset.error!;
+            label.textContent = status.textContent = status.dataset.error!;
           }
           reset = window.setTimeout(() => {
-            button.textContent = idle;
+            label.textContent = idle;
             status.textContent = '';
             button.classList.remove('copied');
           }, 2400);

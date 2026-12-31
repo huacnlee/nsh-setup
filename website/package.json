@@ -8,8 +8,8 @@
     "test": "bun --bun x playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/cascadia-mono": "^6.0.2",
-    "@fontsource/selawik": "^6.0.0",
+    "@fontsource-variable/archivo": "^6.0.2",
+    "@fontsource-variable/martian-mono": "^6.0.3",
     "astro": "^7.3.1"
   },
   "devDependencies": {

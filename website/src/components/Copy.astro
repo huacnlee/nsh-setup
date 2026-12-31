@@ -1,0 +1,10 @@
+---
+import { copy, type Language } from '../lib/copy';
+interface Props { language: Language; of: string; what: string }
+const { language, of, what } = Astro.props;
+const t = copy[language];
+---
+<button type="button" class="copy" data-copy={of} aria-label={`${t.copy}: ${what}`}>
+  <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path class="idle" d="M7 7h10v10H7zM13 7V3H3v10h4" /><path class="done" d="m3 10.500 4.500 4.500L17 5" /></svg>
+  <span>{t.copy}</span>
+</button>

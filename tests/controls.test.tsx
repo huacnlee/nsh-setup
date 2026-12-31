@@ -4,7 +4,7 @@ import { expect, open, test, type App } from "nsh/test";
 
 /** Opens the page with these controls. */
 async function start(): Promise<App> {
-  const app = await open("../App.tsx", { width: 640, height: 480 });
+  const app = await open("../App.tsx", { width: 800, height: 600 });
   await app.waitFor("Welcome to the My Program Setup Wizard\n");
   await app.press("id:NextButton");
   await app.waitFor("I accept the agreement");

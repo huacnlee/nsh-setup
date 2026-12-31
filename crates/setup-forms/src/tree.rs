@@ -336,6 +336,14 @@ impl Tree {
         self[id].font = Some(font);
     }
 
+    /// Gives a label the larger letters of a title.
+    pub(crate) fn set_title(&mut self, id: Id, metrics: &dyn Metrics) {
+        let mut font = self.font(id);
+        font.height = mul_div(12, metrics.dpi(), 72);
+        font.weight = Weight::Bold;
+        self[id].font = Some(font);
+    }
+
     /// The controls that the keyboard reaches in a control, in the order of the Tab key.
     pub fn tab_stops(&self, parent: Id) -> Vec<Id> {
         let mut out = Vec::new();
@@ -721,8 +729,8 @@ impl Tree {
             let height = match kind {
                 // Lines keep their thickness.
                 Kind::Bevel => height,
-                // Boxes for a line of text are as high as that needs.
-                Kind::Edit | Kind::ComboBox => line_height + 8,
+                // Boxes for a line of text are as high as the buttons, or as the text needs.
+                Kind::Edit | Kind::ComboBox => scale.y(height).max(line_height + 8),
                 _ => scale.y(height),
             };
             control.bounds = Rect::new(scale.x(left), scale.y(top), scale.x(width), height);

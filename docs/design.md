@@ -89,8 +89,8 @@ ext/setup-native/  the bridge
 
 - **Form object model.** `[Code]` can read and write the position, size, text and visibility of any control, and can
   create controls and pages. The wizard is therefore a retained tree of controls with VCL property names and absolute
-  coordinates, which TSX renders. TSX components hold no business state. The initial layout comes from the original
-  `WizardForm`. `WizardForm.Handle` returns the real HWND.
+  coordinates, which TSX renders. TSX components hold no business state. The controls and their names are
+  those of the original `WizardForm`; their places are our own. `WizardForm.Handle` returns the real HWND.
 - **The boundary between TSX and Rust.** TSX has everything that is seen: windows, pages, controls, styles, motion,
   focus and keyboard. Rust has what must work without a window or be right at once for `[Code]`: the control tree's
   values, the order of pages, the install engine and the script VM. Rust publishes the tree as signals, TSX draws
@@ -165,6 +165,12 @@ ext/setup-native/  the bridge
 
 ### The look
 
+- **The layout is our own.** Only the pages, their order, the buttons and the keys are those of the original. Margins are
+  24, controls 28 high, and titles, texts and buttons share their edges. The wizard is 497 x 388 units and not 497 x 360,
+  and its pages 449 x 237 and not 417 x 237, so what a script places on a page fits. Scripts read the places that are
+  shown. Those that place controls beside others by fixed numbers can look different.
+- The pictures beside the folder pages are hidden, and `Next` and `Finish` take the place of `Cancel` while that is
+  hidden. The captions of `Back` and `Next` are shown without `<` and `>`; `[Code]` reads the text of the messages.
 - Controls are those of nsh-ui, and the default pictures of the wizard and the colors behind them are our own.
 - `WizardStyleFile` takes a theme in a `.json` file. `.vsf` files are an error, and the styles that are built in, such
   as `slate`, are accepted without an effect.

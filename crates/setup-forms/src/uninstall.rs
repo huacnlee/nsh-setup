@@ -6,7 +6,7 @@
 
 use crate::{
     Texts,
-    control::{Data, Weight},
+    control::Data,
     images,
     layouts::UNINSTALL,
     metrics::Metrics,
@@ -53,7 +53,7 @@ impl UninstallForm {
         (tree[form].bounds.left, tree[form].bounds.top) = (191, 139);
         tree[this.outer_notebook].data = Data::Notebook(Some(this.inner_page));
         tree[this.inner_notebook].data = Data::Notebook(Some(this.installing_page));
-        tree.set_weight(this.page_name_label, Weight::Bold);
+        tree.set_title(this.page_name_label, metrics);
         tree[this.page_name_label].text = texts.text("WizardUninstalling");
         let grown = tree.adjust_label_height(this.page_name_label, metrics);
         tree.move_down(this.page_description_label, grown);

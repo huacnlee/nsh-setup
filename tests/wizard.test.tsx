@@ -3,7 +3,7 @@
 import { expect, open, test } from "nsh/test";
 
 test("the wizard goes from page to page", async () => {
-  const app = await open("../App.tsx", { width: 640, height: 480 });
+  const app = await open("../App.tsx", { width: 800, height: 600 });
   await app.waitFor("Welcome to the My Program Setup Wizard\n");
   await app.press("id:NextButton");
 

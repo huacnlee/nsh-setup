@@ -1,6 +1,6 @@
 import { Scroll, Text, View, type JSX, type TextStyle, type ViewRef } from "nsh";
 import { Tree as BaseTree, type TreeItem } from "nsh/base";
-import { CheckBox, RadioButton, type CheckState } from "./check";
+import { baseline, CheckBox, RadioButton, type CheckState } from "./check";
 import { Icon } from "./icon";
 import { fast, focusRing, instant } from "./motion";
 
@@ -43,6 +43,7 @@ export function CheckList(props: {
   onSelect: (index: number) => void;
   onToggle: (index: number) => void;
 }) {
+  const inset = () => (props.hasBorder ? 4 : 0);
   const refs = new Map<number, ViewRef>();
   // The arrow keys go to the next box that can be used.
   const move = (from: number, by: number) => {
@@ -75,9 +76,9 @@ export function CheckList(props: {
             return (
               <View
                 class={`flex-row items-center gap-3 rounded-(--radius-box) transition-colors ${instant} ${
-                  row().boxKind ? "hover:bg-accent/60" : ""
+                  row().boxKind && props.hasBorder ? "hover:bg-accent/60" : ""
                 }`}
-                style={{ minHeight: Math.max(props.rowHeight, 20), paddingLeft: 4 + row().level * 20, paddingRight: 6 }}
+                style={{ minHeight: Math.max(props.rowHeight, 20), paddingLeft: inset() + row().level * 20, paddingRight: props.hasBorder ? 6 : 0 }}
                 onKeyDown={(e) => {
                   if (e.key === "ArrowDown") move(index(), 1);
                   if (e.key === "ArrowUp") move(index(), -1);
@@ -86,7 +87,7 @@ export function CheckList(props: {
                 <If when={props.showsLines && row().level > 0}>
                   <View
                     class="absolute top-0 bottom-0 w-px bg-border"
-                    style={{ left: 11 + (row().level - 1) * 20 }}
+                    style={{ left: inset() + 7 + (row().level - 1) * 20 }}
                   />
                 </If>
                 <If
@@ -119,7 +120,7 @@ export function CheckList(props: {
                   />
                 </If>
                 <If when={!!row().detail}>
-                  <Text class="text-muted-foreground tabular-nums" style={props.textStyle}>
+                  <Text class={`text-muted-foreground tabular-nums ${baseline}`} style={props.textStyle}>
                     {row().detail}
                   </Text>
                 </If>

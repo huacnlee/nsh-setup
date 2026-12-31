@@ -6,5 +6,5 @@ export const instant = "duration-120 ease-out";
 /** A mark, an arrow or a page comes. */
 export const fast = "duration-180 ease-out motion-reduce:duration-0";
 
-/** The ring around what has the keyboard. */
-export const focusRing = "focus-visible:ring-[3px] focus-visible:ring-ring/50";
+/** The line around what has the keyboard, for what has no border. Nothing glows. */
+export const focusRing = "focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring";

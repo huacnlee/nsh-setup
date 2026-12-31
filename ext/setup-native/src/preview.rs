@@ -71,7 +71,8 @@ fn run(remote: Remote) {
         appearance: match look {
             "dark" => Appearance::Dark,
             "light" => Appearance::Light,
-            _ => Appearance::System,
+            _ if is_system_dark() => Appearance::Dark,
+            _ => Appearance::Light,
         },
     };
     sample.set_images();
@@ -489,6 +490,7 @@ impl Sample {
         self.tree[form.back_button].is_visible = !is_first && !is_last && !is_installing;
         self.tree[form.next_button].is_visible = !is_installing;
         self.tree[form.cancel_button].is_visible = !is_last;
+        form.close_gap(&mut self.tree);
         let next = match () {
             () if page == form.ready_page => "ButtonInstall",
             () if is_last => "ButtonFinish",
@@ -508,4 +510,12 @@ impl Sample {
             *can_close = !is_last;
         }
     }
+}
+
+/// Whether macOS is dark. An installer finds out about Windows by itself, and picks its pictures so too.
+fn is_system_dark() -> bool {
+    let style = std::process::Command::new("defaults")
+        .args(["read", "-g", "AppleInterfaceStyle"])
+        .output();
+    style.is_ok_and(|style| style.stdout.starts_with(b"Dark"))
 }

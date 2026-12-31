@@ -12,6 +12,7 @@ rm -rf "$out"
 mkdir -p "$out"
 cp -R "$root/files/." "$out/"
 cp "$root/crates/ispp/src/ISPPBuiltins.iss" "$root/README.md" "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$out/"
+"$(command -v python3 || command -v python)" "$root/scripts/licenses.py" "$out/LICENSES-CRATES.txt"
 cp "$programs/Setup.exe" "$out/Setup.e64"
 cp "$programs/SetupLdr.exe" "$out/SetupLdr.e64"
 case "$compiler" in

@@ -34,14 +34,14 @@ export function Document(props: {
   return (
     <View
       class={`flex-1 overflow-hidden transition-colors ${instant} ${
-        props.hasBorder === false ? "" : "rounded-(--radius-control) border border-input bg-muted/40 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+        props.hasBorder === false ? "" : "rounded-(--radius-control) border border-input bg-muted/40 py-2 focus-within:border-ring"
       }`}
     >
       <Scroll
         ref={props.ref}
         testID={props.testID}
         class="flex-1"
-        contentClass="px-3 py-2"
+        contentClass="px-3"
         focusable
         accessibilityLabel={props.label}
         onFocus={props.onFocus}

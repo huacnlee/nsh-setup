@@ -1,4 +1,4 @@
-import type { TextStyle, ViewRef } from "nsh";
+import { platform, type TextStyle, type ViewRef } from "nsh";
 import { Checkbox, RadioGroup, RadioGroupItem } from "nsh-ui";
 
 export type CheckState = "off" | "on" | "mixed";
@@ -17,6 +17,10 @@ interface CheckProps {
   onChange: () => void;
 }
 
+/** The font of the preview on macOS sits higher in its line than Segoe UI. */
+export const baseline = platform.os === "macos" ? "relative top-px" : "";
+const label = `shrink font-normal ${baseline}`;
+
 const row = (props: CheckProps) => `flex-1 gap-2 ${props.isTall ? "items-start" : "items-center"}`;
 
 /** A box that is checked or not. */
@@ -33,7 +37,7 @@ export function CheckBox(props: CheckProps) {
       onFocusIn={props.onFocus}
       onChange={props.onChange}
       class={row(props)}
-      labelClass="shrink font-normal"
+      labelClass={label}
       labelStyle={props.textStyle}
     >
       {props.label}
@@ -58,7 +62,7 @@ export function RadioButton(props: CheckProps) {
         focusable={props.tabStop}
         onFocusIn={props.onFocus}
         class={row(props)}
-        labelClass="shrink font-normal"
+        labelClass={label}
         labelStyle={props.textStyle}
       >
         {props.label}

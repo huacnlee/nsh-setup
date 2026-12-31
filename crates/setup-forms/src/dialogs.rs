@@ -152,7 +152,7 @@ impl FolderForm {
         let mut folders = Control::new(Kind::FolderTree, class, "FolderTreeView");
         folders.anchors = crate::control::Anchors::all();
         folders.tab_order = 2;
-        folders.bounds = Rect::new(scale.x(16), scale.y(64), scale.x(317), scale.y(229));
+        folders.bounds = Rect::new(scale.x(24), scale.y(80), scale.x(332), scale.y(238));
         let folders = tree.add(folders);
         tree.set_parent(folders, Some(form));
         let mut bounds = tree[form].bounds;
@@ -186,7 +186,7 @@ impl FolderForm {
         bounds.left = bounds.right() - width;
         bounds.width = width;
         tree.set_bounds(this.cancel_button, bounds);
-        bounds.left -= scale.x(6) + width;
+        bounds.left -= scale.x(8) + width;
         tree.set_bounds(this.ok_button, bounds);
         set_result(tree, this.ok_button, ok, modal_result::OK);
         set_result(tree, this.cancel_button, cancel, modal_result::CANCEL);

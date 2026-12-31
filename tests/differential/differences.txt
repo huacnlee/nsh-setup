@@ -65,3 +65,19 @@ sections/Files#74 | unix
 sections/Files#77 | unix
 sections/Files#81 | unix
 setup/conflicts#39 | unix
+
+# The results are from Wine, which has other words for errors of the system than Windows, other names for the drives and
+# the directory of the user, and says that the file is missing where Windows says that of the path.
+languages/files of texts#6 | windows
+languages/files of texts#8 | windows
+languages/files of texts#10 | windows
+languages/files of texts#18 | windows
+languages/files of texts#20 | windows
+languages/files of texts#22 | windows
+languages/files of texts#30 | windows
+languages/files of texts#32 | windows
+languages/files of texts#34 | windows
+sections/Files#74 | windows
+sections/Files#77 | windows
+setup/conflicts#39 | windows
+setup/conflicts#44 | windows

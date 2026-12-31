@@ -3,7 +3,7 @@
 import { expect, open, test } from "nsh/test";
 
 test("the wizard can be used with the keyboard alone", async () => {
-  const app = await open("../App.tsx", { width: 640, height: 480 });
+  const app = await open("../App.tsx", { width: 800, height: 600 });
   await app.waitFor("Welcome to the My Program Setup Wizard\n");
   // Enter presses the default button.
   await app.keyboard.press("Enter");

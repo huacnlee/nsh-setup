@@ -28,7 +28,7 @@ export function ComboBox(props: {
 }) {
   return (
     <View
-      class={`flex-1 flex-row items-stretch rounded-(--radius-control) border border-input shadow-xs transition ${instant} focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30 ${
+      class={`flex-1 flex-row items-stretch rounded-(--radius-control) border border-input shadow-xs transition ${instant} focus-within:border-ring dark:bg-input/30 ${
         props.disabled ? "opacity-50" : ""
       }`}
     >
@@ -49,7 +49,7 @@ export function ComboBox(props: {
         onSelectionChange={props.onSelectionChange}
         submitBehavior="submit"
         onSubmit={() => props.onSubmit?.()}
-        class="flex-1 py-0 pr-0 pl-2"
+        class="h-full min-h-0 flex-1 py-0 pr-0 pl-2"
         style={props.textStyle}
       />
       <BaseSelect

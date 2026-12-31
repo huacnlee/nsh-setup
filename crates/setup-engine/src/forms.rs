@@ -839,6 +839,7 @@ impl Cx<'_> {
                 control.is_enabled = value;
             }
         }
+        form.close_gap(tree);
         let own = tree[form.cancel_button].is_visible && tree[form.cancel_button].is_enabled;
         if let Data::Form { can_close, .. } = &mut tree[form.form].data {
             *can_close = own;

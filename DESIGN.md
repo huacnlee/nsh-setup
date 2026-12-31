@@ -12,16 +12,21 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 ## Principles
 
 - Neutral: black, white and grays. Color belongs to the app that is installed, through its pictures and its theme.
+- Soft contrast: gray on white, and light gray on dark gray. Nothing is pure black, and dark is no black hole.
 - One thing stands out in each window: its default button.
+- One grid: margins of 24, controls 28 high, 8 between controls that belong together, 12 or more between groups. Titles,
+  texts, fields and buttons share their left and right edges. The places are in `crates/setup-forms/src/layouts.rs`.
+- A title is larger and bold, and what explains it is `muted-foreground`.
+- Focus is a line of `ring` in place of the border, and nothing glows (`ring-width` is 0).
 - A window is one surface. A line parts the row of buttons, and there are no other boxes or shadows.
-- Controls are as large as the installer makes them (23 pt high at 96 dpi), so no control sets a height.
+- Controls are as large as the installer makes them, so no control sets a height.
 - Colors come from tokens, so that the theme of an installer's author reaches everything. A color that a script sets is
   data, and is drawn as it is.
 - Texts come from the messages of the installer. The app has no words of its own.
 
 ## Tokens
 
-`theme.json` has the base colors of nsh-ui, with a darker `input` so that empty boxes can be seen, and these:
+`theme.json` has the base colors of nsh-ui with softer contrast, and these:
 
 | Token | Use |
 | --- | --- |

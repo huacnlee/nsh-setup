@@ -172,7 +172,7 @@ impl WizardForm {
         welcome_font.weight = Weight::Bold;
         tree[this.welcome_label1].font = Some(welcome_font.clone());
         tree[this.finished_heading_label].font = Some(welcome_font);
-        tree.set_weight(this.page_name_label, Weight::Bold);
+        tree.set_title(this.page_name_label, metrics);
 
         this.place_buttons(tree, metrics, texts);
         if style.is_modern || style.hides_bevels {
@@ -233,16 +233,31 @@ impl WizardForm {
         .map(|name| texts.text(name));
         let captions: Vec<&str> = captions.iter().map(String::as_str).collect();
         let width = Tree::button_width(&font, self.scale, &captions, metrics);
-        let margin = self.scale.x(10);
+        let (margin, gap) = (self.scale.x(24), self.scale.x(8));
         let mut left = tree[self.form].bounds.width - margin - width;
-        for (button, gap) in [
-            (self.cancel_button, margin),
-            (self.next_button, 0),
-            (self.back_button, 0),
-        ] {
+        for button in [self.cancel_button, self.next_button, self.back_button] {
             let bounds = tree[button].bounds;
             tree.set_bounds(button, Rect::new(left, bounds.top, width, bounds.height));
             left -= gap + width;
+        }
+    }
+
+    /// Lets the button before take the place of Cancel while that is hidden, unless a script moved it.
+    pub fn close_gap(&self, tree: &mut Tree) {
+        let (next, cancel) = (
+            tree[self.next_button].bounds,
+            tree[self.cancel_button].bounds,
+        );
+        let step = cancel.width + self.scale.x(8);
+        let moved = match tree[self.cancel_button].is_visible {
+            false if next.left + step == cancel.left => step,
+            true if next.left == cancel.left => -step,
+            _ => return,
+        };
+        for button in [self.next_button, self.back_button] {
+            let mut bounds = tree[button].bounds;
+            bounds.left += moved;
+            tree.set_bounds(button, bounds);
         }
     }
 
@@ -259,12 +274,12 @@ impl WizardForm {
             let mut bounds = tree[image].bounds;
             bounds.width = mul_div(bounds.height, 164, 314);
             tree.set_bounds(image, bounds);
-            let left = bounds.width + self.scale.x(12);
+            let left = bounds.width + self.scale.x(28);
             for child in tree[page].children.clone() {
                 if child != image {
                     let mut bounds = tree[child].bounds;
                     bounds.left = left;
-                    bounds.width = page_width - self.scale.x(20) - left;
+                    bounds.width = page_width - self.scale.x(24) - left;
                     tree.set_bounds(child, bounds);
                 }
             }
@@ -276,7 +291,7 @@ impl WizardForm {
         let mut bounds = tree[image].bounds;
         let old_left = bounds.left;
         bounds.width = bounds.height;
-        bounds.left = tree[self.main_panel].bounds.width - bounds.width;
+        bounds.left = tree[self.main_panel].bounds.width - self.scale.x(24) - bounds.width;
         let moved = old_left - bounds.left;
         for label in [self.page_name_label, self.page_description_label] {
             let mut bounds = tree[label].bounds;
@@ -451,7 +466,6 @@ impl WizardForm {
             tree,
             metrics,
             [
-                self.select_dir_bitmap_image,
                 self.select_dir_label,
                 self.select_dir_browse_label,
                 self.dir_edit,
@@ -467,7 +481,6 @@ impl WizardForm {
             tree,
             metrics,
             [
-                self.select_group_bitmap_image,
                 self.select_start_menu_folder_label,
                 self.select_start_menu_folder_browse_label,
                 self.group_edit,
@@ -519,8 +532,15 @@ impl WizardForm {
                 *wants_tabs = true;
                 *shows_lines = lines;
                 *has_border = false;
-                *min_item_height = self.scale.y(22);
+                *min_item_height = self.scale.y(26);
             }
+        }
+
+        if let Data::CheckList {
+            min_item_height, ..
+        } = &mut tree[self.components_list].data
+        {
+            *min_item_height = self.scale.y(26);
         }
 
         tree[self.finished_heading_label].text = expanded("FinishedHeadingLabel") + "\r\n";
@@ -553,25 +573,13 @@ impl WizardForm {
         &self,
         tree: &mut Tree,
         metrics: &dyn Metrics,
-        [image, label, browse_label, edit, button]: [Id; 5],
+        [label, browse_label, edit, button]: [Id; 4],
         [text, browse_text, button_text]: [String; 3],
     ) {
-        let (scale, image) = (self.scale, tree[image].bounds);
+        let scale = self.scale;
         tree[label].text = text;
-        let mut bounds = tree[label].bounds;
-        let left = image.right() + scale.x(12);
-        bounds.width -= left - bounds.left;
-        bounds.left = left;
-        tree.set_bounds(label, bounds);
-        tree.adjust_label_height(label, metrics);
-        let height = tree[label].bounds.height;
-        if height < image.height {
-            tree.move_down(label, (image.height - (height - 1)) / 2);
-        }
+        let mut down = tree.adjust_label_height(label, metrics);
         tree[browse_label].text = browse_text;
-        let below_image = image.bottom() + scale.y(12);
-        let below_label = tree[label].bounds.bottom() - 1 + scale.y(13);
-        let mut down = below_image.max(below_label) - tree[browse_label].bounds.top;
         tree.move_down(browse_label, down);
         down += tree.adjust_label_height(browse_label, metrics);
         tree.move_down(edit, down);
@@ -585,7 +593,7 @@ impl WizardForm {
             Rect::new(left, bounds.top + down, width, bounds.height),
         );
         let mut bounds = tree[edit].bounds;
-        bounds.width = left - scale.x(10) - bounds.left;
+        bounds.width = left - scale.x(8) - bounds.left;
         tree.set_bounds(edit, bounds);
     }
 
@@ -616,7 +624,7 @@ impl WizardForm {
         tree.lower_top(self.run_list, below - yes);
         tree.move_down(self.yes_radio, below - yes);
         let no = tree[self.no_radio].bounds.top;
-        tree.move_down(self.no_radio, below + self.scale.y(22) - no);
+        tree.move_down(self.no_radio, below + self.scale.y(26) - no);
     }
 
     /// Hides everything on the page that prepares the installation.
@@ -665,7 +673,7 @@ impl WizardForm {
             self.show_radios(
                 tree,
                 (below, texts.text("YesRadio")),
-                (below + self.scale.y(22), texts.text("NoRadio")),
+                (below + self.scale.y(26), texts.text("NoRadio")),
             );
         }
     }
@@ -682,7 +690,7 @@ impl WizardForm {
         let below = self.show_preparing_label(tree, metrics, text);
         let page = tree[self.preparing_page].bounds;
         let no = page.height - scale.y(15) - tree[self.preparing_no_radio].bounds.height;
-        let yes = no - scale.y(22);
+        let yes = no - scale.y(26);
         let top = below + scale.y(12);
         let bounds = tree[self.preparing_memo].bounds;
         tree.set_bounds(
@@ -746,25 +754,25 @@ mod tests {
     #[test]
     fn the_window_has_the_size_that_the_style_asks_for() {
         let (tree, form) = wizard(&Style::default());
-        assert_eq!(tree[form.form].bounds, Rect::new(0, 0, 596, 432));
-        // The buttons stay in the corner, and Back touches Next.
+        assert_eq!(tree[form.form].bounds, Rect::new(0, 0, 596, 466));
+        // The buttons stay in the corner, with the same room between them.
         let (cancel, next, back) = (
             tree[form.cancel_button].bounds,
             tree[form.next_button].bounds,
             tree[form.back_button].bounds,
         );
-        assert_eq!(cancel.right(), 586);
-        assert_eq!(next.right() + 10, cancel.left);
-        assert_eq!(back.right(), next.left);
-        assert_eq!(cancel.top, 327 + 72);
+        assert_eq!(cancel.right(), 572);
+        assert_eq!(next.right() + 8, cancel.left);
+        assert_eq!(back.right() + 8, next.left);
+        assert_eq!(cancel.top, 346 + 78);
     }
 
     #[test]
     fn the_large_image_keeps_its_shape() {
         let (tree, form) = wizard(&Style::default());
         let image = tree[form.wizard_bitmap_image].bounds;
-        assert_eq!((image.width, image.height), (202, 386));
-        assert_eq!(tree[form.welcome_label1].bounds.left, 214);
+        assert_eq!((image.width, image.height), (214, 410));
+        assert_eq!(tree[form.welcome_label1].bounds.left, 242);
     }
 
     #[test]
@@ -805,6 +813,6 @@ mod tests {
         let (mut tree, form) = wizard(&Style::default());
         let page = form.add_page(&mut tree);
         assert_eq!(tree[page].bounds, tree[form.license_page].bounds);
-        assert_eq!(tree[page].bounds, Rect::new(0, 0, 516, 309));
+        assert_eq!(tree[page].bounds, Rect::new(0, 0, 548, 315));
     }
 }

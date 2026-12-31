@@ -222,6 +222,18 @@ function Picture(props: NodeProps) {
   );
 }
 
+/** Texts that explain others. */
+const NOTES = new Set(["PageDescriptionLabel", "DiskSpaceLabel", "ComponentsDiskSpaceLabel"]);
+
+const isNote = (props: NodeProps) =>
+  NOTES.has(props.node.name) ||
+  // The name of a file is one below the work that is done, and not before a field.
+  (props.node.name === "FilenameLabel" && props.form.nodes().some((node) => node.name === "ProgressGauge"));
+
+/** The arrows that the messages of Inno Setup have around these captions. */
+const caption = (node: ViewNode) =>
+  node.name === "BackButton" || node.name === "NextButton" ? node.text.replace(/^<\s*|\s*>$/g, "") : node.text;
+
 /** A text, in which `<a>` marks links where it is a link label. */
 function Label(props: NodeProps) {
   const parts = computed(() => {
@@ -238,7 +250,7 @@ function Label(props: NodeProps) {
     return found.filter((part) => part.text);
   });
   const tone = () => {
-    if (!props.node.enabled || props.node.textTone === "gray") return "text-muted-foreground";
+    if (!props.node.enabled || props.node.textTone === "gray" || isNote(props)) return "text-muted-foreground";
     return props.node.textTone === "link" ? "text-link" : "text-foreground";
   };
   return (
@@ -277,7 +289,7 @@ function Content(props: NodeProps) {
         <Button
           {...focus}
           testID={props.node.name}
-          label={props.node.text}
+          label={caption(props.node)}
           note={props.node.note}
           variant={props.node.isCommand ? "command" : props.node.isDefault ? "primary" : "secondary"}
           disabled={!props.node.enabled}

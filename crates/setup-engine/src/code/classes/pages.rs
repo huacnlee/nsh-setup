@@ -45,7 +45,7 @@ const FIRST_ID: i32 = 100;
 mod place {
     pub(super) const LABEL_HEIGHT: i32 = 14;
     pub(super) const BOX_TOP: i32 = 24;
-    pub(super) const BOX_BOTTOM: i32 = 229;
+    pub(super) const BOX_BOTTOM: i32 = 237;
 }
 
 /// A page.
@@ -374,8 +374,8 @@ impl App {
         has_button: bool,
     ) -> Result<usize> {
         const LABEL: i32 = 16;
-        const ROW: i32 = 36;
-        const GAP: i32 = 10;
+        const ROW: i32 = 40;
+        const GAP: i32 = 8;
         let scale = self.scale();
         let surface = self.page(page)?.surface;
         let width = self.surface_size(surface)[0].0;
@@ -398,8 +398,12 @@ impl App {
             true => self.button_width(edit, &caption) + scale.x(GAP),
             false => 0,
         };
+        let own_height = form
+            .as_ref()
+            .map(|form| self.read_tree(|tree| tree[form.next_button].bounds.height));
         self.place(edit, |bounds| {
             (bounds.top, bounds.width) = (top, width - button_width);
+            bounds.height = own_height.unwrap_or(bounds.height);
         });
         let mut button = None;
         if let Some(form) = form.filter(|_| has_button) {
@@ -413,10 +417,7 @@ impl App {
             self.change_tree(|tree| {
                 let height = tree[form.next_button].bounds.height;
                 tree[id].text = caption;
-                tree.set_bounds(
-                    id,
-                    setup_forms::Rect::new(width - own, top - 1, own, height),
-                );
+                tree.set_bounds(id, setup_forms::Rect::new(width - own, top, own, height));
             });
             self.set_handler(id, "onclick", Handler::BrowsePage);
             button = Some(id);
@@ -457,8 +458,8 @@ impl App {
     }
 
     fn create_progress(&mut self, page: ObjectRef, has_marquee: bool) -> Result<Progress> {
-        const SECOND_LABEL: i32 = 16;
-        const BAR: (i32, i32) = (42, 21);
+        const SECOND_LABEL: i32 = 18;
+        const BAR: (i32, i32) = (44, 8);
         let scale = self.scale();
         let surface = self.page(page)?.surface;
         let width = self.surface_size(surface)[0].0;
@@ -698,7 +699,7 @@ fn create_options(
     is_exclusive: bool,
     has_box: bool,
 ) -> Result<Kind> {
-    const ITEM: i32 = 22;
+    const ITEM: i32 = 26;
     let (sub_caption, grown) = cx.add_label(page, sub_caption, 0, false)?;
     let list = cx.add_control(page, "TNewCheckListBox", true)?;
     let scale = cx.scale();

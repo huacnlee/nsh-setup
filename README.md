@@ -24,12 +24,30 @@ nsh-setup builds Windows installers from the scripts of [Inno Setup](https://jrs
 with windows drawn by [Native Shell](https://nsh.dev).
 
 > [!WARNING]
-> nsh-setup is in development and has no release yet. On real Windows, only a small installer has been
-> tested so far, the rest in Wine. Do not ship its installers to your users yet.
+> nsh-setup is new. On real Windows, only a small installer has been tested so far, the rest in Wine. Try your installer
+> on the versions of Windows that you support before you ship it.
 
 ## Install
 
-There is no download yet. To try nsh-setup today, [build it from source](CONTRIBUTING.md#build).
+Download the archive for the system that you build on from the
+[latest release](https://github.com/huacnlee/nsh-setup/releases/latest), and unpack it:
+
+| System | File |
+|---|---|
+| Windows | `nsh-setup-windows-x86_64.zip` |
+| Linux | `nsh-setup-linux-x86_64.tar.gz` |
+| macOS with Apple silicon | `nsh-setup-macos-aarch64.tar.gz` |
+
+Keep the files of the archive together, and add their directory to your `PATH`. On Linux and macOS:
+
+```sh
+mkdir -p ~/nsh-setup
+curl -L https://github.com/huacnlee/nsh-setup/releases/latest/download/nsh-setup-linux-x86_64.tar.gz \
+  | tar -xz --strip-components 1 -C ~/nsh-setup
+export PATH="$HOME/nsh-setup:$PATH"
+```
+
+`SHA256SUMS` of each release has the checksums. The programs are not signed.
 
 ## Switch from Inno Setup
 

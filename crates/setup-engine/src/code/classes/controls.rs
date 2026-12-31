@@ -816,12 +816,12 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
             return Ok(Some(call.object_or_nil(control).into()));
         }
         "handle" => {
-            let form = call.read_tree(|tree| tree.form_of(id));
-            let is_shown = form.is_some_and(|form| call.read_tree(|tree| tree[form].is_visible));
-            if kind == Kind::Form && is_shown {
-                return Ok(Some((setup_win::dialogs::front_window().0 as i64).into()));
+            // Only forms are windows here.
+            if kind != Kind::Form {
+                return Ok(None);
             }
-            return Ok(None);
+            let handle = call.ui.change().window_of(id);
+            return Ok(Some((handle as i64).into()));
         }
         _ => {}
     }

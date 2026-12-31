@@ -214,7 +214,11 @@ impl Cx<'_> {
             "userinfoserial" => self.choice.user_serial.clone(),
             "uninstallexe" => self.uninstall_exe.clone(),
             "language" => self.language_name().to_owned(),
-            "wizardhwnd" => setup_win::dialogs::front_window().0.to_string(),
+            "wizardhwnd" => {
+                let form = self.ui.get().wizard.as_ref().map(|form| form.form);
+                form.map_or(0, |form| self.ui.change().window_of(form))
+                    .to_string()
+            }
             "log" => self.log_file.filename().to_owned(),
             "dotnet11" => dotnet::version_directory(View::Bit32, Some("1.1"), &self.messages)?,
             "dotnet20" | "dotnet2032" | "dotnet2064" | "dotnet40" | "dotnet4032" | "dotnet4064" => {

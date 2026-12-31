@@ -388,6 +388,18 @@ impl Tree {
         }
     }
 
+    /// Whether there is a window for a form, seen or not.
+    pub fn has_window(&self, form: Id) -> bool {
+        let keeps_window = matches!(
+            self[form].data,
+            Data::Form {
+                keeps_window: true,
+                ..
+            }
+        );
+        self[form].is_visible || keeps_window
+    }
+
     /// How often the program minimized a window.
     pub fn minimizations(&self, form: Id) -> u32 {
         match self[form].data {

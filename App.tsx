@@ -13,8 +13,8 @@ function App() {
   Application.setQuitMode("explicit");
   const parentOf = (form: Form) => {
     if (!form.isModal) return undefined;
-    const before = forms().findIndex((other) => other.id === form.id) - 1;
-    const parent = forms()[before];
+    const before = forms().slice(0, forms().findIndex((other) => other.id === form.id));
+    const parent = before.filter((other) => other.isVisible).at(-1);
     return parent && windowId(parent.id);
   };
   return (

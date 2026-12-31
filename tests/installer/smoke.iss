@@ -42,14 +42,19 @@ Filename: "{cmd}"; Parameters: "/c cd > post.txt"; WorkingDir: "{app}"; Descript
 Root: HKA; Subkey: "Software\nsh-setup-smoke"; ValueType: string; ValueName: "Dir"; ValueData: "{app}"; Flags: uninsdeletekey
 
 [Code]
+function IsWindowVisible(Wnd: HWND): BOOL; external 'IsWindowVisible@user32.dll stdcall';
+
 var
   Page: TInputQueryWizardPage;
+  Window: HWND;
 
 procedure InitializeWizard;
 begin
   Page := CreateInputQueryPage(wpSelectDir, 'A page of [Code]', 'What is your name?', 'Setup only writes it down.');
   Page.Add('Name:', False);
   Page.Values[0] := 'Nobody';
+  // The window is there before anybody sees it, and stays the same.
+  Window := WizardForm.Handle;
 end;
 
 function InitializeSetup: Boolean;
@@ -62,7 +67,11 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssPostInstall then
+  if CurStep <> ssPostInstall then
+    Exit;
+  if (Window = 0) or (WizardForm.Handle <> Window) or (IsWindowVisible(Window) <> WizardForm.Visible) then
+    SaveStringToFile(ExpandConstant('{app}\name.txt'), 'The window is another one.', False)
+  else
     SaveStringToFile(ExpandConstant('{app}\name.txt'), Page.Values[0], False);
 end;
 

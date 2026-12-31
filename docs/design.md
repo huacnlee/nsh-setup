@@ -90,7 +90,8 @@ ext/setup-native/  the bridge
 - **Form object model.** `[Code]` can read and write the position, size, text and visibility of any control, and can
   create controls and pages. The wizard is therefore a retained tree of controls with VCL property names and absolute
   coordinates, which TSX renders. TSX components hold no business state. The controls and their names are
-  those of the original `WizardForm`; their places are our own. `WizardForm.Handle` returns the real HWND.
+  those of the original `WizardForm`; their places are our own. `WizardForm.Handle` returns the real HWND: a form whose handle a script has asked for
+  has the same window until it is freed, and hides it in place of closing it.
 - **The boundary between TSX and Rust.** TSX has everything that is seen: windows, pages, controls, styles, motion,
   focus and keyboard. Rust has what must work without a window or be right at once for `[Code]`: the control tree's
   values, the order of pages, the install engine and the script VM. Rust publishes the tree as signals, TSX draws
@@ -154,6 +155,7 @@ ext/setup-native/  the bridge
 - `OnKeyDown` and `OnKeyUp` of fields for text and of forms, drag and drop, the `BorderStyle` of tool windows and windows without a
   border, `WantTabs` outside of `TNewCheckListBox`, `TCustomLinkLabel.Create`, and the `Owner` of `WizardForm` and
   `UninstallProgressForm` are errors that name them.
+- Only forms have a `Handle`. Controls are drawn and are no windows, so theirs is an error that names it.
 - Lists have `OnKeyDown`, `OnKeyUp` and `OnKeyPress`, and fields for text have `OnKeyPress`. A key that has another number
   on each keyboard, such as a bracket, is not heard. A list has moved its selection by the time that it tells of an arrow.
 - `TLabel` has the events of the mouse. Those of the right and the middle button come when the button comes up.

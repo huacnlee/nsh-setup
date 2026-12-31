@@ -356,6 +356,8 @@ pub enum Data {
         activations: u32,
         /// How often the program minimized it.
         minimizations: u32,
+        /// Whether the program knows its window by its handle, so that it has one also while nobody sees it.
+        keeps_window: bool,
         /// The picture behind all controls.
         back_image: ImageBox,
     },
@@ -544,6 +546,7 @@ impl Control {
                 active: None,
                 activations: 0,
                 minimizations: 0,
+                keeps_window: false,
                 back_image: ImageBox::default(),
             },
             Kind::Notebook => Data::Notebook(None),

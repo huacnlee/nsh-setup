@@ -1,6 +1,6 @@
 // A window of the installer, with the keys that Windows has for its controls.
 
-import { computed, effect, Image, keymap, signal, untracked, View, type ViewRef } from "nsh";
+import { cleanup, computed, effect, Image, keymap, signal, untracked, View, type ViewRef } from "nsh";
 import { Window, type WindowRef } from "nsh/desktop";
 import { Installer, type Form, type ViewNode } from "setup-native";
 import { hasOwnControls, isListOpen, TITLE_BAR_HEIGHT, TitleBar } from "../ui";
@@ -135,6 +135,28 @@ function Content(props: { form: Form; isMaximized: boolean }) {
 /** A window. `parent` is the one that has to wait for it. */
 export function FormWindow(props: { form: Form; parent: string | undefined }) {
   let window: WindowRef | undefined;
+  const form = untracked(() => props.form.id);
+  // The title tells the new window from all others. Nobody sees it before it has its own.
+  const newTitle = `nsh-setup-${windowId(form)}`;
+  const isFound = signal(false);
+  const search = (tries: number) => {
+    if (tries === 0 || Installer.opened(form, newTitle, untracked(() => props.form.title))) isFound.set(true);
+    else setTimeout(() => search(tries - 1), 1);
+  };
+  cleanup(() => Installer.gone(form));
+  let wasSeen = untracked(() => props.form.isVisible);
+  let isSeen = wasSeen;
+  const isVisible = computed(() => props.form.isVisible);
+  effect(() => {
+    if (isVisible() === isSeen) return;
+    isSeen = isVisible();
+    if (!isSeen) return window?.hide();
+    // Its size may have changed since it opened.
+    if (!wasSeen && untracked(() => props.form.x == null || props.form.y == null)) window?.center();
+    wasSeen = true;
+    window?.show();
+    window?.focus();
+  });
   const isMaximized = signal(false);
   const place = untracked(() =>
     props.form.x == null || props.form.y == null ? null : { x: props.form.x, y: props.form.y },
@@ -172,7 +194,7 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
   });
   const boundsChanged = () => {
     const now = window?.state();
-    if (!now || now.minimized) return;
+    if (!now || now.minimized || !untracked(isVisible)) return;
     isMaximized.set(now.mode === "maximized");
     Installer.moveTo(props.form.id, now.bounds.origin.x, now.bounds.origin.y);
     if (props.form.isResizable) Installer.resize(props.form.id, now.contentBounds.size.width, now.contentBounds.size.height - TITLE_BAR_HEIGHT);
@@ -181,9 +203,11 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
     <Window
       ref={(ref) => {
         window = ref;
+        if (!untracked(isVisible)) ref.hide();
+        search(100);
       }}
       id={windowId(untracked(() => props.form.id))}
-      title={props.form.title}
+      title={isFound() ? props.form.title : newTitle}
       titleBar={{ style: "hidden", height: TITLE_BAR_HEIGHT, controls: hasOwnControls ? "app" : "system" }}
       kind={props.form.isDialog ? "dialog" : "normal"}
       parent={props.parent}

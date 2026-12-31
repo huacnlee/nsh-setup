@@ -61,7 +61,12 @@ struct Shared {
     documents: HashMap<u32, Vec<ParagraphView>>,
     dpi: u32,
     theme: Option<String>,
+    find: Option<Find>,
+    handles: HashMap<u32, isize>,
 }
+
+/// Finds a window of the system by its title, and gives it another one.
+pub type Find = fn(title: &str, new: &str) -> Option<isize>;
 
 static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
 
@@ -109,6 +114,18 @@ impl Remote {
         if let Some(shared) = shared().as_mut() {
             shared.theme = Some(theme.to_owned());
         }
+    }
+
+    /// Sets what finds the windows of the system, so that their handles are known.
+    pub fn set_find(&self, find: Find) {
+        if let Some(shared) = shared().as_mut() {
+            shared.find = Some(find);
+        }
+    }
+
+    /// The handle of the window of a form, once it is there.
+    pub fn handle(&self, form: setup_forms::Id) -> Option<isize> {
+        shared().as_ref()?.handles.get(&form.0).copied()
     }
 
     /// Shows the windows as they are now.
@@ -335,6 +352,27 @@ impl Installer {
     /// The list of a box opens.
     pub fn opens(id: u32) {
         send(Input::Open(setup_forms::Id(id)));
+    }
+
+    /// Looks for the new window of a form by the title that it has until then, and gives it its own. Returns whether the
+    /// search is over.
+    pub fn opened(form: u32, new_title: String, title: String) -> bool {
+        let Some(find) = shared().as_ref().and_then(|shared| shared.find) else {
+            return true;
+        };
+        // Windows may ask the window for its title, so nothing is locked here.
+        let handle = find(&new_title, &title);
+        if let (Some(handle), Some(shared)) = (handle, shared().as_mut()) {
+            shared.handles.insert(form, handle);
+        }
+        handle.is_some()
+    }
+
+    /// The window of a form is gone.
+    pub fn gone(form: u32) {
+        if let Some(shared) = shared().as_mut() {
+            shared.handles.remove(&form);
+        }
     }
 
     /// A window came to the front, or something else did.

@@ -42,6 +42,13 @@ pub trait Screen {
     /// Sets a picture, as a PNG.
     fn set_image(&mut self, number: u32, png: &[u8]);
 
+    /// The handle of the window of a form, which the tree has shown. It may wait until there is one. Without windows,
+    /// it is 0.
+    fn handle(&mut self, form: Id) -> isize {
+        let _ = form;
+        0
+    }
+
     /// Sets the theme of the author, as JSON. Windows that are shown already keep theirs.
     fn set_theme(&mut self, theme: &str) {
         let _ = theme;
@@ -479,6 +486,17 @@ impl Forms {
                 .forms()
                 .iter()
                 .any(|form| self.tree[*form].is_visible)
+    }
+
+    /// The handle of the window of a form. From now on, the form has the same window until it is freed.
+    pub(crate) fn window_of(&mut self, form: Id) -> isize {
+        let Data::Form { keeps_window, .. } = &mut self.tree[form].data else {
+            return 0;
+        };
+        if !std::mem::replace(keeps_window, true) || self.is_changed {
+            self.show();
+        }
+        self.screen.as_mut().map_or(0, |screen| screen.handle(form))
     }
 
     /// Whether the window of an input can be used. Those behind one that is waited for cannot.

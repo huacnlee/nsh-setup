@@ -123,6 +123,8 @@ pub struct Form {
     pub is_dialog: bool,
     /// Whether the windows before it wait for it.
     pub is_modal: bool,
+    /// Whether the user sees it. A window that a program knows by its handle is there all the time.
+    pub is_visible: bool,
     /// Whether the user can change its size.
     pub is_resizable: bool,
     /// Where it starts on the screen, or nothing for the middle.
@@ -365,7 +367,7 @@ fn color(color: i32) -> Option<String> {
 impl Windows {
     pub(crate) fn new(tree: &Tree, dpi: u32, appearance: Appearance) -> Self {
         let scale = f64::from(dpi) / 96.0;
-        let shown = tree.forms().iter().filter(|id| tree[**id].is_visible);
+        let shown = tree.forms().iter().filter(|id| tree.has_window(**id));
         Self {
             forms: shown.filter_map(|id| Form::new(tree, *id, scale)).collect(),
             appearance,
@@ -403,6 +405,7 @@ impl Form {
             can_minimize,
             is_dialog,
             is_modal,
+            is_visible: control.is_visible,
             is_resizable,
             x: place.map(|(left, _)| f64::from(left) / scale),
             y: place.map(|(_, top)| f64::from(top) / scale),

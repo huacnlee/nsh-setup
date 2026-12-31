@@ -8,18 +8,19 @@
 //! an installation without one does not need it.
 
 use std::{
+    collections::HashMap,
     process::ExitCode,
     sync::mpsc::{Receiver, Sender, channel},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nsh_base::parts;
 use nsh_platform_windows::{AppOptions, AppSource, Bundle, run_app, set_ui_sets};
 use setup_engine::forms::Screen;
-use setup_forms::{Input, Kind, Tree};
+use setup_forms::{Data, Id, Input, Kind, Tree};
 use setup_native::{Appearance, Remote};
-use setup_win::system;
+use setup_win::{messages, system};
 
 /// The TSX in `src`, compiled for the version of NSH that this program has.
 static BUNDLE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/bundle.nshc"));
@@ -32,6 +33,74 @@ struct Windows {
     remote: Remote,
     start: Sender<Start>,
     is_started: bool,
+    /// The windows that wait for another one, by the form that they wait for.
+    held: HashMap<Id, isize>,
+}
+
+impl Windows {
+    /// NSH holds the window behind a new one that has to be waited for. A window that was there before, as a script had
+    /// asked for its handle, does not get that from NSH.
+    fn hold_owners(&mut self, tree: &Tree) {
+        let shown: Vec<Id> = tree
+            .forms()
+            .iter()
+            .copied()
+            .filter(|form| tree[*form].is_visible)
+            .collect();
+        let waits = |form: &Id| {
+            matches!(
+                tree[*form].data,
+                Data::Form {
+                    is_modal: true,
+                    keeps_window: true,
+                    ..
+                }
+            )
+        };
+        self.held.retain(|form, owner| {
+            let stays = shown.contains(form) && waits(form);
+            if !stays {
+                // Before the window goes, so that Windows gives its place to this one.
+                messages::release(*owner);
+            }
+            stays
+        });
+        for pair in shown.windows(2) {
+            let [behind, form] = [pair[0], pair[1]];
+            if waits(&form)
+                && !self.held.contains_key(&form)
+                && let Some(window) = self.remote.handle(form)
+                && let Some(owner) = self.remote.handle(behind)
+            {
+                messages::hold(window, owner);
+                self.held.insert(form, owner);
+            }
+        }
+    }
+}
+
+impl Windows {
+    /// Waits until Windows shows or hides those windows that a script may ask Windows about.
+    fn wait_for_windows(&self, tree: &Tree) {
+        const LIMIT: Duration = Duration::from_secs(2);
+        let start = Instant::now();
+        for form in tree.forms() {
+            let Data::Form {
+                keeps_window: true, ..
+            } = tree[*form].data
+            else {
+                continue;
+            };
+            // A new window is waited for when the script asks for its handle.
+            let Some(window) = self.remote.handle(*form) else {
+                continue;
+            };
+            while messages::is_visible(window) != tree[*form].is_visible && start.elapsed() < LIMIT
+            {
+                thread::sleep(Duration::from_millis(1));
+            }
+        }
+    }
 }
 
 fn decode(code_page: u32, text: &[u8]) -> String {
@@ -44,10 +113,11 @@ impl Screen for Windows {
             true => Appearance::Dark,
             false => Appearance::Light,
         };
-        let has_window = tree.forms().iter().any(|form| tree[*form].is_visible);
+        let has_window = tree.forms().iter().any(|form| tree.has_window(*form));
         if !self.is_started && !has_window {
             return;
         }
+        self.hold_owners(tree);
         self.remote
             .show(tree, dpi.unsigned_abs(), appearance, &decode);
         if !self.is_started {
@@ -55,10 +125,26 @@ impl Screen for Windows {
             // The first thread waits for it.
             let _ = self.start.send(Start);
         }
+        self.wait_for_windows(tree);
     }
 
     fn wait(&mut self, time: Option<Duration>) -> Option<Input> {
         self.remote.wait(time)
+    }
+
+    fn handle(&mut self, form: Id) -> isize {
+        // NSH may have to start first.
+        const LIMIT: Duration = Duration::from_secs(20);
+        let start = Instant::now();
+        loop {
+            if let Some(handle) = self.remote.handle(form) {
+                return handle;
+            }
+            if start.elapsed() > LIMIT {
+                return 0;
+            }
+            thread::sleep(Duration::from_millis(1));
+        }
     }
 
     fn set_image(&mut self, number: u32, png: &[u8]) {
@@ -80,6 +166,7 @@ pub(crate) fn run(work: impl FnOnce(Box<dyn Screen>) -> i32 + Send + 'static) ->
     const STACK_SIZE: usize = 0x0040_0000;
     let (start, started): (_, Receiver<Start>) = channel();
     let remote = Remote::new();
+    remote.set_find(messages::rename_window);
     let engine = thread::Builder::new()
         .stack_size(STACK_SIZE)
         .spawn(move || {
@@ -95,6 +182,7 @@ pub(crate) fn run(work: impl FnOnce(Box<dyn Screen>) -> i32 + Send + 'static) ->
                 remote,
                 start,
                 is_started: false,
+                held: HashMap::new(),
             }));
             // This also ends the first thread, which knows no end by itself.
             std::process::exit(code)

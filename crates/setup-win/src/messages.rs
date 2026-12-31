@@ -8,11 +8,16 @@ use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::{
     Foundation::{HANDLE, HWND, WAIT_OBJECT_0},
-    UI::WindowsAndMessaging::{
-        BringWindowToTop, DispatchMessageW, FindWindowW, GetForegroundWindow,
-        GetWindowThreadProcessId, IsIconic, MSG, MsgWaitForMultipleObjects, PM_REMOVE,
-        PeekMessageW, PostMessageW, QS_ALLINPUT, RegisterWindowMessageW, SW_RESTORE, SendMessageW,
-        SendNotifyMessageW, SetForegroundWindow, ShowWindow, TranslateMessage,
+    System::Threading::GetCurrentProcessId,
+    UI::{
+        Input::KeyboardAndMouse::EnableWindow,
+        WindowsAndMessaging::{
+            BringWindowToTop, DispatchMessageW, FindWindowExW, FindWindowW, GWLP_HWNDPARENT,
+            GetForegroundWindow, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MSG,
+            MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, PostMessageW, QS_ALLINPUT,
+            RegisterWindowMessageW, SW_RESTORE, SendMessageW, SendNotifyMessageW,
+            SetForegroundWindow, SetWindowLongPtrW, SetWindowTextW, ShowWindow, TranslateMessage,
+        },
     },
 };
 
@@ -47,6 +52,48 @@ pub fn find_window(class: Option<&str>, title: Option<&str>) -> isize {
     let pointer = |text: &Option<Vec<u16>>| text.as_ref().map_or(null(), |text| text.as_ptr());
     // SAFETY: the texts end with a zero.
     unsafe { FindWindowW(pointer(&class), pointer(&title)) as isize }
+}
+
+/// Whether a window is there to see.
+pub fn is_visible(window: isize) -> bool {
+    // SAFETY: the function accepts a window that is gone.
+    unsafe { IsWindowVisible(window as HWND) != 0 }
+}
+
+/// Finds a window of this program by its title, whether or not the user sees it, and gives it another title.
+pub fn rename_window(title: &str, new: &str) -> Option<isize> {
+    let title = wide_zero(title);
+    let mut window = null_mut();
+    loop {
+        // SAFETY: the title ends with a zero, and there is room for the number of the process.
+        unsafe {
+            window = FindWindowExW(null_mut(), window, null(), title.as_ptr());
+            if window.is_null() {
+                return None;
+            }
+            let mut process = 0;
+            GetWindowThreadProcessId(window, &raw mut process);
+            if process == GetCurrentProcessId() {
+                SetWindowTextW(window, wide_zero(new).as_ptr());
+                return Some(window as isize);
+            }
+        }
+    }
+}
+
+/// Puts a window above another one, which the user cannot use until [`release`].
+pub fn hold(window: isize, owner: isize) {
+    // SAFETY: the functions accept windows that are gone.
+    unsafe {
+        SetWindowLongPtrW(window as HWND, GWLP_HWNDPARENT, owner);
+        EnableWindow(owner as HWND, 0);
+    }
+}
+
+/// Lets the user have a window back.
+pub fn release(owner: isize) {
+    // SAFETY: the function accepts a window that is gone.
+    unsafe { EnableWindow(owner as HWND, 1) };
 }
 
 /// The number of a message that programs agree on by its name.

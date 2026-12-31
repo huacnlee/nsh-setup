@@ -12,6 +12,11 @@ test("the wizard can be used with the keyboard alone", async () => {
   // Alt and the marked letter press a control.
   await app.keyboard.press("Alt+a");
   await app.waitUntil(() => app.enabled("id:NextButton"));
+  // The arrow keys go to the other radio button, and check it.
+  await app.keyboard.press("ArrowDown");
+  await app.waitUntil(() => !app.enabled("id:NextButton"));
+  await app.keyboard.press("ArrowUp");
+  await app.waitUntil(() => app.enabled("id:NextButton"));
   await app.keyboard.press("Alt+n");
   await app.waitFor("Select Destination Location");
   // Enter in a field presses the default button too, and once.

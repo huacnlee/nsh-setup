@@ -18,9 +18,9 @@ use std::{
 use nsh_base::parts;
 use nsh_platform_windows::{AppOptions, AppSource, Bundle, run_app, set_ui_sets};
 use setup_engine::forms::Screen;
-use setup_forms::{Data, Id, Input, Kind, Tree};
+use setup_forms::{Data, Held, Id, Input, Key, Kind, Tree};
 use setup_native::{Appearance, Remote};
-use setup_win::{messages, system};
+use setup_win::{keys, messages, system};
 
 /// The TSX in `src`, compiled for the version of NSH that this program has.
 static BUNDLE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/bundle.nshc"));
@@ -156,7 +156,8 @@ impl Screen for Windows {
     }
 
     fn tells(&self, kind: Kind, event: &str) -> bool {
-        setup_native::tells(kind, event)
+        // The keys are those of Windows, and so for all controls.
+        matches!(event, "onkeydown" | "onkeyup" | "onkeypress") || setup_native::tells(kind, event)
     }
 }
 
@@ -166,7 +167,7 @@ pub(crate) fn run(work: impl FnOnce(Box<dyn Screen>) -> i32 + Send + 'static) ->
     const STACK_SIZE: usize = 0x0040_0000;
     let (start, started): (_, Receiver<Start>) = channel();
     let remote = Remote::new();
-    remote.set_find(messages::rename_window);
+    remote.set_find(find);
     let engine = thread::Builder::new()
         .stack_size(STACK_SIZE)
         .spawn(move || {
@@ -213,7 +214,32 @@ fn trace() {
     }
 }
 
+/// Finds a new window by its title, and gives it its own.
+fn find(title: &str, new: &str) -> Option<isize> {
+    let window = messages::rename_window(title, new)?;
+    // All windows belong to one thread, which is not this one of the program.
+    keys::listen(window, hear);
+    Some(window)
+}
+
+/// Tells the engine of a key.
+fn hear(window: isize, event: keys::Event) -> bool {
+    setup_native::press(window, |form| match event {
+        keys::Event::Down(code, held) => Input::KeyDown(form, key(code, held)),
+        keys::Event::Up(code, held) => Input::KeyUp(form, key(code, held)),
+        keys::Event::Letter(unit) => Input::Type(form, String::from_utf16_lossy(&[unit])),
+    })
+}
+
+fn key(code: u16, held: u8) -> Key {
+    Key {
+        code,
+        held: Held(held),
+    }
+}
+
 fn show() -> ExitCode {
+    setup_native::hear_all_keys();
     #[cfg(feature = "testing")]
     trace();
     // The controls that `src/ui` is made of.

@@ -43,6 +43,10 @@ export interface FormContext {
   onFocus: (id: number) => void;
   /** Presses the default button. */
   submit: () => void;
+  /** Presses a control, and gives it the keyboard. */
+  choose: (node: ViewNode) => void;
+  /** The radio button that was pressed last. */
+  chosen: () => number | null;
 }
 
 interface NodeProps {
@@ -290,7 +294,7 @@ function Content(props: NodeProps) {
     },
     onFocus: () => props.form.onFocus(id),
   };
-  const click = () => Installer.click(id);
+  const click = () => props.form.choose(props.node);
   const isTall = () => props.node.height > props.node.fontSize * 2.5;
   switch (untracked(() => props.node.kind)) {
     case "button":
@@ -325,6 +329,12 @@ function Content(props: NodeProps) {
     case "checkBox":
     case "radio": {
       const Control = untracked(() => props.node.kind) === "radio" ? RadioButton : CheckBox;
+      // The Tab key only stops at the checked one of some radio buttons. The arrow keys go to the others.
+      const isBesideChecked = () =>
+        props.node.kind === "radio" &&
+        props.node.mark !== "on" &&
+        props.form.chosen() !== props.node.id &&
+        props.form.nodes().some((other) => other.kind === "radio" && other.parent === props.node.parent && other.mark === "on" && other.enabled);
       return (
         <Control
           {...focus}
@@ -332,7 +342,7 @@ function Content(props: NodeProps) {
           label={props.node.text}
           state={props.node.mark}
           disabled={!props.node.enabled}
-          tabStop={props.node.isTabStop}
+          tabStop={props.node.isTabStop && !isBesideChecked()}
           isTall={isTall()}
           textStyle={textStyle(props.node)}
           onChange={click}

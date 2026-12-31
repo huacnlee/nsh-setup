@@ -320,6 +320,18 @@ pub struct Hears {
     pub opening: bool,
 }
 
+/// What is around a window.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Frame {
+    /// A title and buttons.
+    #[default]
+    Normal,
+    /// The same, and no button in the taskbar.
+    Tool,
+    /// Nothing.
+    None,
+}
+
 /// What only some controls have.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[non_exhaustive]
@@ -336,6 +348,8 @@ pub enum Data {
         /// Whether its close button works.
         can_close: bool,
         is_dialog: bool,
+        /// What is around it.
+        frame: Frame,
         /// Whether the windows before it wait for it.
         is_modal: bool,
         /// Where it is on the screen, or nothing for the middle.
@@ -536,6 +550,7 @@ impl Control {
                 can_minimize: false,
                 can_close: true,
                 is_dialog: true,
+                frame: Frame::Normal,
                 is_modal: false,
                 place: None,
                 base_size: (0, 0),

@@ -98,6 +98,32 @@ Wait-Program $process 'Setup' $log
 Assert-Installed
 Uninstall
 
+Write-Host '== keys'
+& $Compiler /Q "/O$Output" "$PSScriptRoot\keys.iss"
+Assert ($LASTEXITCODE -eq 0) 'the script with the keys compiles'
+$heard = "$Output\keys.txt"
+$process = Start-Process "$Output\keys-setup.exe" "/OUT=`"$heard`"" -PassThru
+foreach ($form in @(
+        @('Keys', @('a', '{LEFT}', '{DELETE}', '+b', '{BACKSPACE}', 'q', 'x', '{TAB}', 'c', '{ENTER}', 'd', '{TAB}', '{ESC}')),
+        @('Previewed keys', @('a', 'q', '{ESC}')))) {
+    $isFound = $false
+    for ($i = 0; $i -lt 60 -and -not $isFound; $i++) {
+        Start-Sleep -Milliseconds 500
+        $isFound = $shell.AppActivate($form[0])
+    }
+    Assert $isFound "the window `"$($form[0])`" is there"
+    Start-Sleep -Milliseconds 500
+    Save-Picture $form[0]
+    foreach ($keys in $form[1]) {
+        [System.Windows.Forms.SendKeys]::SendWait($keys)
+        Start-Sleep -Milliseconds 200
+    }
+}
+$null = $process.WaitForExit(30000)
+$differences = Compare-Object (Get-Content "$PSScriptRoot\keys.txt") (Get-Content $heard) -SyncWindow 0
+$differences | Out-String | Write-Host
+Assert (-not $differences) 'the script hears the same keys as with Inno Setup'
+
 Write-Host '== global assembly cache'
 $library = "$Output\NshSetupSmoke.dll"
 $blob = [Security.Cryptography.RSACryptoServiceProvider]::new(2048).ExportCspBlob($true)

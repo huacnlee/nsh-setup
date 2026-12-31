@@ -168,6 +168,14 @@ impl super::State {
         self.object_handler(object, event)
     }
 
+    /// Whether a window hears of the keys of its controls before they do.
+    pub(crate) fn previews_keys(&self, form: Id) -> bool {
+        let object = self.objects.controls.get(&form);
+        let object = object.and_then(|object| self.objects.get(*object));
+        let previews = object.and_then(|object| object.values.get("keypreview"));
+        previews.and_then(Value::as_int).unwrap_or_default() != 0
+    }
+
     /// The handler that the script set for an event of an object.
     pub(crate) fn object_handler(&self, object: ObjectRef, event: &str) -> Option<ProcRef> {
         self.objects.get(object)?.handlers.get(event).copied()

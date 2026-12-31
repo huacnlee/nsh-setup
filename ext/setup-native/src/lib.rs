@@ -63,6 +63,7 @@ struct Shared {
     theme: Option<String>,
     find: Option<Find>,
     handles: HashMap<u32, isize>,
+    hears_all_keys: bool,
 }
 
 /// Finds a window of the system by its title, and gives it another one.
@@ -197,6 +198,28 @@ impl Default for Remote {
     }
 }
 
+/// Leaves the keys to [`press`]. The windows do not tell of them any more.
+pub fn hear_all_keys() {
+    if let Some(shared) = shared().as_mut() {
+        shared.hears_all_keys = true;
+    }
+}
+
+/// Tells the installer of a key of a window of the system. `input` makes the event for its form. Returns whether the
+/// window is that of a form.
+pub fn press(window: isize, input: impl FnOnce(setup_forms::Id) -> Input) -> bool {
+    let form = shared().as_ref().and_then(|shared| {
+        let mut handles = shared.handles.iter();
+        handles
+            .find(|(_, handle)| **handle == window)
+            .map(|(form, _)| *form)
+    });
+    if let Some(form) = form {
+        send(input(setup_forms::Id(form)));
+    }
+    form.is_some()
+}
+
 /// The exports of `setup-native`.
 #[native_module("setup-native")]
 pub fn native(registry: &mut Registry) {
@@ -320,6 +343,12 @@ impl Installer {
 
     /// A key went down in a control, or came up: its number in Windows, and what was held as bits.
     pub fn key(id: u32, is_down: bool, code: u16, held: u16) {
+        if shared()
+            .as_ref()
+            .is_some_and(|shared| shared.hears_all_keys)
+        {
+            return;
+        }
         let held = Held(bits(held));
         let (id, key) = (setup_forms::Id(id), Key { code, held });
         send(match is_down {

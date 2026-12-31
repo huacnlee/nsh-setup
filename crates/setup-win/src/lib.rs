@@ -19,6 +19,7 @@ pub mod http;
 pub mod icons;
 pub mod ini;
 pub mod installer;
+pub mod keys;
 pub mod library;
 pub mod messages;
 pub mod ole;

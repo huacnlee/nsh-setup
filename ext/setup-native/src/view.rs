@@ -17,6 +17,17 @@ pub enum Appearance {
 }
 
 /// What a control is.
+/// What is around a window.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, PropEnum)]
+pub enum Frame {
+    /// A title and buttons.
+    Normal,
+    /// The same, and no button in the taskbar.
+    Tool,
+    /// Nothing.
+    None,
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq, PropEnum)]
 #[allow(missing_docs, reason = "the names say it")]
 pub enum Kind {
@@ -121,6 +132,8 @@ pub struct Form {
     pub can_minimize: bool,
     /// Whether it looks like a dialog.
     pub is_dialog: bool,
+    /// What is around it.
+    pub frame: Frame,
     /// Whether the windows before it wait for it.
     pub is_modal: bool,
     /// Whether the user sees it. A window that a program knows by its handle is there all the time.
@@ -382,6 +395,7 @@ impl Form {
             can_minimize,
             can_close,
             is_dialog,
+            frame,
             is_modal,
             is_resizable,
             place,
@@ -404,6 +418,11 @@ impl Form {
             can_close,
             can_minimize,
             is_dialog,
+            frame: match frame {
+                setup_forms::Frame::Normal => Frame::Normal,
+                setup_forms::Frame::Tool => Frame::Tool,
+                setup_forms::Frame::None => Frame::None,
+            },
             is_modal,
             is_visible: control.is_visible,
             is_resizable,
@@ -586,7 +605,10 @@ impl ViewNode {
             },
             is_clickable: control.look.is_clickable,
             hears_keys: control.look.hears.keys,
-            hears_letters: control.look.hears.letters,
+            hears_letters: control.look.hears.letters
+                || tree
+                    .form_of(id)
+                    .is_some_and(|form| tree[form].look.hears.letters),
             hears_mouse: control.look.hears.mouse,
             hears_opening: control.look.hears.opening,
         };

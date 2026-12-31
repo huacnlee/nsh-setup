@@ -173,8 +173,11 @@ export function ListBox(props: {
       props.onSelectMany([...props.selected, index].sort((a, b) => a - b));
     }
   };
+  // Keys can be faster than the installer, which tells of the selected row.
+  let moved: number | null = null;
   const move = (to: number) => {
     if (to < 0 || to >= props.rows.length) return;
+    moved = to;
     refs.get(to)?.focus();
     if (!props.selected) props.onSelect(to);
   };
@@ -200,8 +203,10 @@ export function ListBox(props: {
                 setTimeout(() => refs.get(index())?.focus(), 0);
               }}
               onKeyDown={(e) => {
-                if (e.key === "ArrowDown") move(index() + 1);
-                if (e.key === "ArrowUp") move(index() - 1);
+                // Without a selected row, the first key selects the one with the keyboard.
+                const by = !props.selected && props.index === null && moved !== index() ? 0 : 1;
+                if (e.key === "ArrowDown") move(index() + by);
+                if (e.key === "ArrowUp") move(index() - by);
               }}
               class={`rounded-(--radius-box) px-2 py-0.5 transition-colors ${instant} disabled:opacity-50 ${
                 isSelected(index()) ? "bg-accent" : "hover:bg-glass-hover"

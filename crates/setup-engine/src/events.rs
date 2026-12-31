@@ -272,15 +272,55 @@ impl Cx<'_> {
                 self.fire(id, "onenter")
             }
             Input::Close(_) => self.close_form(id),
-            Input::KeyDown(_, key) => self.press_key(id, "onkeydown", *key),
-            Input::KeyUp(_, key) => self.press_key(id, "onkeyup", *key),
-            Input::Type(_, text) => self.type_letters(id, text),
+            Input::KeyDown(_, key) => self.press_key(self.with_keyboard(id), "onkeydown", *key),
+            Input::KeyUp(_, key) => self.press_key(self.with_keyboard(id), "onkeyup", *key),
+            Input::Type(_, text) => {
+                let target = self.with_keyboard(id);
+                // Fields and lists tell of their letters themselves.
+                match target != id && self.tells_letters(target) {
+                    true => Ok(()),
+                    false => self.type_letters(target, text),
+                }
+            }
             Input::MouseDown(_, mouse) => self.use_mouse(id, "onmousedown", *mouse),
             Input::MouseUp(_, mouse) => self.use_mouse(id, "onmouseup", *mouse),
             Input::MouseMove(_, mouse) => self.use_mouse(id, "onmousemove", *mouse),
             Input::Open(_) => self.fire(id, "ondropdown"),
             _ => Ok(()),
         }
+    }
+
+    /// The control with the keyboard in a window, or the window if there is none. A control is itself.
+    fn with_keyboard(&self, id: Id) -> Id {
+        let tree = &self.ui.get().tree;
+        match tree[id].data {
+            Data::Form {
+                active: Some(active),
+                ..
+            } if tree.get(active).is_some() && tree.is_shown(active) => active,
+            _ => id,
+        }
+    }
+
+    fn tells_letters(&self, id: Id) -> bool {
+        matches!(
+            self.ui.get().tree[id].kind,
+            Kind::Edit | Kind::Memo | Kind::ComboBox | Kind::ListBox | Kind::CheckListBox
+        )
+    }
+
+    /// Who hears of the keys of a control: its window first, if that has `KeyPreview`.
+    fn hearers(&self, id: Id, event: &str) -> Vec<(Id, ProcRef)> {
+        let form = self
+            .ui
+            .get()
+            .tree
+            .form_of(id)
+            .filter(|form| self.code.previews_keys(*form));
+        let mut hearers: Vec<_> = form.into_iter().filter(|form| *form != id).collect();
+        hearers.push(id);
+        let hearers = hearers.into_iter().map(|id| (id, self.handler(id, event)));
+        hearers.filter(|(_, proc)| *proc != ProcRef::Nil).collect()
     }
 
     /// Whether a key moves the keyboard or presses a button of the window, so that its control does not hear of it.
@@ -312,8 +352,16 @@ impl Cx<'_> {
             }
             false
         };
+        // From the left arrow to the one that points down.
+        const ARROWS: std::ops::RangeInclusive<u16> = 37..=40;
+        let kind = tree[id].kind;
         match code {
             TAB => true,
+            ENTER if kind == Kind::Button => true,
+            code if ARROWS.contains(&code) => matches!(
+                kind,
+                Kind::Button | Kind::BitmapButton | Kind::CheckBox | Kind::RadioButton
+            ),
             ENTER | ESCAPE if self.wants_returns(id) => false,
             ENTER => presses(|button| button.is_default),
             ESCAPE => presses(|button| button.is_cancel),
@@ -328,16 +376,23 @@ impl Cx<'_> {
     }
 
     fn press_key(&mut self, id: Id, event: &str, key: Key) -> Result<()> {
-        let proc = self.handler(id, event);
+        let hearers = self.hearers(id, event);
         // The release of such a key is heard.
-        if proc == ProcRef::Nil || event == "onkeydown" && self.is_for_window(id, key.code) {
+        if hearers.is_empty() || event == "onkeydown" && self.is_for_window(id, key.code) {
             return Ok(());
         }
-        let sender = Value::Object(self.object_of(id));
-        let held = Value::Set(vec![key.held.0].into());
-        let mut arguments = [sender, i64::from(key.code).into(), held];
-        self.call_handler(proc, &mut arguments)?;
-        if event == "onkeydown" && arguments[1].as_int() != Some(i64::from(key.code)) {
+        let mut code = i64::from(key.code);
+        for (hearer, proc) in hearers {
+            if code == 0 {
+                break;
+            }
+            let sender = Value::Object(self.object_of(hearer));
+            let held = Value::Set(vec![key.held.0].into());
+            let mut arguments = [sender, code.into(), held];
+            self.call_handler(proc, &mut arguments)?;
+            code = arguments[1].as_int().unwrap_or_default();
+        }
+        if event == "onkeydown" && code != i64::from(key.code) {
             const DELETE: u16 = 46;
             const SPACE: u16 = 32;
             // From Page Up to the arrows.
@@ -364,8 +419,8 @@ impl Cx<'_> {
 
     /// Lets the script see or change letters before they reach the text.
     fn type_letters(&mut self, id: Id, text: &str) -> Result<()> {
-        let proc = self.handler(id, "onkeypress");
-        if proc == ProcRef::Nil {
+        let hearers = self.hearers(id, "onkeypress");
+        if hearers.is_empty() {
             return Ok(());
         }
         let mut wanted = Vec::new();
@@ -373,10 +428,16 @@ impl Cx<'_> {
             if self.is_for_window(id, unit) {
                 return Ok(());
             }
-            let sender = Value::Object(self.object_of(id));
-            let mut arguments = [sender, i64::from(unit).into()];
-            self.call_handler(proc, &mut arguments)?;
-            let unit = arguments[1].as_int().unwrap_or_default() as u16;
+            let mut unit = unit;
+            for (hearer, proc) in &hearers {
+                if unit == 0 {
+                    break;
+                }
+                let sender = Value::Object(self.object_of(*hearer));
+                let mut arguments = [sender, i64::from(unit).into()];
+                self.call_handler(*proc, &mut arguments)?;
+                unit = arguments[1].as_int().unwrap_or_default() as u16;
+            }
             if unit != 0 {
                 wanted.push(unit);
             }

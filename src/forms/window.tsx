@@ -13,8 +13,14 @@ function press(node: ViewNode | undefined) {
   if (node?.enabled) Installer.click(node.id);
 }
 
+/** The kinds that leave the arrow keys to the window. */
+const LEAVES_ARROWS = new Set<ViewNode["kind"]>(["button", "pictureButton", "checkBox"]);
+
+/** The kinds that never have the keyboard. */
+const NEVER_FOCUSED = new Set<ViewNode["kind"]>(["panel", "page", "label", "image", "progress", "line"]);
+
 /** Binds the keys of a window. */
-function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => number | null) {
+function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => number | null, choose: (node: ViewNode) => void) {
   const find = (is: (node: ViewNode) => boolean) => form().nodes.find(is);
   const submit = () => {
     const current = find((node) => node.id === focused());
@@ -45,7 +51,7 @@ function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => n
           } else if (node.kind === "label") refs.get(node.focusControl ?? -1)?.focus();
           else {
             refs.get(node.id)?.focus();
-            press(node);
+            choose(node);
           }
         },
         { when: "always" },
@@ -60,13 +66,30 @@ function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => n
     const group = nodes.filter((node) => node.kind === "radio" && node.parent === current.parent && node.enabled);
     const next = group[(group.indexOf(current) + by + group.length) % group.length];
     if (!next || next === current) return;
-    refs.get(next.id)?.focus();
-    press(next);
+    choose(next);
   };
-  const isRadio = computed(() => find((node) => node.id === focused())?.kind === "radio");
+  // From a button or a check box, they go to the control beside it, as in the original.
+  const moveOn = (by: number) => {
+    const nodes = form().nodes;
+    const current = nodes.find((node) => node.id === focused());
+    if (!current) return;
+    const group = nodes.filter((node) => node.parent === current.parent && node.enabled && !NEVER_FOCUSED.has(node.kind));
+    const next = group[(group.indexOf(current) + by + group.length) % group.length];
+    if (next && next !== current) refs.get(next.id)?.focus();
+  };
+  const current = computed(() => find((node) => node.id === focused())?.kind);
+  effect(() => {
+    if (LEAVES_ARROWS.has(current() ?? "panel")) {
+      const [back, on] = [() => moveOn(-1), () => moveOn(1)];
+      keymap.bind({ up: back, left: back, down: on, right: on });
+    }
+  });
+  const isRadio = computed(() => current() === "radio");
   effect(() => {
     if (!isRadio()) return;
-    keymap.bind({ up: () => move(-1), left: () => move(-1), down: () => move(1), right: () => move(1) });
+    // A radio button has these keys for a group of its own.
+    const [back, on] = [() => move(-1), () => move(1)];
+    keymap.bind({ up: back, left: back, down: on, right: on }, { overFocused: true });
   });
   return () => press(find((node) => node.isDefault));
 }
@@ -74,15 +97,27 @@ function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => n
 function Content(props: { form: Form; isMaximized: boolean }) {
   const refs = new Map<number, ViewRef>();
   const focused = signal<number | null>(null);
+  // The Tab key passes by a radio button beside a checked one, which so cannot have the keyboard until it is chosen.
+  const chosen = signal<number | null>(null);
+  const choose = (node: ViewNode, tries = 20) => {
+    if (node.kind !== "radio" || !node.enabled || untracked(() => focused()) === node.id || tries === 0) return press(node);
+    chosen.set(node.id);
+    // The system may need a moment to know that. The control has the keyboard before it is pressed, as in the original.
+    refs.get(node.id)?.focus();
+    setTimeout(() => choose(node, tries - 1), tries === 20 ? 0 : 5);
+  };
   const submit = bindKeys(
     () => props.form,
     refs,
     () => focused(),
+    choose,
   );
   const context: FormContext = {
     nodes: () => props.form.nodes,
     refs,
     submit,
+    choose,
+    chosen: () => chosen(),
     onFocus: (id) => {
       if (untracked(() => focused()) === id) return;
       focused.set(id);
@@ -107,13 +142,15 @@ function Content(props: { form: Form; isMaximized: boolean }) {
         backgroundColor: props.form.background ?? undefined,
       }}
     >
-      <TitleBar
-        title={props.form.title}
-        isMaximized={props.isMaximized}
-        canMinimize={props.form.canMinimize}
-        canMaximize={props.form.isResizable && props.form.canMinimize}
-        canClose={props.form.canClose}
-      />
+      <If when={props.form.frame !== "none"}>
+        <TitleBar
+          title={props.form.title}
+          isMaximized={props.isMaximized}
+          canMinimize={canMinimize(props.form)}
+          canMaximize={props.form.isResizable && canMinimize(props.form)}
+          canClose={props.form.canClose}
+        />
+      </If>
       <View style={props.form.isResizable ? { flex: 1 } : { height: props.form.height }}>
       <If when={backImage()}>
         <Image
@@ -132,6 +169,11 @@ function Content(props: { form: Form; isMaximized: boolean }) {
   );
 }
 
+/** How high the title bar of a window is, which is not a part of the form. */
+const barHeight = (form: Form) => (form.frame === "none" ? 0 : TITLE_BAR_HEIGHT);
+
+const canMinimize = (form: Form) => form.canMinimize && form.frame === "normal";
+
 /** A window. `parent` is the one that has to wait for it. */
 export function FormWindow(props: { form: Form; parent: string | undefined }) {
   let window: WindowRef | undefined;
@@ -139,11 +181,17 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
   // The title tells the new window from all others. Nobody sees it before it has its own.
   const newTitle = `nsh-setup-${windowId(form)}`;
   const isFound = signal(false);
-  const search = (tries: number) => {
-    if (tries === 0 || Installer.opened(form, newTitle, untracked(() => props.form.title))) isFound.set(true);
-    else setTimeout(() => search(tries - 1), 1);
+  let isGone = false;
+  // It is there within moments, but a computer can be busy.
+  const search = (until: number) => {
+    if (isGone) return;
+    if (Date.now() > until || Installer.opened(form, newTitle, untracked(() => props.form.title))) isFound.set(true);
+    else setTimeout(() => search(until), 1);
   };
-  cleanup(() => Installer.gone(form));
+  cleanup(() => {
+    isGone = true;
+    Installer.gone(form);
+  });
   let wasSeen = untracked(() => props.form.isVisible);
   let isSeen = wasSeen;
   const isVisible = computed(() => props.form.isVisible);
@@ -178,7 +226,7 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
   });
   const width = computed(() => props.form.width);
   // The title bar is a part of what the window shows, and not of the form.
-  const height = computed(() => props.form.height + TITLE_BAR_HEIGHT);
+  const height = computed(() => props.form.height + barHeight(props.form));
   effect(() => {
     const size = { width: width(), height: height() };
     const now = untracked(() => window?.state());
@@ -197,18 +245,20 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
     if (!now || now.minimized || !untracked(isVisible)) return;
     isMaximized.set(now.mode === "maximized");
     Installer.moveTo(props.form.id, now.bounds.origin.x, now.bounds.origin.y);
-    if (props.form.isResizable) Installer.resize(props.form.id, now.contentBounds.size.width, now.contentBounds.size.height - TITLE_BAR_HEIGHT);
+    if (props.form.isResizable) Installer.resize(props.form.id, now.contentBounds.size.width, now.contentBounds.size.height - barHeight(props.form));
   };
   return (
     <Window
       ref={(ref) => {
         window = ref;
         if (!untracked(isVisible)) ref.hide();
-        search(100);
+        search(Date.now() + 10_000);
       }}
       id={windowId(untracked(() => props.form.id))}
       title={isFound() ? props.form.title : newTitle}
       titleBar={{ style: "hidden", height: TITLE_BAR_HEIGHT, controls: hasOwnControls ? "app" : "system" }}
+      frame={props.form.frame === "none" ? "none" : "default"}
+      taskbar={props.form.frame !== "tool"}
       kind={props.form.isDialog ? "dialog" : "normal"}
       parent={props.parent}
       modal={props.form.isModal}
@@ -216,8 +266,8 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
       defaultPosition={place ?? (props.parent ? "parentCenter" : "center")}
       sizeToContent={!props.form.isResizable}
       resizable={props.form.isResizable}
-      maximizable={props.form.isResizable && props.form.canMinimize}
-      minimizable={props.form.canMinimize}
+      maximizable={props.form.isResizable && canMinimize(props.form)}
+      minimizable={canMinimize(props.form)}
       closable={props.form.canClose}
       closeOnPress={false}
       closeOnEscape={false}

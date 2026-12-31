@@ -1,0 +1,45 @@
+down Edit 65
+press Edit 97
+up Edit 65
+down Edit 37
+up Edit 37
+down Edit 46
+up Edit 46
+shift down Edit 16
+shift down Edit 66
+press Edit 66
+up Edit 66
+up Edit 16
+down Edit 8
+press Edit 8
+up Edit 8
+down Edit 81
+press Edit 113
+up Edit 81
+down Edit 88
+press Edit 120
+up Edit 88
+up Memo 9
+down Memo 67
+press Memo 99
+up Memo 67
+down Memo 13
+press Memo 13
+up Memo 13
+down Memo 68
+press Memo 100
+up Memo 68
+x|c
+d
+down Form 65
+down Edit 65
+press Form 97
+press Edit 97
+up Form 65
+up Edit 65
+down Form 81
+down Edit 81
+press Form 113
+up Form 81
+up Edit 81
+a|

@@ -1,0 +1,90 @@
+; Writes down what a form of [Code] hears of the keyboard. smoke.ps1 presses the keys.
+[Setup]
+AppName=Keys
+AppVersion=1.0
+DefaultDirName={tmp}
+Uninstallable=no
+PrivilegesRequired=lowest
+OutputBaseFilename=keys-setup
+SetupArchitecture=x64
+ArchitecturesAllowed=x64compatible
+
+[Code]
+var
+  Heard: String;
+
+procedure Note(What: String; Sender: TObject; Key: Integer);
+begin
+  Heard := Heard + What + ' ' + TComponent(Sender).Name + ' ' + IntToStr(Key) + #13#10;
+end;
+
+procedure KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if ssShift in Shift then
+    Note('shift down', Sender, Key)
+  else
+    Note('down', Sender, Key);
+end;
+
+procedure KeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  Note('up', Sender, Key);
+end;
+
+procedure KeyPress(Sender: TObject; var Key: Char);
+begin
+  Note('press', Sender, Ord(Key));
+  if Key = 'q' then
+    Key := #0;
+end;
+
+procedure Show(Title: String; Previews: Boolean; Style: TFormBorderStyle);
+var
+  Form: TSetupForm;
+  Edit: TNewEdit;
+  Memo: TNewMemo;
+  Button: TNewButton;
+begin
+  Form := CreateCustomForm(300, 200, False, False);
+  Form.Name := 'Form';
+  Form.Caption := Title;
+  Form.BorderStyle := Style;
+  Form.KeyPreview := Previews;
+  Form.OnKeyDown := @KeyDown;
+  Form.OnKeyUp := @KeyUp;
+  Form.OnKeyPress := @KeyPress;
+  Edit := TNewEdit.Create(Form);
+  Edit.Parent := Form;
+  Edit.Name := 'Edit';
+  Edit.Text := 'before';
+  Edit.OnKeyDown := @KeyDown;
+  Edit.OnKeyUp := @KeyUp;
+  Edit.OnKeyPress := @KeyPress;
+  Memo := TNewMemo.Create(Form);
+  Memo.Parent := Form;
+  Memo.Name := 'Memo';
+  Memo.Text := '';
+  Memo.Top := 40;
+  Memo.Height := 80;
+  Memo.OnKeyDown := @KeyDown;
+  Memo.OnKeyUp := @KeyUp;
+  Memo.OnKeyPress := @KeyPress;
+  Button := TNewButton.Create(Form);
+  Button.Parent := Form;
+  Button.Name := 'Button';
+  Button.Top := 150;
+  Button.Cancel := True;
+  Button.ModalResult := mrCancel;
+  Form.ActiveControl := Edit;
+  Form.ShowModal;
+  Heard := Heard + Edit.Text + '|' + Memo.Text + #13#10;
+  Form.Free;
+end;
+
+function InitializeSetup: Boolean;
+begin
+  Show('Keys', False, bsDialog);
+  Show('Previewed keys', True, bsToolWindow);
+  SaveStringToFile(ExpandConstant('{param:OUT}'), Heard, False);
+  Result := False;
+end;

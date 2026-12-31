@@ -5,7 +5,7 @@
 //! Windows as a script sees them, and its own ones.
 
 use pascal_script::vm::{self, ObjectRef, Value};
-use setup_forms::{Control, Data, Id, Kind, Rect, Tree, modal_result};
+use setup_forms::{Control, Data, Frame, Id, Kind, Rect, Tree, modal_result};
 use setup_win::system;
 
 use super::{Body, controls, object_at};
@@ -24,12 +24,7 @@ type Found = std::result::Result<Option<Value>, vm::Error>;
 const QUIET: &[(&str, i64)] = &[("popupmode", 0), ("popupparent", 0)];
 
 /// Properties that can only have the value that they have at first.
-const FIXED: &[(&str, i64)] = &[
-    ("autoscroll", 0),
-    ("formstyle", 0),
-    ("keypreview", 0),
-    ("position", 0),
-];
+const FIXED: &[(&str, i64)] = &[("autoscroll", 0), ("formstyle", 0), ("position", 0)];
 
 /// Creates an empty window.
 pub(super) fn create(call: &mut Call<'_>, class: &'static str) -> Id {
@@ -100,6 +95,9 @@ pub(in crate::code) fn create_custom_form(call: &mut Call<'_>) -> Result<ObjectR
 /// How much larger a window is than its inside.
 fn frame(tree: &Tree, id: Id) -> (i32, i32) {
     match tree[id].data {
+        Data::Form {
+            frame: Frame::None, ..
+        } => (0, 0),
         Data::Form {
             is_resizable,
             is_dialog,
@@ -361,6 +359,7 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
         is_resizable,
         can_minimize,
         is_dialog,
+        frame,
         base_size,
         flips,
         is_flipped,
@@ -390,6 +389,9 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
             (front == Some(id)).into()
         }
         "borderstyle" => match (is_resizable, is_dialog) {
+            _ if *frame == Frame::None => 0.into(),
+            (true, _) if *frame == Frame::Tool => 5.into(),
+            _ if *frame == Frame::Tool => 4.into(),
             (true, _) => 2.into(),
             (_, true) => 3.into(),
             _ => 1.into(),
@@ -405,7 +407,7 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
         "controlsflipped" => (*is_flipped).into(),
         "flipcontrolsonshow" => (*flips).into(),
         "centeronshow" => (*centers).into(),
-        "keepsizex" | "keepsizey" => false.into(),
+        "keypreview" | "keepsizex" | "keepsizey" => false.into(),
         "righttoleft" => forms.style.right_to_left.into(),
         _ => {
             let mut defaults = QUIET.iter().chain(FIXED);
@@ -494,22 +496,21 @@ pub(super) fn set(
             }
         }
         "borderstyle" => {
-            // A window without a frame, and one with a small title, are not there.
-            if !matches!(number, 1..=3) {
-                return Err(vm::Error::cannot_import(format!(
-                    "{}.BorderStyle := {number}",
-                    call.object(object)?.class
-                )));
-            }
             call.change_tree(|tree| {
                 if let Data::Form {
                     is_resizable,
                     is_dialog,
+                    frame,
                     ..
                 } = &mut tree[id].data
                 {
-                    *is_resizable = number == 2;
+                    *is_resizable = matches!(number, 2 | 5);
                     *is_dialog = number == 3;
+                    *frame = match number {
+                        0 => Frame::None,
+                        4 | 5 => Frame::Tool,
+                        _ => Frame::Normal,
+                    };
                 }
             });
         }
@@ -533,6 +534,11 @@ pub(super) fn set(
             call.object_mut(object)?
                 .values
                 .insert(key.to_owned(), value);
+        }
+        "keypreview" => {
+            call.object_mut(object)?
+                .values
+                .insert(key.to_owned(), flag.into());
         }
         "flipcontrolsonshow" => call.change_tree(|tree| {
             if let Data::Form { flips, .. } = &mut tree[id].data {

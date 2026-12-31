@@ -1,7 +1,5 @@
-import { Text, View, type TextStyle, type ViewRef } from "nsh";
-import { Checkbox as BaseCheckbox, Radio as BaseRadio } from "nsh/base";
-import { Icon } from "./icon";
-import { fast, focusRing, instant } from "./motion";
+import type { TextStyle, ViewRef } from "nsh";
+import { Checkbox, RadioGroup, RadioGroupItem } from "nsh-ui";
 
 export type CheckState = "off" | "on" | "mixed";
 
@@ -19,60 +17,52 @@ interface CheckProps {
   onChange: () => void;
 }
 
-const ROW = `flex-1 flex-row gap-2 rounded-(--radius-box) transition-opacity ${instant} disabled:opacity-45 ${focusRing}`;
-
-function Label(props: CheckProps) {
-  return (
-    <Text class="shrink text-foreground" style={props.textStyle}>
-      {props.label}
-    </Text>
-  );
-}
+const row = (props: CheckProps) => `flex-1 gap-2 ${props.isTall ? "items-start" : "items-center"}`;
 
 /** A box that is checked or not. */
 export function CheckBox(props: CheckProps) {
   return (
-    <BaseCheckbox
-      ref={props.ref}
+    <Checkbox
+      ref={(box) => props.ref?.(box.node)}
       testID={props.testID}
+      size="sm"
       checked={props.state === "on"}
       indeterminate={props.state === "mixed"}
       disabled={props.disabled}
       focusable={props.tabStop}
       onFocusIn={props.onFocus}
       onChange={props.onChange}
-      class={`group ${ROW} ${props.isTall ? "items-start" : "items-center"}`}
-      indicatorClass={`size-[15px] items-center justify-center rounded-(--radius-box) border border-input bg-field transition-colors ${instant} group-hover:border-input-hover checked:border-primary checked:bg-primary indeterminate:border-primary indeterminate:bg-primary`}
-      indicator={
-        <View class={`scale-[0.6] opacity-0 transition ${fast} group-checked:scale-100 group-checked:opacity-100 group-indeterminate:scale-100 group-indeterminate:opacity-100`}>
-          <Icon name={props.state === "mixed" ? "minus" : "check"} size={11} stroke={3.5} tone="primary-foreground" />
-        </View>
-      }
+      class={row(props)}
+      labelClass="shrink font-normal"
+      labelStyle={props.textStyle}
     >
-      <Label {...props} />
-    </BaseCheckbox>
+      {props.label}
+    </Checkbox>
   );
 }
 
-/** One of several choices. */
+/** One of several choices. The installer knows which belong together, so each is a group of its own here. */
 export function RadioButton(props: CheckProps) {
   return (
-    <BaseRadio
-      ref={props.ref}
-      testID={props.testID}
-      checked={props.state === "on"}
+    <RadioGroup
+      size="sm"
+      value={props.state === "on" ? "on" : null}
       disabled={props.disabled}
-      focusable={props.tabStop}
-      onFocusIn={props.onFocus}
       onChange={props.onChange}
-      class={`group ${ROW} ${props.isTall ? "items-start" : "items-center"}`}
+      class="flex-1"
     >
-      <View
-        class={`size-[15px] items-center justify-center rounded-full border border-input bg-field transition-colors ${instant} group-hover:border-input-hover group-checked:border-primary group-checked:bg-primary`}
+      <RadioGroupItem
+        ref={props.ref}
+        testID={props.testID}
+        value="on"
+        focusable={props.tabStop}
+        onFocusIn={props.onFocus}
+        class={row(props)}
+        labelClass="shrink font-normal"
+        labelStyle={props.textStyle}
       >
-        <View class={`size-[6px] scale-0 rounded-full bg-primary-foreground transition ${fast} group-checked:scale-100`} />
-      </View>
-      <Label {...props} />
-    </BaseRadio>
+        {props.label}
+      </RadioGroupItem>
+    </RadioGroup>
   );
 }

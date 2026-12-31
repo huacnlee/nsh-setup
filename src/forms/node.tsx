@@ -9,7 +9,6 @@ import {
   Text,
   untracked,
   View,
-  type InputRef,
   type MotionSpec,
   type TextStyle,
   type ViewRef,
@@ -23,6 +22,7 @@ import {
   ComboBox,
   Document,
   Field,
+  type FieldRef,
   FolderTree,
   Icon,
   type IconName,
@@ -50,11 +50,11 @@ interface NodeProps {
 }
 
 /** Pictures that the app draws itself. The others come from the installer. */
-const DRAWN: Record<number, { icon: IconName; tone: "folder" | "primary" | "destructive" | "muted-foreground" }> = {
-  2: { icon: "folder", tone: "folder" },
-  3: { icon: "group", tone: "primary" },
+const DRAWN: Record<number, { icon: IconName; tone: "foreground" | "destructive" }> = {
+  2: { icon: "folder", tone: "foreground" },
+  3: { icon: "group", tone: "foreground" },
   4: { icon: "error", tone: "destructive" },
-  5: { icon: "disk", tone: "muted-foreground" },
+  5: { icon: "disk", tone: "foreground" },
 };
 
 /** The height of a line of Segoe UI, by the size of its letters. */
@@ -104,7 +104,7 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
     revision();
     return untracked(() => props.node.text);
   });
-  let input: InputRef | undefined;
+  let input: FieldRef | undefined;
   const selection = computed(() => props.node.selectionRevision);
   effect(() => {
     if (selection() === 0) return;
@@ -113,11 +113,11 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
     queueMicrotask(() => input?.setSelection(selectionStart, selectionStart + selectionLength));
   });
   const parts = {
-    ref: (ref: InputRef) => {
+    ref: (ref: FieldRef) => {
       input = ref;
       props.form.refs.set(
         untracked(() => props.node.id),
-        ref,
+        ref.node,
       );
     },
     onFocus: () => props.form.onFocus(props.node.id),
@@ -213,7 +213,7 @@ function Picture(props: NodeProps) {
       <View class="flex-1 items-center justify-center">
         <Icon
           name={drawn()?.icon ?? "folder"}
-          tone={drawn()?.tone ?? "folder"}
+          tone={drawn()?.tone ?? "foreground"}
           size={Math.min(props.node.width, props.node.height)}
           stroke={1.5}
         />
@@ -427,12 +427,10 @@ function press(node: ViewNode) {
 function Node(props: NodeProps) {
   const isPage = untracked(() => props.node.kind === "page");
   const motion = isPage ? createMotion({ enter: PAGE_OPENS }) : null;
-  // The pages lie on a surface of their own, above the row of buttons.
-  const surface = untracked(() => (props.node.name === "OuterNotebook" ? "bg-surface" : ""));
   const isPanel = untracked(() => props.node.kind === "panel");
   return (
     <View
-      class={`absolute ${surface} ${isPanel && props.node.hasBorder ? "border border-border" : ""}`}
+      class={`absolute ${isPanel && props.node.hasBorder ? "border border-border" : ""}`}
       focusable={false}
       onPress={press(props.node)}
       style={{

@@ -1,5 +1,7 @@
-import { View, type InputRef, type TextStyle } from "nsh";
-import { Input, Select as BaseSelect } from "nsh/base";
+import { View, type TextStyle } from "nsh";
+import { Select as BaseSelect } from "nsh/base";
+import { Input } from "nsh-ui";
+import type { FieldRef } from "./field";
 import { Icon } from "./icon";
 import { instant } from "./motion";
 import { trackList } from "./select";
@@ -17,7 +19,7 @@ export function ComboBox(props: {
   maxLength?: number;
   textStyle?: TextStyle;
   testID?: string;
-  ref?: (node: InputRef) => void;
+  ref?: (node: FieldRef) => void;
   onFocus?: () => void;
   onChange: (value: string) => void;
   onSelectionChange?: (e: { start: number; end: number }) => void;
@@ -26,27 +28,28 @@ export function ComboBox(props: {
 }) {
   return (
     <View
-      class={`flex-1 flex-row items-stretch rounded-(--radius) border border-input bg-field transition-colors ${instant} hover:border-input-hover focus-within:border-ring ${
-        props.disabled ? "opacity-45" : ""
+      class={`flex-1 flex-row items-stretch rounded-(--radius-control) border border-input shadow-xs transition ${instant} focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30 ${
+        props.disabled ? "opacity-50" : ""
       }`}
     >
       <Input
-        ref={props.ref}
+        ref={(field) => props.ref?.(field)}
+        variant="unstyled"
         testID={props.testID}
         accessibilityLabel={props.label}
         value={props.value}
-        readonly={props.disabled}
+        disabled={props.disabled}
         maxLength={props.maxLength || undefined}
         focusable={props.tabStop}
         autoCorrect={false}
-        spellCheck={false}
         autoCapitalize="none"
         selectTextOnFocus
         onFocus={props.onFocus}
         onChange={(e) => props.onChange(e.value)}
         onSelectionChange={props.onSelectionChange}
+        submitBehavior="submit"
         onSubmit={() => props.onSubmit?.()}
-        class="flex-1 pl-2 text-foreground"
+        class="flex-1 py-0 pr-0 pl-2"
         style={props.textStyle}
       />
       <BaseSelect
@@ -61,10 +64,10 @@ export function ComboBox(props: {
         align="end"
         cover={false}
         class="w-6"
-        popupClass={`rounded-(--radius) border border-border bg-popover p-1 shadow-lg transition ${instant}`}
+        popupClass={`rounded-(--radius) border border-border bg-popover p-1 shadow-md transition ${instant}`}
         popupStyle={{ minWidth: props.width }}
         popupStartingClass="opacity-0 -translate-y-1 motion-reduce:translate-y-0"
-        itemClass="rounded-(--radius-box) px-2 py-1 text-popover-foreground focus:bg-accent-hover selected:bg-accent"
+        itemClass="rounded-(--radius-box) px-2 py-1 text-popover-foreground focus:bg-accent selected:font-medium"
         itemStyle={props.textStyle}
         trigger={
           <View focusable={false} class="flex-1 items-center justify-center">

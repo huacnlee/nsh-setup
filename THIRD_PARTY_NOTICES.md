@@ -92,6 +92,13 @@ RemObjects Pascal Script III
 Copyright (C) 2000-2009 by Carlo Kok (ck@carlo-kok.com)
 ```
 
+## nsh-ui
+
+https://github.com/native-shell/nsh-ui
+
+The controls in the windows of installers, and `Themes/default.json`, are from nsh-ui. Copyright 2026 Longbridge,
+licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
 ## Lucide
 
 https://lucide.dev and https://github.com/lucide-icons/lucide

@@ -7,6 +7,7 @@ async function start(): Promise<App> {
   const app = await open("../App.tsx", { width: 640, height: 480 });
   await app.waitFor("Welcome to the My Program Setup Wizard\n");
   await app.press("id:NextButton");
+  await app.waitFor("I accept the agreement");
   await app.press("I accept the agreement");
   for (const page of ["Select Destination Location", "Select Components", "Select Start Menu Folder", "Select Additional Tasks"]) {
     await app.press("id:NextButton");

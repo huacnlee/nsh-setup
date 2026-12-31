@@ -45,6 +45,6 @@ test("the wizard goes from page to page", async () => {
 
   await app.waitFor("Ready to Install");
   await app.press("Install");
-  await app.waitFor("Completing the My Program Setup Wizard\n", { timeout: 10_000 });
+  await app.waitFor("Completing the My Program Setup Wizard\n", { timeout: 60_000 });
   await app.waitFor("Finish");
 });

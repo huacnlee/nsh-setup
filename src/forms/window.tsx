@@ -28,7 +28,10 @@ function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => n
     keymap.bind("escape", () => press(find((node) => node.isCancel)), { when: "always" });
   });
   // Alt and a letter go to the control whose text marks it.
-  const letters = computed(() => [...new Set(form().nodes.flatMap((node) => node.mnemonic ?? []))].sort().join(""));
+  const marked = (node: ViewNode) => [node.mnemonic, ...node.rows.map((row) => row.mnemonic)];
+  const letters = computed(() =>
+    [...new Set(form().nodes.flatMap((node) => marked(node).flatMap((letter) => letter ?? [])))].sort().join(""),
+  );
   effect(() => {
     for (const letter of letters()) {
       if (!/^[a-z0-9]$/.test(letter)) continue;
@@ -36,8 +39,10 @@ function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => n
         `alt+${letter}`,
         () => {
           const node = find((node) => node.mnemonic === letter && node.enabled);
-          if (!node) return;
-          if (node.kind === "label") refs.get(node.focusControl ?? -1)?.focus();
+          if (!node) {
+            const list = find((node) => node.enabled && node.rows.some((row) => row.mnemonic === letter && row.enabled));
+            if (list) Installer.toggle(list.id, list.rows.findIndex((row) => row.mnemonic === letter && row.enabled));
+          } else if (node.kind === "label") refs.get(node.focusControl ?? -1)?.focus();
           else {
             refs.get(node.id)?.focus();
             press(node);

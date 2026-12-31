@@ -20,6 +20,7 @@ mod script;
 mod settings;
 mod setup_section;
 mod sign;
+mod theme;
 
 pub use compile::{Options, Outcome, compile};
 pub use compiler::{Host, IncludedFile, Progress};

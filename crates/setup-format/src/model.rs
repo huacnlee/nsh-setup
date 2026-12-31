@@ -638,6 +638,8 @@ pub struct Header {
     pub wizard_style: String,
     /// The same, for when Windows is in dark mode and the style is dynamic.
     pub wizard_style_dynamic_dark: String,
+    /// The theme of `WizardStyleFile`, as JSON, or an empty text.
+    pub wizard_theme: String,
     pub wizard_image_alpha_format: AlphaFormat,
     pub wizard_image_back_color: i32,
     pub wizard_small_image_back_color: i32,

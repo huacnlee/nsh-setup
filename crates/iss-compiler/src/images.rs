@@ -19,8 +19,8 @@ const SMALL_IMAGE: &[u8] = include_bytes!("../assets/WizardSmallImage250.png");
 const SMALL_IMAGE_DARK: &[u8] = include_bytes!("../assets/WizardSmallImage250_Dark.png");
 
 /// The background of the default image in dark mode.
-const DARK_BACK_COLOR: i32 = 0x3f_3a2e;
-const LIGHT_BACK_COLOR: i32 = 0xf9_f3e8;
+const DARK_BACK_COLOR: i32 = 0x17_1717;
+const LIGHT_BACK_COLOR: i32 = 0xf5_f5f5;
 
 /// An image directive, with the default that applies when the script does not have it.
 struct Directive<'a> {

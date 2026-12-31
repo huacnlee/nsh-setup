@@ -31,6 +31,7 @@ struct Shared {
     images: HashMap<u32, String>,
     documents: HashMap<u32, Vec<ParagraphView>>,
     dpi: u32,
+    theme: Option<String>,
 }
 
 static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
@@ -71,6 +72,13 @@ impl Remote {
         let uri = format!("data:{mime_type};base64,{}", STANDARD.encode(bytes));
         if let Some(shared) = shared().as_mut() {
             shared.images.insert(number, uri);
+        }
+    }
+
+    /// Sets the theme of the author, as JSON. Call this before the first window.
+    pub fn set_theme(&self, theme: &str) {
+        if let Some(shared) = shared().as_mut() {
+            shared.theme = Some(theme.to_owned());
         }
     }
 
@@ -189,6 +197,11 @@ impl Installer {
     /// The address of a picture, or null while there is none.
     pub fn image(number: u32) -> Option<String> {
         shared().as_ref()?.images.get(&number).cloned()
+    }
+
+    /// The theme of the installer's author, as JSON, or null while there is none.
+    pub fn theme() -> Option<String> {
+        shared().as_ref()?.theme.clone()
     }
 
     /// The paragraphs of a long text.

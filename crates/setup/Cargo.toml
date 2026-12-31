@@ -16,6 +16,8 @@ testing = ["dep:env_logger"]
 [target.'cfg(windows)'.dependencies]
 env_logger = { version = "0.11", default-features = false, optional = true }
 nsh-base = { version = "0.12.0", default-features = false }
+nsh-core = "0.12.0"
+nsh-ui = { git = "https://github.com/native-shell/nsh-ui", tag = "v0.3.0" }
 nsh-platform-windows = { version = "0.12.0", default-features = false, features = ["js"] }
 setup-engine.workspace = true
 setup-format = { workspace = true, default-features = false }

@@ -150,6 +150,8 @@ pub struct Form {
 pub struct RowView {
     /// The text.
     pub text: String,
+    /// The letter that toggles it together with Alt, in lower case.
+    pub mnemonic: Option<String>,
     /// The text at the end of the row.
     pub detail: String,
     /// How deep it lies in a tree.
@@ -641,8 +643,9 @@ impl ViewNode {
                 shows_lines,
                 has_border,
                 min_item_height,
+                wants_tabs,
             } => {
-                self.rows = check_rows(list);
+                self.rows = check_rows(list, *wants_tabs);
                 self.index = index(*selected);
                 self.shows_lines = *shows_lines;
                 self.has_border = *has_border;
@@ -690,9 +693,15 @@ impl ViewNode {
     }
 }
 
-fn check_rows(list: &check_list::CheckList) -> Vec<RowView> {
+fn check_rows(list: &check_list::CheckList, wants_tabs: bool) -> Vec<RowView> {
+    let text =
+        |item: &check_list::Item| match wants_tabs && item.kind != check_list::ItemKind::Group {
+            true => split_mnemonic(&item.caption),
+            false => (item.caption.clone(), None),
+        };
     let rows = list.items.iter().map(|item| RowView {
-        text: item.caption.clone(),
+        text: text(item).0,
+        mnemonic: text(item).1.map(|letter| letter.to_lowercase().to_string()),
         detail: item.sub_item.clone(),
         level: item.level.into(),
         box_kind: match item.kind {

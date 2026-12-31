@@ -714,16 +714,15 @@ fn create_options(
             if let Data::CheckList {
                 has_border,
                 min_item_height,
+                wants_tabs,
                 ..
             } = &mut tree[list].data
             {
                 (*has_border, *min_item_height) = (false, scale.y(ITEM));
+                *wants_tabs = true;
             }
         }
     });
-    let object = cx.object_of(list);
-    let own = cx.object_mut(object)?;
-    own.values.insert("wanttabs".into(), (!has_box).into());
     Ok(Kind::Option {
         sub_caption,
         list,

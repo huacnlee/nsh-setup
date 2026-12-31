@@ -394,6 +394,8 @@ pub enum Data {
         shows_lines: bool,
         has_border: bool,
         min_item_height: i32,
+        /// `WantTabs`: the Tab key goes from item to item, and `&` in an item marks its letter.
+        wants_tabs: bool,
     },
     /// A picture.
     Image(ImageBox),
@@ -558,6 +560,7 @@ impl Control {
                 shows_lines: true,
                 has_border: true,
                 min_item_height: 16,
+                wants_tabs: false,
             },
             Kind::Image | Kind::BitmapButton => Data::Image(ImageBox {
                 opacity: 255,

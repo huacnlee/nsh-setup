@@ -512,9 +512,11 @@ impl WizardForm {
                 shows_lines,
                 has_border,
                 min_item_height,
+                wants_tabs,
                 ..
             } = &mut tree[list].data
             {
+                *wants_tabs = true;
                 *shows_lines = lines;
                 *has_border = false;
                 *min_item_height = self.scale.y(22);

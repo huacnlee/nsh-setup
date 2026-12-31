@@ -110,6 +110,14 @@ ext/setup-native/  the bridge
 - **NSH integration.** The command takes the original's parameters, and NSH's existing `find_iscc` finds an `iscc` on
   `PATH`, so NSH does not have to change first. `iss-compiler` is also a library that NSH can embed later.
 
+- **The look is that of nsh-ui.** `src/ui` places its controls where the installer wants them, and gives them no look of
+  their own. The theme is neutral, so that an installer looks like the app in it and not like nsh-setup.
+- **Themes.** `WizardStyleFile` accepts a theme of nsh-ui in a `.json` file. It is the original's directive for custom
+  styles, so there is no new one. The compiler checks each value, and gives a color that is set for one of light and
+  dark its default for the other. Setup carries the result, also in the uninstaller, and the TSX lays it over
+  `theme.json` before the first window. Layout and texts stay as they are, since `[Code]` relies on them.
+  `WizardBackColor`, the images and the colors that `[Code]` sets go before the theme.
+
 ## Differences from the original
 
 ### Preprocessor, on all systems
@@ -155,6 +163,13 @@ ext/setup-native/  the bridge
   some controls by a few pixels.
 - With `CharCase`, the case of text that is already there can differ.
 
+### The look
+
+- Controls are those of nsh-ui, and the default pictures of the wizard and the colors behind them are our own.
+- `WizardStyleFile` takes a theme in a `.json` file. `.vsf` files are an error, and the styles that are built in, such
+  as `slate`, are accepted without an effect.
+- The width of texts is measured with the font of the language, so a theme with a wider `font-sans` can cut them.
+
 ### The compiler and its DLL
 
 - The banner, the title and the version of the compiler name nsh-setup, and `--version` prints `7.2.0`. `Ver` is
@@ -164,6 +179,7 @@ ext/setup-native/  the bridge
   the compiler, whose signatures we do not check.
 - `ArchiveExtraction=basic` reads 7-Zip archives in Rust. The other values need the original's `is7z.dll`, `is7zxa.dll`
   or `is7zxr.dll` in the compiler's directory. nsh-setup does not come with these files, which contain LGPL code.
+- The log shows source files without the `\\?\` in front of their paths.
 - `ISCmplr.dll` has the exports, structures and results of the original, but the debug information for the editor is
   empty. The original `ISCC.exe` and editor only load a DLL that is signed by its authors, so they refuse ours.
 - A static array has at most 2^26 elements.
@@ -182,27 +198,8 @@ ext/setup-native/  the bridge
 - The windows are tested headless with NSH, and looked at in screenshots on macOS. Wine cannot draw them. There, Setup
   built with the feature `testing` takes the steps of a user from a file, so the engine and the control tree run as
   they do for a user, without the drawing.
-- **No Windows machine is available to
-  development so far.** Whatever has not been checked on real Windows must be reported as such.
-
-## Later
-
-### Custom styles
-
-Authors of installers should be able to give the wizard a style of their own, as apps do with the theme of NSH. This is
-wanted, and not started. The plan:
-
-- `WizardStyleFile`, and `WizardStyleFileDynamicDark` for dark mode, accept a theme of NSH in a `.json` file. These are
-  the original's directives for custom styles, so there is no new one, and no script changes its meaning. `.vsf` files
-  stay an error.
-- The file has the format of `theme.json` in this repository, with `light` and `dark` values. It names only what it
-  changes: colors, radii and the font. Tokens that belong together, such as `primary-hover`, follow from `primary` when
-  they are not given.
-- The compiler reads and checks the file, so a color or a name that is wrong is an error with its line. The installer
-  carries the result, and the app passes it to `setTheme()` over its own theme.
-- Layout and texts stay as they are, since `[Code]` relies on them. `WizardBackColor`, the images and the colors that
-  `[Code]` sets go before the theme.
-- A define of the preprocessor should tell nsh-setup from the original, so that one script can serve both.
+- GitHub Actions installs and uninstalls `tests/installer/smoke.iss` on real Windows for each push, silently and with
+  windows, and keeps pictures of each page. **Nothing else has been checked on real Windows.** Report it as such.
 
 ## Open risks
 
@@ -212,7 +209,6 @@ wanted, and not started. The plan:
   where the original makes one of 2.3 MB.
 - Installing over an app that the original installed: the uninstall key can be reused, but the old `unins000.dat` has
   to be read or kept side by side.
-- Custom VCL styles (`.vsf`) have no counterpart.
 - Tools may match on the original's banner or version output, while our output must not claim to be the original.
 
 ## License

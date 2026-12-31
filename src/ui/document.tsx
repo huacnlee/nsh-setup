@@ -33,14 +33,14 @@ export function Document(props: {
     Math.max(Number(props.textStyle?.fontSize ?? 12), ...paragraph.runs.map((run) => run.size ?? 0)) * 1.35;
   return (
     <View
-      class={`flex-1 overflow-hidden bg-field-read-only transition-colors ${instant} ${
-        props.hasBorder === false ? "" : "rounded-(--radius) border border-input"
+      class={`flex-1 overflow-hidden transition-colors ${instant} ${
+        props.hasBorder === false ? "" : "rounded-(--radius-control) border border-input bg-muted/40 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
       }`}
     >
       <Scroll
         ref={props.ref}
         testID={props.testID}
-        class="flex-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        class="flex-1"
         contentClass="px-3 py-2"
         focusable
         accessibilityLabel={props.label}

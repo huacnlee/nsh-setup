@@ -1,6 +1,12 @@
-import type { InputRef, TextStyle } from "nsh";
-import { Input } from "nsh/base";
-import { instant } from "./motion";
+import type { TextStyle, ViewRef } from "nsh";
+import { Input, Textarea } from "nsh-ui";
+
+/** What a form does with a field. */
+export interface FieldRef {
+  readonly node: ViewRef;
+  focus(): void;
+  setSelection(start: number, end: number): void;
+}
 
 /** A field for a line of text, or for more. */
 export function Field(props: {
@@ -16,40 +22,58 @@ export function Field(props: {
   label?: string;
   textStyle?: TextStyle;
   testID?: string;
-  ref?: (node: InputRef) => void;
+  ref?: (node: FieldRef) => void;
   onFocus?: () => void;
   onChange: (value: string) => void;
   onSelectionChange?: (e: { start: number; end: number }) => void;
   onSubmit?: () => void;
 }) {
   return (
-    <Input
-      ref={props.ref}
-      testID={props.testID}
-      accessibilityLabel={props.label}
-      value={props.value}
-      multiline={props.multiline}
-      masked={props.masked}
-      readonly={props.readOnly || props.disabled}
-      maxLength={props.maxLength || undefined}
-      focusable={props.tabStop}
-      autoCorrect={false}
-      spellCheck={false}
-      autoCapitalize="none"
-      selectTextOnFocus={!props.multiline}
-      submitBehavior={props.multiline ? "newline" : "submit"}
-      onFocus={props.onFocus}
-      onChange={(e) => props.onChange(e.value)}
-      onSelectionChange={props.onSelectionChange}
-      onSubmit={() => props.onSubmit?.()}
-      class={`flex-1 px-2 text-foreground transition-colors ${instant} ${
-        props.hasBorder === false
-          ? ""
-          : "rounded-(--radius) border border-input hover:border-input-hover focus:border-ring"
-      } ${
-        props.multiline ? "py-1.5" : ""
-      } ${props.readOnly ? "bg-field-read-only" : "bg-field"} ${props.disabled ? "opacity-45" : ""}`}
-      style={props.textStyle}
-    />
+    <If
+      when={props.multiline}
+      else={
+        <Input
+          ref={(field) => props.ref?.(field)}
+          testID={props.testID}
+          accessibilityLabel={props.label}
+          variant={props.hasBorder === false ? "unstyled" : "default"}
+          value={props.value}
+          masked={props.masked}
+          readonly={props.readOnly}
+          disabled={props.disabled}
+          maxLength={props.maxLength || undefined}
+          focusable={props.tabStop}
+          autoCorrect={false}
+          autoCapitalize="none"
+          selectTextOnFocus
+          submitBehavior="submit"
+          onFocus={props.onFocus}
+          onChange={(e) => props.onChange(e.value)}
+          onSelectionChange={props.onSelectionChange}
+          onSubmit={() => props.onSubmit?.()}
+          class={`size-full px-2 py-0 ${props.readOnly ? "bg-muted" : ""}`}
+          style={props.textStyle}
+        />
+      }
+    >
+      <Textarea
+        ref={(field) => props.ref?.(field)}
+        testID={props.testID}
+        accessibilityLabel={props.label}
+        variant={props.hasBorder === false ? "unstyled" : "default"}
+        value={props.value}
+        readonly={props.readOnly}
+        disabled={props.disabled}
+        maxLength={props.maxLength || undefined}
+        focusable={props.tabStop}
+        autoCorrect={false}
+        autoCapitalize="none"
+        onFocus={props.onFocus}
+        onChange={(e) => props.onChange(e.value)}
+        onSelectionChange={props.onSelectionChange}
+        class={`size-full min-h-0 px-3 py-2 ${props.readOnly ? "bg-muted" : ""}`}
+        style={props.textStyle}
+      />
+    </If>
   );
 }

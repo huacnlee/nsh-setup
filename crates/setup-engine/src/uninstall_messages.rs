@@ -32,6 +32,7 @@ fn for_uninstaller(setup: &Setup, language: usize) -> Setup {
             wizard_size_percent_x: header.wizard_size_percent_x,
             wizard_size_percent_y: header.wizard_size_percent_y,
             wizard_dark_style: header.wizard_dark_style,
+            wizard_theme: header.wizard_theme.clone(),
             wizard_back_color: header.wizard_back_color,
             wizard_back_color_dynamic_dark: header.wizard_back_color_dynamic_dark,
             wizard_light_control_styling: header.wizard_light_control_styling,

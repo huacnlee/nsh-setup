@@ -4,7 +4,7 @@ export { Button, Line, PictureButton, type Lines } from "./button";
 export { CheckBox, RadioButton, type CheckState } from "./check";
 export { ComboBox } from "./combo";
 export { Document, type Paragraph } from "./document";
-export { Field } from "./field";
+export { Field, type FieldRef } from "./field";
 export { Icon, type IconName } from "./icon";
 export { CheckList, FolderTree, ListBox, type Row } from "./list";
 export { fast, focusRing, instant } from "./motion";

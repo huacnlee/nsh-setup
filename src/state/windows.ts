@@ -2,6 +2,7 @@
 
 import { setColorScheme, signal } from "nsh";
 import { Installer, type Form, type ViewNode, type Windows } from "setup-native";
+import { applyTheme } from "./theme";
 
 const shown = signal<Form[]>([]);
 
@@ -32,6 +33,7 @@ function keepSame(before: Form | undefined, form: Form): Form {
 export function watchInstaller() {
   let appearance: Windows["appearance"] | null = null;
   Installer.watch((windows) => {
+    if (appearance === null) applyTheme();
     if (windows.appearance !== appearance) {
       appearance = windows.appearance;
       setColorScheme(appearance);

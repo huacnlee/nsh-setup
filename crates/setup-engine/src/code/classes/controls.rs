@@ -123,7 +123,6 @@ const DESIGNED: &[(&str, i64, &[&str])] = &[
     ),
     ("parentbackground", 0, &["MainPanel"]),
     ("offset", 2, &["ComponentsList"]),
-    ("wanttabs", 1, &["TasksList", "RunList"]),
     ("parentcolor", 1, &["TasksList", "RunList"]),
     ("forceltrreading", 1, &["FilenameLabel"]),
     (
@@ -900,7 +899,10 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
         "default" if kind == Kind::BitmapButton => control.look.button.is_default.into(),
         "cancel" if kind == Kind::BitmapButton => control.look.button.is_cancel.into(),
         "wantreturns" => true.into(),
-        "wanttabs" => own.values.get(key).cloned().unwrap_or_else(|| false.into()),
+        "wanttabs" => match control.data {
+            Data::CheckList { wants_tabs, .. } => wants_tabs.into(),
+            _ => false.into(),
+        },
         "borderstyle" => {
             let is_borderless = match control.data {
                 Data::CheckList { has_border, .. } => !has_border,
@@ -1271,7 +1273,12 @@ pub(super) fn set(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
         }),
         "wantreturns" => return Ok(flag),
         "wanttabs" if flag && kind != Kind::CheckListBox => return Ok(false),
-        "wanttabs" | "borderwidth" | "stylename" | "styleelements" => {
+        "wanttabs" => call.change_tree(|tree| {
+            if let Data::CheckList { wants_tabs, .. } = &mut tree[id].data {
+                *wants_tabs = flag;
+            }
+        }),
+        "borderwidth" | "stylename" | "styleelements" => {
             call.set_quiet(object, key, value, 0)?;
         }
         "bevelwidth" => call.set_quiet(object, key, value, 1)?,

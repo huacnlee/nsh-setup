@@ -1,5 +1,7 @@
-import { Text, View, type JSX, type TextStyle, type ViewRef } from "nsh";
+import { View, type JSX, type TextStyle, type ViewRef } from "nsh";
 import { Button as BaseButton } from "nsh/base";
+import { Button as UiButton } from "nsh-ui";
+import { Text } from "nsh";
 import { focusRing, instant } from "./motion";
 
 /** A button. `primary` is the one that the Enter key presses, and `command` one with a title and a note. */
@@ -16,33 +18,28 @@ export function Button(props: {
   onFocus?: () => void;
   onPress: () => void;
 }): JSX.Element {
-  const look = () =>
-    props.variant === "primary"
-      ? "border-transparent bg-primary hover:bg-primary-hover active:bg-primary-pressed"
-      : "border-input bg-button hover:bg-button-hover active:bg-button-pressed";
-  const color = () => (props.variant === "primary" ? "text-primary-foreground" : "text-foreground");
   return (
-    <BaseButton
+    <UiButton
       ref={props.ref}
       testID={props.testID}
+      variant={props.variant === "primary" ? "default" : "outline"}
       disabled={props.disabled}
       focusable={props.tabStop}
       tooltip={props.tooltip}
-      onFocusIn={props.onFocus}
+      accessibilityLabel={props.label}
+      onFocus={props.onFocus}
       onPress={props.onPress}
-      class={`flex-1 justify-center rounded-(--radius) border px-2 transition ${instant} active:scale-[0.97] motion-reduce:active:scale-100 disabled:opacity-45 ${look()} ${focusRing} ${
-        props.variant === "command" ? "items-start" : "items-center"
-      }`}
+      class={`size-full ${props.variant === "command" ? "flex-col items-start justify-center gap-0 px-3" : "px-2"}`}
+      labelClass="truncate"
+      labelStyle={props.textStyle}
     >
-      <Text class={`truncate ${color()}`} style={props.textStyle}>
-        {props.label}
-      </Text>
+      {props.label}
       <If when={props.variant === "command" && !!props.note}>
         <Text class="text-muted-foreground" style={{ fontSize: props.textStyle?.fontSize }}>
           {props.note}
         </Text>
       </If>
-    </BaseButton>
+    </UiButton>
   );
 }
 
@@ -68,7 +65,7 @@ export function PictureButton(props: {
       tooltip={props.tooltip}
       onFocusIn={props.onFocus}
       onPress={props.onPress}
-      class={`flex-1 rounded-(--radius) transition ${instant} hover:opacity-85 active:scale-[0.97] motion-reduce:active:scale-100 disabled:opacity-45 ${focusRing}`}
+      class={`flex-1 rounded-(--radius) transition ${instant} hover:opacity-85 active:scale-[0.97] motion-reduce:active:scale-100 disabled:opacity-50 ${focusRing}`}
     >
       {props.children}
     </BaseButton>

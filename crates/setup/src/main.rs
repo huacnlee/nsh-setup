@@ -7,6 +7,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(windows)]
+mod controls;
+#[cfg(windows)]
 mod screen;
 #[cfg(all(windows, feature = "testing"))]
 mod scripted;

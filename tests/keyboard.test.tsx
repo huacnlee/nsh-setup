@@ -17,6 +17,19 @@ test("the wizard can be used with the keyboard alone", async () => {
   // Enter in a field presses the default button too, and once.
   await app.keyboard.press("Enter");
   await app.waitFor("Select Components");
+  // And one of an item in a list, whose text has no mark.
+  for (const page of ["Select Start Menu Folder", "Select Additional Tasks"]) {
+    await app.keyboard.press("Alt+n");
+    await app.waitFor(page);
+  }
+  const isChecked = () => app.accessibility("id:TasksList-1")?.checked === "true";
+  expect(isChecked()).toBe(false);
+  await app.keyboard.press("Alt+d");
+  await app.waitUntil(isChecked);
+  for (const page of ["Select Start Menu Folder", "Select Components"]) {
+    await app.keyboard.press("Alt+b");
+    await app.waitFor(page);
+  }
   await app.keyboard.press("Alt+b");
   await app.waitFor("Select Destination Location");
 });

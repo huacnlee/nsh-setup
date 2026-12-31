@@ -64,6 +64,10 @@ impl Screen for Windows {
     fn set_image(&mut self, number: u32, png: &[u8]) {
         self.remote.set_image(number, "image/png", png);
     }
+
+    fn set_theme(&mut self, theme: &str) {
+        self.remote.set_theme(theme);
+    }
 }
 
 /// Runs the engine, and shows its windows. `work` returns the exit code of the program.
@@ -121,9 +125,10 @@ fn show() -> ExitCode {
     #[cfg(feature = "testing")]
     trace();
     // The controls that `src/ui` is made of.
-    let controls = [parts::core, parts::select, parts::tree];
+    let base = [parts::core, parts::select, parts::tree];
     set_ui_sets(vec![
-        nsh_base::registry_of(controls),
+        nsh_base::registry_of(base),
+        crate::controls::registry(),
         setup_native::registry(),
     ]);
     // SAFETY: the build script made the code, for the version of NSH that this program is linked with.

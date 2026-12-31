@@ -75,6 +75,10 @@ fn run(remote: Remote) {
         },
     };
     sample.set_images();
+    let theme = std::env::var_os("NSH_SETUP_PREVIEW_THEME");
+    if let Some(theme) = theme.and_then(|file| std::fs::read_to_string(file).ok()) {
+        sample.remote.set_theme(&theme);
+    }
     let form = match window {
         "uninstall" => sample.uninstall(),
         "language" => sample.language(),
@@ -88,17 +92,30 @@ fn run(remote: Remote) {
 }
 
 impl Sample {
+    /// The pictures that installers have without some of their own.
     fn set_images(&self) {
-        let wizard = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 314"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs><rect width="164" height="314" fill="url(#a)"/><circle cx="82" cy="120" r="44" fill="#ffffff" fill-opacity=".16"/><path d="M82 92v44m-18-18 18 18 18-18M60 152h44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>"##;
-        let small = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 58 58"><rect x="7" y="7" width="44" height="44" rx="11" fill="#2563eb"/><path d="M29 18v16m-7-7 7 7 7-7M20 40h18" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>"##;
+        macro_rules! picture {
+            ($name:literal) => {
+                include_bytes!(concat!("../../../crates/iss-compiler/assets/", $name)).as_slice()
+            };
+        }
+        let (wizard, small) = match self.appearance {
+            Appearance::Dark => (
+                picture!("WizardImage150_Dark.png"),
+                picture!("WizardSmallImage250_Dark.png"),
+            ),
+            _ => (
+                picture!("WizardImage150.png"),
+                picture!("WizardSmallImage250.png"),
+            ),
+        };
         for (number, image) in [
             (images::WIZARD, wizard),
             (images::WIZARD_SMALL, small),
             (images::SETUP, small),
             (images::UNINSTALL, small),
         ] {
-            self.remote
-                .set_image(number, "image/svg+xml", image.as_bytes());
+            self.remote.set_image(number, "image/png", image);
         }
     }
 
@@ -260,7 +277,7 @@ impl Sample {
             };
             list.items = vec![
                 heading,
-                item("Create a desktop shortcut", 1, "", false),
+                item("Create a &desktop shortcut", 1, "", false),
                 item("Add to the PATH", 1, "", true),
             ];
         }

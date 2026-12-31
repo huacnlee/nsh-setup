@@ -6,6 +6,13 @@
   "appearance": "system",
   "theme": "theme.json",
   "dependencies": {
-    "setup-native": { "path": "ext/setup-native" }
+    "setup-native": {
+      "path": "ext/setup-native"
+    },
+    "nsh-ui": {
+      "github": "native-shell/nsh-ui",
+      "tag": "v0.3.0",
+      "version": "^0.3.0"
+    }
   }
 }

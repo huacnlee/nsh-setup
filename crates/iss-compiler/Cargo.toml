@@ -16,7 +16,9 @@ ctrlc.workspace = true
 encoding_rs.workspace = true
 iss.workspace = true
 ispp.workspace = true
+nsh-base.workspace = true
 pascal-script = { workspace = true, features = ["compiler"] }
+serde_json.workspace = true
 setup-format.workspace = true
 sha2.workspace = true
 

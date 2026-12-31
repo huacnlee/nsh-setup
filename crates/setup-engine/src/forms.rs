@@ -42,6 +42,11 @@ pub trait Screen {
     /// Sets a picture, as a PNG.
     fn set_image(&mut self, number: u32, png: &[u8]);
 
+    /// Sets the theme of the author, as JSON. Windows that are shown already keep theirs.
+    fn set_theme(&mut self, theme: &str) {
+        let _ = theme;
+    }
+
     /// Answers a question in the place of a box of Windows. A screen for people leaves that to the box.
     fn answer(&mut self, question: &Question<'_>) -> Option<(Answer, bool)> {
         let _ = question;
@@ -612,6 +617,11 @@ impl App {
         }
         let mut forms = self.ui.change();
         forms.style = style;
+        if let Some(screen) = &mut forms.screen
+            && !header.wizard_theme.is_empty()
+        {
+            screen.set_theme(&header.wizard_theme);
+        }
         forms.is_dark = match header.wizard_dark_style {
             DarkStyle::Light => false,
             DarkStyle::Dark => true,

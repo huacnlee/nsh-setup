@@ -7,6 +7,7 @@
 <p>
   <a href="#switch-from-inno-setup">Switch from Inno Setup</a> ·
   <a href="#your-first-installer">Your first installer</a> ·
+  <a href="#your-own-style">Your own style</a> ·
   <a href="#differences-from-inno-setup">Differences</a> ·
   <a href="https://nsh.dev">Native Shell</a>
 </p>
@@ -23,8 +24,8 @@ nsh-setup builds Windows installers from the scripts of [Inno Setup](https://jrs
 with windows drawn by [Native Shell](https://nsh.dev).
 
 > [!WARNING]
-> nsh-setup is in development and has no release yet. It is tested in Wine, but not on real Windows so far. Do not ship
-> its installers to your users yet.
+> nsh-setup is in development and has no release yet. On real Windows, only a small installer has been
+> tested so far, the rest in Wine. Do not ship its installers to your users yet.
 
 ## Install
 
@@ -78,12 +79,43 @@ ISCC my-app.iss
 
 The [help of Inno Setup](https://jrsoftware.org/ishelp/) describes everything else that a script can do.
 
+## Your own style
+
+Give the wizard a theme of [nsh-ui](https://ui.nsh.dev), in the format that apps made with Native Shell use. Name only
+what you change:
+
+```json
+{
+  "cssVars": {
+    "theme": { "radius": "12px" },
+    "light": { "primary": "#0f766e", "ring": "#14b8a6" },
+    "dark": { "primary": "#5eead4", "primary-foreground": "#042f2e", "ring": "#14b8a6" }
+  }
+}
+```
+
+Save it as `theme.json` next to your script, and add it to `[Setup]`:
+
+```ini
+WizardStyle=modern dynamic
+WizardStyleFile=theme.json
+```
+
+The installer and the uninstaller both use it. `Themes/default.json` of nsh-setup lists every token with its default,
+and the [gallery of nsh-ui](https://ui.nsh.dev) shows what they do. The compiler refuses a value that it cannot read. If the
+same script also has to compile with Inno Setup, which takes only `.vsf` files there, put the line between
+`#if FileExists(CompilerPath + "Themes\default.json")` and `#endif`.
+
+Set your own pictures with `WizardImageFile` and `WizardSmallImageFile`, as in Inno Setup.
+
 ## Features
 
 - **The scripts you have.** Sections, the preprocessor, `[Code]` with its pages and forms, and `.isl` language files
   work as in Inno Setup 7.
 - **A wizard people know.** Pages, buttons, texts and keyboard shortcuts are those of Inno Setup.
-- **A modern look.** Windows are sharp on every display, and follow the light or dark mode of Windows.
+- **A modern look.** Windows are drawn with [nsh-ui](https://ui.nsh.dev), sharp on every display. With
+  `WizardStyle=modern dynamic`, they follow the light or dark mode of Windows.
+- **Your own style.** A `theme.json` gives the wizard your colors, corners and font.
 - **Silent installs.** `/SILENT`, `/VERYSILENT`, `/TASKS`, `/LOADINF` and the other parameters are the same.
 - **Any build machine.** The compiler runs on Windows, Linux and macOS, without Wine.
 - **No surprises.** What nsh-setup cannot do is an error that names it. It never skips a part of your script silently.
@@ -105,7 +137,7 @@ nsh package --target windows
 | Installers run on | 32-bit and 64-bit Windows | 64-bit Windows |
 | DLLs that `[Code]` can call | 32-bit, or 64-bit with a 64-bit Setup | 64-bit |
 | Events in `[Code]` | All | All but those of keys, the mouse, and drag and drop |
-| Custom styles (`.vsf`) | Yes | No |
+| Custom styles | `.vsf` files | `theme.json` |
 | Size of a small installer | 2.3 MB | 5 MB |
 
 A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. nsh-setup makes a 64-bit one

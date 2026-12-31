@@ -4,30 +4,31 @@ The windows of an installer keep their layout: scripts know each control by its 
 know where each thing is. So this app draws controls where the installer puts them. What is new is the look, the
 motion and the keyboard focus, and only those are decided here.
 
+The controls are those of [nsh-ui](https://ui.nsh.dev), and so is their look. `src/ui` places them and adds what the
+library does not have: lists of boxes, long texts, and folders.
+
 Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 
 ## Principles
 
+- Neutral: black, white and grays. Color belongs to the app that is installed, through its pictures and its theme.
 - One thing stands out in each window: its default button.
-- Pages lie on `surface`, the row of buttons on `background`. No other boxes or shadows.
+- A window is one surface. A line parts the row of buttons, and there are no other boxes or shadows.
 - Controls are as large as the installer makes them (23 pt high at 96 dpi), so no control sets a height.
-- Colors come from `theme.json`. A color that a script sets is data, and is drawn as it is.
+- Colors come from tokens, so that the theme of an installer's author reaches everything. A color that a script sets is
+  data, and is drawn as it is.
 - Texts come from the messages of the installer. The app has no words of its own.
 
 ## Tokens
 
+`theme.json` has the base colors of nsh-ui, with a darker `input` so that empty boxes can be seen, and these:
+
 | Token | Use |
 | --- | --- |
-| `background`, `surface` | The window, and the pages in it |
-| `foreground`, `muted-foreground` | Texts, and those that explain |
-| `primary` with `-hover`, `-pressed`, `-foreground` | The default button, marks, progress |
-| `button` with `-hover`, `-pressed` | The other buttons |
-| `field`, `field-read-only`, `input`, `input-hover` | Fields and their borders |
-| `accent`, `accent-hover` | A selected row, and one below the pointer |
-| `border`, `track` | Lines, and the rest of a progress bar |
-| `ring` | The keyboard focus |
-| `destructive`, `warning`, `folder`, `link` | Errors, a paused bar, folders, links |
-| `--radius`, `--radius-box` | Buttons, fields and lists; check boxes and rows |
+| `--radius-control`, `--radius-box` | Fields and lists; rows, both from `--radius` |
+| `link`, `warning` | Links; a paused bar |
+
+The other tokens of nsh-ui follow from the base colors. `files/Themes/default.json` lists them all.
 
 ## Motion
 
@@ -35,7 +36,6 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 | --- | --- | --- |
 | `instant` | 120 ms | Color and press |
 | `fast` | 180 ms | A mark, an arrow, a page |
-| `base` | 240 ms | Progress |
 
 All ease out. With reduced motion, only colors change over time.
 
@@ -44,12 +44,6 @@ All ease out. With reduced motion, only colors change over time.
 | Change | Motion | Tool |
 | --- | --- | --- |
 | A page opens | Fades in and rises 6 pt, `fast` | `createMotion` on the page |
-| A button is hovered, pressed | Fill, `instant`; scale 0.97 while pressed | `transition` classes |
-| A button is enabled or disabled | Opacity, `instant` | `transition` classes |
-| A box is checked | The mark grows from 0.6 and fades in, `fast` | `transition` classes on the mark |
-| A radio button is checked | The dot grows from 0, `fast` | `transition` classes on the dot |
-| A field is hovered, focused | Border, `instant` | `transition-colors` |
-| The progress moves | The bar's width, `base` | `transition-all` on the bar |
-| Work without an end | A part of the bar pulses | `animate-pulse`; stands still with reduced motion |
+| Buttons, boxes, fields, choices and the progress change | Those of nsh-ui | Its controls |
 | A folder opens | Its arrow turns by 90 degrees, `fast` | `transition-transform` |
 | A list opens | Fades in and moves down 4 pt, `instant` | `popupStartingClass` |

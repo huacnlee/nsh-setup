@@ -26,6 +26,7 @@ use crate::{
     path,
     pe::{self, Id},
     settings::{Architecture, LzmaLevel},
+    theme,
 };
 
 /// Room for the settings to grow by, for each file, as the compile fills in where the files are.
@@ -47,6 +48,33 @@ impl Architecture {
 }
 
 impl Compiler<'_> {
+    /// Reads the theme that a directive for a style names.
+    fn read_theme(&mut self, directive: &str, file: &str, dark: bool) -> Result<()> {
+        self.at_directive(directive);
+        if dark {
+            return Err(format!(
+                "\"{directive}\" names a theme. The one of \"WizardStyleFile\" has the values for dark mode too"
+            )
+            .into());
+        }
+        let file = self.in_source_dir(file)?;
+        self.status(&message!(STATUS_READING_IN_FILE, file))?;
+        let data = match fs::read(path::on_disk(&file)) {
+            Ok(data) => data,
+            Err(error) => abort!(READ_ERROR, file, ispp::system_message(&error)),
+        };
+        let (theme, unknown) = theme::read(&data)
+            .map_err(|error| format!("The theme \"{file}\" is not valid: {error}"))?;
+        for name in unknown {
+            self.warn(format!(
+                "The theme \"{file}\" sets \"{name}\", which is no token of nsh-ui."
+            ));
+        }
+        self.setup.header.wizard_theme = theme;
+        self.at_no_line();
+        Ok(())
+    }
+
     /// Prepares the program that installs, before the files are compressed.
     pub(crate) fn prepare_program(&mut self) -> Result<Vec<u8>> {
         let architecture = self.settings.architecture;
@@ -67,11 +95,15 @@ impl Compiler<'_> {
             let style = match style.strip_prefix("builtin:") {
                 Some(style) => style.to_owned(),
                 None if style.is_empty() => String::new(),
+                None if theme::is_theme(&style) => {
+                    self.read_theme(directive, &style, dark)?;
+                    String::new()
+                }
                 None => {
                     self.at_directive(directive);
                     return Err(format!(
-                        "\"{directive}\" names a VCL style file, which nsh-setup does not support yet. Use a style \
-                         that is built in, such as \"builtin:slate\""
+                        "\"{directive}\" names a VCL style file, which nsh-setup does not support. Use a theme in a \
+                         .json file, or a style that is built in, such as \"builtin:slate\""
                     )
                     .into());
                 }

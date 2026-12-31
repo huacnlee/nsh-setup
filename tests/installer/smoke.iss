@@ -69,7 +69,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep <> ssPostInstall then
     Exit;
-  if (Window = 0) or (WizardForm.Handle <> Window) or (IsWindowVisible(Window) <> WizardForm.Visible) then
+  if (Window = 0) or (WizardForm.Handle <> Window) or (Ord(IsWindowVisible(Window)) <> Ord(WizardForm.Visible)) then
     SaveStringToFile(ExpandConstant('{app}\name.txt'), 'The window is another one.', False)
   else
     SaveStringToFile(ExpandConstant('{app}\name.txt'), Page.Values[0], False);

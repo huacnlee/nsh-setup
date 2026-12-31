@@ -1,0 +1,20 @@
+[package]
+name = "setup-native"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "What the TSX of nsh-setup imports from Rust: the windows of the installer, and what the user does in them."
+
+[workspace]
+
+[features]
+# Without an installer behind it, the app shows a sample one. Setup leaves this out.
+default = ["preview"]
+preview = []
+
+[dependencies]
+base64 = "0.22"
+futures-channel = "0.3"
+futures-util = "0.3"
+nsh-core = "0.12.0"
+setup-forms = { path = "../../../crates/setup-forms" }

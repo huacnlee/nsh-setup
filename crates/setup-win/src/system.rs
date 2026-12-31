@@ -1,0 +1,719 @@
+// Portions ported from Inno Setup, and altered. See THIRD_PARTY_NOTICES.md.
+// Copyright (C) 1997-2026 Jordan Russell. All rights reserved.
+// Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
+
+//! What kind of computer this is, and who uses it.
+
+use std::{
+    ffi::{CStr, OsString},
+    fs,
+    path::{Component, Path, PathBuf, Prefix},
+    ptr::{null, null_mut},
+    slice,
+};
+
+use setup_format::language::UserLanguage;
+use windows_sys::{
+    Win32::{
+        Foundation::{CloseHandle, ERROR_SUCCESS, FILETIME, GetLastError, HANDLE, SYSTEMTIME},
+        Globalization::{
+            CP_ACP, GetACP, GetLocaleInfoW, GetUserDefaultLangID, GetUserDefaultUILanguage,
+            LOCALE_IDEFAULTANSICODEPAGE, LOCALE_SDECIMAL, LOCALE_STHOUSAND, LOCALE_USER_DEFAULT,
+            MultiByteToWideChar, WideCharToMultiByte,
+        },
+        Security::{
+            AdjustTokenPrivileges, GetTokenInformation, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW,
+            SE_PRIVILEGE_ENABLED, TOKEN_ADJUST_PRIVILEGES, TOKEN_ELEVATION_TYPE, TOKEN_PRIVILEGES,
+            TOKEN_QUERY, TokenElevationType, TokenElevationTypeLimited,
+        },
+        System::{
+            Environment::GetCommandLineW,
+            LibraryLoader::{
+                FindResourceW, GetModuleHandleW, GetProcAddress, LoadLibraryW, LoadResource,
+                LockResource, SizeofResource,
+            },
+            Shutdown::{EWX_REBOOT, ExitWindowsEx},
+            SystemInformation::{
+                GetLocalTime, GetSystemDirectoryW, GetSystemTimeAsFileTime,
+                GetSystemWindowsDirectoryW, GetSystemWow64DirectoryW, GetWindowsDirectoryW,
+                IMAGE_FILE_MACHINE, IMAGE_FILE_MACHINE_AMD64, IMAGE_FILE_MACHINE_ARM64,
+                IMAGE_FILE_MACHINE_ARMNT, IMAGE_FILE_MACHINE_I386, OSVERSIONINFOEXW,
+            },
+            Threading::{
+                GetCurrentProcess, GetProcessMitigationPolicy, OpenProcessToken,
+                ProcessRedirectionTrustPolicy, SetProcessMitigationPolicy,
+            },
+            Time::{FileTimeToSystemTime, SystemTimeToFileTime},
+            WindowsProgramming::{GetComputerNameW, GetUserNameW},
+        },
+        UI::{
+            Shell::IsUserAnAdmin,
+            WindowsAndMessaging::{
+                HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE,
+            },
+        },
+    },
+    core::w,
+};
+
+use crate::{
+    error::{Code, Result},
+    files,
+    text::{from_pointer, from_wide, wide_zero},
+};
+
+/// The whole command line.
+pub fn command_line() -> Vec<u16> {
+    // SAFETY: Windows returns a text that ends with a zero and lives as long as the program.
+    unsafe { from_pointer(GetCommandLineW()) }
+}
+
+/// The data of a resource of this program.
+pub fn resource(type_id: u16, name: u16) -> Option<&'static [u8]> {
+    // SAFETY: resources of the program live as long as it, and Windows says how large they are.
+    unsafe {
+        let module = GetModuleHandleW(null());
+        let found = FindResourceW(
+            module,
+            name as usize as *const u16,
+            type_id as usize as *const u16,
+        );
+        if found.is_null() {
+            return None;
+        }
+        let size = SizeofResource(module, found);
+        let data = LockResource(LoadResource(module, found));
+        (!data.is_null()).then(|| slice::from_raw_parts(data.cast(), size as usize))
+    }
+}
+
+/// The user's language.
+#[derive(Clone, Copy, Debug)]
+pub struct User;
+
+impl UserLanguage for User {
+    fn ui_language(&self) -> u16 {
+        // SAFETY: the function has no requirements.
+        unsafe { GetUserDefaultUILanguage() }
+    }
+
+    fn locale(&self) -> u16 {
+        // SAFETY: the function has no requirements.
+        unsafe { GetUserDefaultLangID() }
+    }
+
+    fn code_page(&self, language: u16) -> Option<u32> {
+        let mut text = [0; 16];
+        // SAFETY: the buffer is as long as said.
+        let length = unsafe {
+            GetLocaleInfoW(
+                language.into(),
+                LOCALE_IDEFAULTANSICODEPAGE,
+                text.as_mut_ptr(),
+                text.len() as i32,
+            )
+        };
+        let digits = usize::try_from(length).ok()?.checked_sub(1)?;
+        String::from_utf16_lossy(&text[..digits]).parse().ok()
+    }
+}
+
+/// The code page of programs that do not use Unicode.
+pub fn ansi_code_page() -> u32 {
+    // SAFETY: the function has no requirements.
+    unsafe { GetACP() }
+}
+
+/// Decodes a text in the code page of the system.
+pub fn from_ansi(text: &[u8]) -> String {
+    String::from_utf16_lossy(&ansi_to_wide(text))
+}
+
+/// Decodes a text in the code page of the system.
+pub fn ansi_to_wide(text: &[u8]) -> Vec<u16> {
+    decode(CP_ACP, text)
+}
+
+/// Decodes a text in a code page.
+pub fn decode(code_page: u32, text: &[u8]) -> Vec<u16> {
+    if text.is_empty() {
+        return Vec::new();
+    }
+    let mut units = vec![0; text.len()];
+    // SAFETY: both buffers are as long as said. No character needs more units than bytes.
+    let length = unsafe {
+        MultiByteToWideChar(
+            code_page,
+            0,
+            text.as_ptr(),
+            text.len() as i32,
+            units.as_mut_ptr(),
+            units.len() as i32,
+        )
+    };
+    units.truncate(length.max(0) as usize);
+    units
+}
+
+/// Encodes a text in the code page of the system. Characters it does not have turn into others, or into `?`.
+pub fn wide_to_ansi(text: &[u16]) -> Vec<u8> {
+    if text.is_empty() {
+        return Vec::new();
+    }
+    let mut bytes = vec![0; text.len() * 4];
+    // SAFETY: both buffers are as long as said.
+    let length = unsafe {
+        WideCharToMultiByte(
+            CP_ACP,
+            0,
+            text.as_ptr(),
+            text.len() as i32,
+            bytes.as_mut_ptr(),
+            bytes.len() as i32,
+            null(),
+            null_mut(),
+        )
+    };
+    bytes.truncate(length.max(0) as usize);
+    bytes
+}
+
+/// Follows the redirections in a path, and returns it as it is when that fails.
+pub fn final_path(path: &Path) -> PathBuf {
+    let Ok(found) = fs::canonicalize(path) else {
+        return path.to_owned();
+    };
+    // Not all programs understand the prefix `\\?\`.
+    let mut components = found.components();
+    let Some(Component::Prefix(prefix)) = components.next() else {
+        return found;
+    };
+    let mut start = match prefix.kind() {
+        Prefix::VerbatimDisk(letter) => OsString::from(format!("{}:", char::from(letter))),
+        Prefix::VerbatimUNC(server, share) => {
+            let mut start = OsString::from(r"\\");
+            start.push(server);
+            start.push(r"\");
+            start.push(share);
+            start
+        }
+        _ => return found,
+    };
+    start.push(components.as_path());
+    start.into()
+}
+
+fn directory(get: impl FnOnce(*mut u16, u32) -> u32) -> String {
+    let mut buffer = [0; 260];
+    let length = get(buffer.as_mut_ptr(), buffer.len() as u32) as usize;
+    match length < buffer.len() {
+        true => String::from_utf16_lossy(&buffer[..length]),
+        false => String::new(),
+    }
+}
+
+/// The system directory of this process.
+pub fn system_directory() -> String {
+    // SAFETY: the buffer is as long as said.
+    directory(|buffer, size| unsafe { GetSystemDirectoryW(buffer, size) })
+}
+
+/// The system directory of 32-bit programs on 64-bit Windows, or an empty text.
+pub fn wow64_directory() -> String {
+    // SAFETY: the buffer is as long as said.
+    directory(|buffer, size| unsafe { GetSystemWow64DirectoryW(buffer, size) })
+}
+
+/// The Windows directory of the user.
+pub fn windows_directory() -> String {
+    // SAFETY: the buffer is as long as said.
+    directory(|buffer, size| unsafe { GetWindowsDirectoryW(buffer, size) })
+}
+
+/// The Windows directory of the computer.
+pub fn system_windows_directory() -> String {
+    // SAFETY: the buffer is as long as said.
+    directory(|buffer, size| unsafe { GetSystemWindowsDirectoryW(buffer, size) })
+}
+
+/// The name of the computer.
+pub fn computer_name() -> String {
+    let mut buffer = [0; 64];
+    let mut size = buffer.len() as u32;
+    // SAFETY: the buffer is as long as said.
+    match unsafe { GetComputerNameW(buffer.as_mut_ptr(), &raw mut size) } {
+        0 => String::new(),
+        _ => from_wide(&buffer),
+    }
+}
+
+/// The name of the user.
+pub fn user_name() -> String {
+    let mut buffer = [0; 257];
+    let mut size = buffer.len() as u32;
+    // SAFETY: the buffer is as long as said.
+    match unsafe { GetUserNameW(buffer.as_mut_ptr(), &raw mut size) } {
+        0 => String::new(),
+        _ => from_wide(&buffer),
+    }
+}
+
+/// Whether this process has the rights of an administrator.
+pub fn is_admin() -> bool {
+    // SAFETY: the function has no requirements.
+    unsafe { IsUserAnAdmin() != 0 }
+}
+
+/// Opens the token of this process.
+pub(crate) fn token(access: u32) -> Result<HANDLE> {
+    let mut token = null_mut();
+    // SAFETY: the handle of the own process needs no closing.
+    Code::check(unsafe { OpenProcessToken(GetCurrentProcess(), access, &raw mut token) })?;
+    Ok(token)
+}
+
+/// Whether the user is an administrator whose programs run without those rights until they ask for them.
+pub fn can_elevate() -> bool {
+    let Ok(token) = token(TOKEN_QUERY) else {
+        return false;
+    };
+    let mut kind: TOKEN_ELEVATION_TYPE = 0;
+    let mut size = 0;
+    // SAFETY: the buffer is as large as said.
+    let found = unsafe {
+        let found = GetTokenInformation(
+            token,
+            TokenElevationType,
+            (&raw mut kind).cast(),
+            size_of::<TOKEN_ELEVATION_TYPE>() as u32,
+            &raw mut size,
+        );
+        CloseHandle(token);
+        found
+    };
+    found != 0 && kind == TokenElevationTypeLimited
+}
+
+/// The kinds of processors that Windows runs on.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Architecture {
+    /// None of the others.
+    Unknown,
+    /// 32-bit x86.
+    X86,
+    /// 64-bit x86.
+    X64,
+    /// 32-bit Arm.
+    Arm32,
+    /// 64-bit Arm.
+    Arm64,
+}
+
+impl Architecture {
+    /// Its name in logs.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Unknown => "Unknown",
+            Self::X86 => "x86",
+            Self::X64 => "x64",
+            Self::Arm32 => "Arm32",
+            Self::Arm64 => "Arm64",
+        }
+    }
+}
+
+/// The processor, and the kinds of programs it can run.
+#[derive(Clone, Debug)]
+pub struct Machine {
+    /// The kind of the processor.
+    pub processor: Architecture,
+    /// The kinds of programs that run.
+    pub supported: Vec<Architecture>,
+}
+
+impl Machine {
+    /// Asks Windows.
+    pub fn detect() -> Self {
+        let processor = match native_machine() {
+            IMAGE_FILE_MACHINE_I386 => Architecture::X86,
+            IMAGE_FILE_MACHINE_AMD64 => Architecture::X64,
+            IMAGE_FILE_MACHINE_ARM64 => Architecture::Arm64,
+            _ => Architecture::Unknown,
+        };
+        let mut supported = vec![match cfg!(target_pointer_width = "64") {
+            true => Architecture::X64,
+            false => Architecture::X86,
+        }];
+        let mut add = |architecture, is_supported: bool| {
+            if is_supported && !supported.contains(&architecture) {
+                supported.push(architecture);
+            }
+        };
+        add(processor, processor != Architecture::Unknown);
+        add(Architecture::Arm32, runs_guest(IMAGE_FILE_MACHINE_ARMNT));
+        // Not every system answers for x86, so the library that such programs need is looked for as well.
+        let library = format!(r"{}\kernel32.dll", wow64_directory());
+        add(
+            Architecture::X86,
+            runs_guest(IMAGE_FILE_MACHINE_I386) || files::file_exists(&library),
+        );
+        supported.sort_by_key(|&architecture| architecture as u8);
+        Self {
+            processor,
+            supported,
+        }
+    }
+
+    /// Whether programs of a kind run.
+    pub fn supports(&self, architecture: Architecture) -> bool {
+        self.supported.contains(&architecture)
+    }
+}
+
+/// Finds a function that some versions of Windows do not have.
+///
+/// # Safety
+///
+/// `F` must be the type of the function.
+unsafe fn kernel_function<F: Copy>(name: &CStr) -> Option<F> {
+    const { assert!(size_of::<F>() == size_of::<usize>()) };
+    // SAFETY: the library is always loaded, and the caller knows the type.
+    unsafe {
+        let library = GetModuleHandleW(w!("kernel32.dll"));
+        GetProcAddress(library, name.as_ptr().cast())
+            .map(|function| std::mem::transmute_copy::<_, F>(&function))
+    }
+}
+
+/// The processor of the computer, whatever this process is made for.
+fn native_machine() -> IMAGE_FILE_MACHINE {
+    type Function = unsafe extern "system" fn(HANDLE, *mut u16, *mut u16) -> i32;
+    let (mut process, mut native) = (0, 0);
+    // SAFETY: the type is that of the function, and the handle of the own process needs no closing.
+    let is_known = unsafe {
+        kernel_function::<Function>(c"IsWow64Process2").is_some_and(|function| {
+            function(GetCurrentProcess(), &raw mut process, &raw mut native) != 0
+        })
+    };
+    match is_known {
+        true => native,
+        // Versions without the function only run on this processor.
+        false => IMAGE_FILE_MACHINE_AMD64,
+    }
+}
+
+/// Whether Windows runs programs for another processor.
+fn runs_guest(machine: IMAGE_FILE_MACHINE) -> bool {
+    type Function = unsafe extern "system" fn(u16, *mut i32) -> i32;
+    let mut supported = 0;
+    // SAFETY: the type is that of the function, which only writes the answer.
+    unsafe {
+        kernel_function::<Function>(c"IsWow64GuestMachineSupported")
+            .is_some_and(|function| function(machine, &raw mut supported) == 0 && supported != 0)
+    }
+}
+
+/// The version of Windows.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Version {
+    /// The first number.
+    pub major: u32,
+    /// The second number.
+    pub minor: u32,
+    /// The build.
+    pub build: u32,
+    /// The service pack, as `major << 8 | minor`.
+    pub service_pack: u16,
+    /// 1 for a workstation, 2 for a domain controller, 3 for a server.
+    pub product_type: u8,
+    /// The parts of Windows that are installed.
+    pub suite: u16,
+}
+
+impl Version {
+    /// Asks Windows. `GetVersionEx` answers what the manifest of the program allows, which this does not depend on.
+    pub fn detect() -> Self {
+        let mut info = OSVERSIONINFOEXW {
+            dwOSVersionInfoSize: size_of::<OSVERSIONINFOEXW>() as u32,
+            ..Default::default()
+        };
+        // SAFETY: the function has this type on every version of Windows.
+        unsafe {
+            let library = GetModuleHandleW(w!("ntdll.dll"));
+            if let Some(function) = GetProcAddress(library, c"RtlGetVersion".as_ptr().cast()) {
+                let function: unsafe extern "system" fn(*mut OSVERSIONINFOEXW) -> i32 =
+                    std::mem::transmute(function);
+                function(&raw mut info);
+            }
+        }
+        Self {
+            major: info.dwMajorVersion,
+            minor: info.dwMinorVersion,
+            build: info.dwBuildNumber & 0xffff,
+            service_pack: info.wServicePackMajor << 8 | info.wServicePackMinor,
+            product_type: info.wProductType,
+            suite: info.wSuiteMask,
+        }
+    }
+
+    /// Whether it is this version or a later one.
+    pub fn is_at_least(self, major: u32, minor: u32, build: u32) -> bool {
+        (self.major, self.minor, self.build) >= (major, minor, build)
+    }
+}
+
+/// Whether Windows protects a file, so that installers cannot replace it.
+pub fn is_protected_file(path: &str) -> bool {
+    type Function = unsafe extern "system" fn(HANDLE, *const u16) -> i32;
+    let library = wide_zero(format!(r"{}\sfc.dll", system_directory()));
+    // SAFETY: the function has this type on every version of Windows. The library stays loaded on purpose.
+    unsafe {
+        let library = LoadLibraryW(library.as_ptr());
+        if library.is_null() {
+            return false;
+        }
+        let Some(function) = GetProcAddress(library, c"SfcIsFileProtected".as_ptr().cast()) else {
+            return false;
+        };
+        let function: Function = std::mem::transmute(function);
+        function(null_mut(), wide_zero(path).as_ptr()) != 0
+    }
+}
+
+/// A date and time.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[allow(missing_docs, reason = "each field is the part of its name")]
+pub struct Time {
+    pub year: u16,
+    pub month: u16,
+    pub day_of_week: u16,
+    pub day: u16,
+    pub hour: u16,
+    pub minute: u16,
+    pub second: u16,
+    pub millisecond: u16,
+}
+
+impl From<SYSTEMTIME> for Time {
+    fn from(time: SYSTEMTIME) -> Self {
+        Self {
+            year: time.wYear,
+            month: time.wMonth,
+            day_of_week: time.wDayOfWeek,
+            day: time.wDay,
+            hour: time.wHour,
+            minute: time.wMinute,
+            second: time.wSecond,
+            millisecond: time.wMilliseconds,
+        }
+    }
+}
+
+impl Time {
+    /// The time here and now.
+    pub fn now() -> Self {
+        let mut time = SYSTEMTIME::default();
+        // SAFETY: the function only writes the time.
+        unsafe { GetLocalTime(&raw mut time) };
+        time.into()
+    }
+
+    /// Turns units of 100 ns since 1601 into a date, or returns `None` for a number that is none.
+    pub fn from_ticks(ticks: u64) -> Option<Self> {
+        let mut time = SYSTEMTIME::default();
+        // SAFETY: the function only reads and writes these two.
+        let found =
+            unsafe { FileTimeToSystemTime(&raw const *&files::file_time(ticks), &raw mut time) };
+        (found != 0).then(|| time.into())
+    }
+
+    /// The parts in the order of the structure of Windows.
+    pub fn parts(self) -> [u16; 8] {
+        [
+            self.year,
+            self.month,
+            self.day_of_week,
+            self.day,
+            self.hour,
+            self.minute,
+            self.second,
+            self.millisecond,
+        ]
+    }
+
+    /// The units of 100 ns since 1601.
+    pub fn ticks(self) -> Option<u64> {
+        let [
+            year,
+            month,
+            day_of_week,
+            day,
+            hour,
+            minute,
+            second,
+            millisecond,
+        ] = self.parts();
+        let time = SYSTEMTIME {
+            wYear: year,
+            wMonth: month,
+            wDayOfWeek: day_of_week,
+            wDay: day,
+            wHour: hour,
+            wMinute: minute,
+            wSecond: second,
+            wMilliseconds: millisecond,
+        };
+        let mut ticks = FILETIME::default();
+        // SAFETY: the function only reads and writes these two.
+        let found = unsafe { SystemTimeToFileTime(&raw const time, &raw mut ticks) };
+        (found != 0).then(|| files::ticks(ticks))
+    }
+}
+
+/// The time now, in units of 100 ns since 1601, in UTC.
+pub fn ticks_now() -> u64 {
+    let mut time = FILETIME::default();
+    // SAFETY: the function only writes the time.
+    unsafe { GetSystemTimeAsFileTime(&raw mut time) };
+    files::ticks(time)
+}
+
+/// Turns a time of the zone of the computer into UTC.
+pub fn local_to_utc(ticks: u64) -> u64 {
+    use windows_sys::Win32::Storage::FileSystem::LocalFileTimeToFileTime;
+    let mut time = FILETIME::default();
+    // SAFETY: the function only reads and writes these two.
+    unsafe { LocalFileTimeToFileTime(&raw const *&files::file_time(ticks), &raw mut time) };
+    files::ticks(time)
+}
+
+/// Turns a time in UTC into one of the zone of the computer.
+pub fn utc_to_local(ticks: u64) -> u64 {
+    use windows_sys::Win32::Storage::FileSystem::FileTimeToLocalFileTime;
+    let mut time = FILETIME::default();
+    // SAFETY: the function only reads and writes these two.
+    unsafe { FileTimeToLocalFileTime(&raw const *&files::file_time(ticks), &raw mut time) };
+    files::ticks(time)
+}
+
+/// Tells all programs that the environment variables changed.
+pub fn refresh_environment() {
+    let mut result = 0;
+    // SAFETY: the text ends with a zero, and the function returns only when no program needs it any more.
+    unsafe {
+        SendMessageTimeoutW(
+            HWND_BROADCAST,
+            WM_SETTINGCHANGE,
+            0,
+            w!("Environment") as isize,
+            SMTO_ABORTIFHUNG,
+            5000,
+            &raw mut result,
+        );
+    }
+}
+
+/// Restarts the computer.
+pub fn restart() -> Result<()> {
+    let token = token(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY)?;
+    let mut privileges = TOKEN_PRIVILEGES {
+        PrivilegeCount: 1,
+        Privileges: [LUID_AND_ATTRIBUTES {
+            Attributes: SE_PRIVILEGE_ENABLED,
+            ..Default::default()
+        }],
+    };
+    // SAFETY: the structure has room for the one privilege it says it has.
+    unsafe {
+        LookupPrivilegeValueW(
+            null(),
+            w!("SeShutdownPrivilege"),
+            &raw mut privileges.Privileges[0].Luid,
+        );
+        AdjustTokenPrivileges(token, 0, &raw const privileges, 0, null_mut(), null_mut());
+        // The function also succeeds when the user does not have the privilege.
+        let error = GetLastError();
+        CloseHandle(token);
+        if error != ERROR_SUCCESS {
+            return Err(Code(error));
+        }
+        Code::check(ExitWindowsEx(EWX_REBOOT, 0))
+    }
+}
+
+/// How the user writes numbers: what is between thousands, and the decimal point.
+pub fn number_separators() -> (String, String) {
+    let ask = |kind: u32, default: &str| {
+        let mut buffer = [0; 8];
+        // SAFETY: the buffer is as long as said.
+        let length = unsafe {
+            GetLocaleInfoW(
+                LOCALE_USER_DEFAULT,
+                kind,
+                buffer.as_mut_ptr(),
+                buffer.len() as i32,
+            )
+        };
+        match length {
+            1.. => from_wide(&buffer[..length as usize - 1]),
+            _ => default.to_owned(),
+        }
+    };
+    (ask(LOCALE_STHOUSAND, ","), ask(LOCALE_SDECIMAL, "."))
+}
+
+/// Whether a process follows the links that programs with fewer rights made.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RedirectionGuard(pub u32);
+
+impl RedirectionGuard {
+    /// It does not follow them.
+    pub const ENFORCE: Self = Self(1);
+
+    /// The setting of this process.
+    pub fn current() -> Result<Self> {
+        let mut flags = 0;
+        // SAFETY: there is room for the flags.
+        Code::check(unsafe {
+            GetProcessMitigationPolicy(
+                GetCurrentProcess(),
+                ProcessRedirectionTrustPolicy,
+                (&raw mut flags).cast(),
+                size_of::<u32>(),
+            )
+        })?;
+        Ok(Self(flags))
+    }
+
+    /// Changes the setting of this process, which keeps it to its end.
+    pub fn activate(self) -> Result<()> {
+        // SAFETY: the flags are as large as said.
+        Code::check(unsafe {
+            SetProcessMitigationPolicy(
+                ProcessRedirectionTrustPolicy,
+                (&raw const self.0).cast(),
+                size_of::<u32>(),
+            )
+        })
+    }
+
+    /// Its name in logs.
+    pub fn name(self) -> String {
+        match self.0 {
+            0 => "Disabled".to_owned(),
+            1 => "Enforce".to_owned(),
+            2 => "Audit".to_owned(),
+            flags => format!("Unknown ({flags})"),
+        }
+    }
+}
+
+/// Whether the user wants apps to be dark.
+pub fn is_dark() -> bool {
+    use crate::registry::{Access, Key, Root, View};
+    let name = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    Key::open(View::Default, Root::CURRENT_USER, name, Access::Read)
+        .ok()
+        .and_then(|key| key.dword("AppsUseLightTheme"))
+        == Some(0)
+}

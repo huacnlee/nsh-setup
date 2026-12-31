@@ -1,0 +1,17 @@
+[package]
+name = "pascal-script"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["compiler", "vm"]
+# The compiler for [Code] sections, and the declaration table of Inno Setup.
+compiler = []
+# The virtual machine which runs compiled programs.
+vm = []
+
+[dependencies]
+
+[lints]
+workspace = true

@@ -1,0 +1,142 @@
+// A window of the installer, with the keys that Windows has for its controls.
+
+import { computed, effect, Image, keymap, signal, untracked, View, type ViewRef } from "nsh";
+import { Window } from "nsh/desktop";
+import { Installer, type Form, type ViewNode } from "setup-native";
+import { isListOpen } from "../ui";
+import { Nodes, type FormContext } from "./node";
+
+/** The kinds that the Enter key presses, instead of the default button. */
+const PRESSED_BY_ENTER = new Set<ViewNode["kind"]>(["button"]);
+
+function press(node: ViewNode | undefined) {
+  if (node?.enabled) Installer.click(node.id);
+}
+
+/** Binds the keys of a window. */
+function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => number | null) {
+  const find = (is: (node: ViewNode) => boolean) => form().nodes.find(is);
+  const submit = () => {
+    const current = find((node) => node.id === focused());
+    if (current && PRESSED_BY_ENTER.has(current.kind)) press(current);
+    else press(find((node) => node.isDefault));
+  };
+  // An open list needs these keys for itself.
+  effect(() => {
+    if (isListOpen()) return;
+    keymap.bind("enter", submit, { overFocused: true });
+    keymap.bind("escape", () => press(find((node) => node.isCancel)), { when: "always" });
+  });
+  // Alt and a letter go to the control whose text marks it.
+  const letters = computed(() => [...new Set(form().nodes.flatMap((node) => node.mnemonic ?? []))].sort().join(""));
+  effect(() => {
+    for (const letter of letters()) {
+      if (!/^[a-z0-9]$/.test(letter)) continue;
+      keymap.bind(
+        `alt+${letter}`,
+        () => {
+          const node = find((node) => node.mnemonic === letter && node.enabled);
+          if (!node) return;
+          if (node.kind === "label") refs.get(node.focusControl ?? -1)?.focus();
+          else {
+            refs.get(node.id)?.focus();
+            press(node);
+          }
+        },
+        { when: "always" },
+      );
+    }
+  });
+  // The arrow keys go to the next radio button beside this one.
+  const move = (by: number) => {
+    const nodes = form().nodes;
+    const current = nodes.find((node) => node.id === focused());
+    if (current?.kind !== "radio") return;
+    const group = nodes.filter((node) => node.kind === "radio" && node.parent === current.parent && node.enabled);
+    const next = group[(group.indexOf(current) + by + group.length) % group.length];
+    if (!next || next === current) return;
+    refs.get(next.id)?.focus();
+    press(next);
+  };
+  const isRadio = computed(() => find((node) => node.id === focused())?.kind === "radio");
+  effect(() => {
+    if (!isRadio()) return;
+    keymap.bind({ up: () => move(-1), left: () => move(-1), down: () => move(1), right: () => move(1) });
+  });
+  return () => press(find((node) => node.isDefault));
+}
+
+function Content(props: { form: Form }) {
+  const refs = new Map<number, ViewRef>();
+  const focused = signal<number | null>(null);
+  const submit = bindKeys(
+    () => props.form,
+    refs,
+    () => focused(),
+  );
+  const context: FormContext = {
+    nodes: () => props.form.nodes,
+    refs,
+    submit,
+    onFocus: (id) => {
+      if (untracked(() => focused()) === id) return;
+      focused.set(id);
+      Installer.focused(id);
+    },
+  };
+  const backImage = computed(() => (props.form.backImage == null ? null : Installer.image(props.form.backImage)));
+  const activations = computed(() => props.form.activations);
+  effect(() => {
+    activations();
+    const active = untracked(() => props.form.active);
+    // The control may be drawn with this change only.
+    if (active != null) queueMicrotask(() => refs.get(active)?.focus());
+  });
+  return (
+    <View
+      class="bg-background"
+      style={{ width: props.form.width, height: props.form.height, backgroundColor: props.form.background ?? undefined }}
+    >
+      <If when={backImage()}>
+        <Image
+          src={backImage() ?? ""}
+          class={`absolute inset-0 ${props.form.stretches ? "object-fill" : "object-none"}`}
+          style={{ opacity: props.form.backOpacity }}
+          accessibilityElementsHidden
+        />
+      </If>
+      <Nodes parent={null} form={context} />
+    </View>
+  );
+}
+
+/** A window. `parent` is the one that has to wait for it. */
+export function FormWindow(props: { form: Form; parent: string | undefined }) {
+  return (
+    <Window
+      id={windowId(untracked(() => props.form.id))}
+      title={props.form.title}
+      kind={props.form.isDialog ? "dialog" : "normal"}
+      parent={props.parent}
+      modal={!!props.parent}
+      defaultSize={{ width: untracked(() => props.form.width), height: untracked(() => props.form.height) }}
+      defaultPosition={props.parent ? "parentCenter" : "center"}
+      sizeToContent
+      resizable={false}
+      maximizable={false}
+      minimizable={props.form.canMinimize}
+      closable={props.form.canClose}
+      closeOnPress={false}
+      closeOnEscape={false}
+      restoreBounds={false}
+      onClosePress={() => Installer.close(props.form.id)}
+    >
+      <Content form={props.form} />
+    </Window>
+  );
+}
+
+/** The id of the window of a form. */
+export function windowId(form: number): string {
+  return `form-${form}`;
+}

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "setup-native",
+      "version": "0.1.0",
+      "path": "ext/setup-native",
+      "module": "setup-native"
+    }
+  ]
+}

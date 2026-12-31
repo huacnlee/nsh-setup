@@ -1,0 +1,23 @@
+// The windows of an installer. What is in them, and what a press does, is up
+// to the installer (`setup-native`); this app draws them.
+
+import { mount } from "nsh";
+import type { Form } from "setup-native";
+import { FormWindow, windowId } from "./src/forms/window";
+import { forms, watchInstaller } from "./src/state/windows";
+
+function App() {
+  watchInstaller();
+  const parentOf = (form: Form) => {
+    const before = forms().findIndex((other) => other.id === form.id) - 1;
+    const parent = forms()[before];
+    return parent && windowId(parent.id);
+  };
+  return (
+    <Each of={forms()} key={(form: Form) => form.id}>
+      {(form) => <FormWindow form={form()} parent={parentOf(form())} />}
+    </Each>
+  );
+}
+
+mount(() => <App />);

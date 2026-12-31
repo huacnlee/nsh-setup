@@ -1,0 +1,58 @@
+[workspace]
+resolver = "3"
+members = ["crates/ispp", "crates/pascal-script", "crates/iss", "crates/setup-format", "crates/iss-compiler", "crates/setup-resources", "crates/setup-ldr", "crates/setup-forms", "crates/setup-win", "crates/setup-engine", "crates/setup"]
+exclude = ["app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+ispp = { path = "crates/ispp" }
+pascal-script = { path = "crates/pascal-script", default-features = false }
+iss = { path = "crates/iss" }
+setup-format = { path = "crates/setup-format" }
+iss-compiler = { path = "crates/iss-compiler" }
+setup-resources = { path = "crates/setup-resources" }
+setup-forms = { path = "crates/setup-forms" }
+setup-win = { path = "crates/setup-win" }
+setup-engine = { path = "crates/setup-engine" }
+
+bitflags = { version = "2", features = ["serde"] }
+bzip2 = "0.6"
+chacha20 = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+codepage = "0.1"
+crc32fast = "1"
+ctrlc = "3"
+encoding_rs = "0.8"
+flate2 = "1"
+getrandom = "0.4"
+lzma-rust2 = "0.27"
+md-5 = "0.11"
+p256 = { version = "0.14", features = ["ecdsa"] }
+pbkdf2 = "0.13"
+png = "0.18"
+postcard = { version = "1", features = ["use-std"] }
+ruzstd = "0.9"
+serde = { version = "1", features = ["derive"] }
+sha1 = "0.11"
+sha2 = "0.11"
+windows = "0.62"
+windows-sys = "0.61"
+zstd = { version = "0.14", features = ["zstdmt"] }
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unreachable_pub = "deny"
+private_interfaces = "deny"
+
+# The programs in every installer are built for size.
+[profile.stub]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

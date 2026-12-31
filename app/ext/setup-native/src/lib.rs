@@ -1,0 +1,244 @@
+//! What the TSX of nsh-setup imports from Rust: the windows of the installer as they are now, and
+//! what the user does in them.
+//!
+//! The installer runs on a thread of its own. It sends its windows with [`Remote`], and waits
+//! there for events.
+
+mod view;
+
+#[cfg(feature = "preview")]
+mod preview;
+
+use std::{
+    collections::HashMap,
+    sync::{Mutex, MutexGuard, PoisonError, mpsc},
+};
+
+use base64::{Engine, engine::general_purpose::STANDARD};
+use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
+use futures_util::StreamExt;
+use nsh_core::prelude::*;
+use setup_forms::{Data, Input, Tree, rich_text};
+pub use view::{Appearance, Form, Kind, Mark, ParagraphView, RowView, RunView, ViewNode, Windows};
+
+#[derive(Default)]
+struct Shared {
+    windows: Option<UnboundedReceiver<Windows>>,
+    inputs: Option<mpsc::Sender<Input>>,
+    images: HashMap<u32, String>,
+    documents: HashMap<u32, Vec<ParagraphView>>,
+}
+
+static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
+
+fn shared() -> MutexGuard<'static, Option<Shared>> {
+    SHARED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The end of the installer: where it shows its windows, and hears what the user does.
+#[derive(Debug)]
+pub struct Remote {
+    windows: UnboundedSender<Windows>,
+    inputs: mpsc::Receiver<Input>,
+    shown: Option<Windows>,
+    revisions: HashMap<u32, u32>,
+}
+
+impl Remote {
+    /// Connects the installer. Call this before the app starts.
+    pub fn new() -> Self {
+        let (windows, receiver) = unbounded();
+        let (sender, inputs) = mpsc::channel();
+        *shared() = Some(Shared {
+            windows: Some(receiver),
+            inputs: Some(sender),
+            ..Shared::default()
+        });
+        Self {
+            windows,
+            inputs,
+            shown: None,
+            revisions: HashMap::new(),
+        }
+    }
+
+    /// Sets a picture. `mime_type` is that of its bytes, such as `image/png`.
+    pub fn set_image(&self, number: u32, mime_type: &str, bytes: &[u8]) {
+        let uri = format!("data:{mime_type};base64,{}", STANDARD.encode(bytes));
+        if let Some(shared) = shared().as_mut() {
+            shared.images.insert(number, uri);
+        }
+    }
+
+    /// Shows the windows as they are now.
+    pub fn show(
+        &mut self,
+        tree: &Tree,
+        dpi: u32,
+        appearance: Appearance,
+        decode: rich_text::Decode<'_>,
+    ) {
+        self.send_documents(tree, decode);
+        let windows = Windows::new(tree, dpi, appearance);
+        if self.shown.as_ref() != Some(&windows) {
+            self.shown = Some(windows.clone());
+            // The app is gone only when the process ends.
+            let _ = self.windows.unbounded_send(windows);
+        }
+    }
+
+    /// Long texts do not travel with each change of the windows.
+    fn send_documents(&mut self, tree: &Tree, decode: rich_text::Decode<'_>) {
+        for form in tree.forms() {
+            let mut rest = vec![*form];
+            while let Some(id) = rest.pop() {
+                let Some(control) = tree.get(id) else {
+                    continue;
+                };
+                rest.extend(&control.children);
+                let Data::Edit { rtf, revision, .. } = &control.data else {
+                    continue;
+                };
+                if control.kind != setup_forms::Kind::RichText
+                    || self.revisions.insert(id.0, *revision) == Some(*revision)
+                {
+                    continue;
+                }
+                let paragraphs = match rtf {
+                    Some(rtf) if rich_text::is_rtf(rtf) => rich_text::read_rtf(rtf, decode),
+                    Some(text) => rich_text::read_text(&String::from_utf8_lossy(text)),
+                    None => rich_text::read_text(&control.text),
+                };
+                if let Some(shared) = shared().as_mut() {
+                    let paragraphs = paragraphs.into_iter().map(Into::into).collect();
+                    shared.documents.insert(id.0, paragraphs);
+                }
+            }
+        }
+    }
+
+    /// Waits for what the user does next, or for `time` to pass.
+    pub fn wait(&self, time: Option<std::time::Duration>) -> Option<Input> {
+        match time {
+            Some(time) => self.inputs.recv_timeout(time).ok(),
+            None => self.inputs.recv().ok(),
+        }
+    }
+}
+
+/// Tells the installer that there are no windows any more. It hears nothing of the user from now on.
+pub fn close() {
+    *shared() = None;
+}
+
+impl Default for Remote {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// The exports of `setup-native`.
+#[native_module("setup-native")]
+pub fn native(registry: &mut Registry) {
+    registry.module::<Installer>();
+}
+
+/// The installer behind the windows.
+#[module]
+pub struct Installer;
+
+fn send(input: Input) {
+    if let Some(sender) = shared().as_ref().and_then(|shared| shared.inputs.clone()) {
+        // The installer no longer listens while it ends.
+        let _ = sender.send(input);
+    }
+}
+
+#[module]
+impl Installer {
+    /// Calls `listener` with the windows now and after each change, until the returned function is
+    /// called.
+    pub fn watch(#[args(windows)] listener: Callback<Windows>, _cx: &mut ModuleCx) -> Stop {
+        #[cfg(feature = "preview")]
+        preview::start();
+        let receiver = shared().as_mut().and_then(|shared| shared.windows.take());
+        let task = spawn(async move {
+            let Some(mut receiver) = receiver else {
+                return;
+            };
+            while let Some(windows) = receiver.next().await {
+                listener.post(windows);
+            }
+        });
+        Stop::new(move || drop(task))
+    }
+
+    /// The address of a picture, or null while there is none.
+    pub fn image(number: u32) -> Option<String> {
+        shared().as_ref()?.images.get(&number).cloned()
+    }
+
+    /// The paragraphs of a long text.
+    pub fn document(id: u32) -> Vec<ParagraphView> {
+        let shared = shared();
+        let documents = shared.as_ref().map(|shared| &shared.documents);
+        let document = documents.and_then(|documents| documents.get(&id));
+        document.cloned().unwrap_or_default()
+    }
+
+    /// A control was pressed.
+    pub fn click(id: u32) {
+        send(Input::Click(setup_forms::Id(id)));
+    }
+
+    /// A control was double-clicked.
+    pub fn double_click(id: u32) {
+        send(Input::DoubleClick(setup_forms::Id(id)));
+    }
+
+    /// The user changed a text.
+    pub fn change_text(id: u32, text: String) {
+        send(Input::Change(setup_forms::Id(id), text));
+    }
+
+    /// The user selected an item.
+    pub fn select(id: u32, index: u32) {
+        send(Input::Select(setup_forms::Id(id), index as usize));
+    }
+
+    /// The user selected some items.
+    pub fn select_many(id: u32, indexes: Vec<u32>) {
+        let indexes = indexes.into_iter().map(|index| index as usize).collect();
+        send(Input::SelectMany(setup_forms::Id(id), indexes));
+    }
+
+    /// The user pressed the box of an item.
+    pub fn toggle(id: u32, index: u32) {
+        send(Input::Toggle(setup_forms::Id(id), index as usize));
+    }
+
+    /// The user opened or closed a folder.
+    pub fn expand(id: u32, index: u32, is_open: bool) {
+        send(Input::Expand(setup_forms::Id(id), index as usize, is_open));
+    }
+
+    /// The user gave a folder a name.
+    pub fn rename(id: u32, index: u32, name: String) {
+        send(Input::Rename(setup_forms::Id(id), index as usize, name));
+    }
+
+    /// The user pressed a link in a label.
+    pub fn open_link(id: u32, link: String) {
+        send(Input::Link(setup_forms::Id(id), link));
+    }
+
+    /// A control got the keyboard.
+    pub fn focused(id: u32) {
+        send(Input::Focus(setup_forms::Id(id)));
+    }
+
+    /// The user pressed the close button of a window.
+    pub fn close(form: u32) {
+        send(Input::Close(setup_forms::Id(form)));
+    }
+}

@@ -1,0 +1,352 @@
+// Draws a control of the installer where it is, with a control of `ui`.
+
+import { computed, createMotion, Image, linkedSignal, Text, untracked, View, type MotionSpec, type TextStyle, type ViewRef } from "nsh";
+import { Installer, type ViewNode } from "setup-native";
+import {
+  Button,
+  CheckBox,
+  CheckList,
+  Document,
+  Field,
+  FolderTree,
+  Icon,
+  type IconName,
+  Line,
+  ListBox,
+  ProgressBar,
+  RadioButton,
+  Select,
+} from "../ui";
+
+/** What the controls of a window share. */
+export interface FormContext {
+  nodes: () => ViewNode[];
+  /** Knows the views that can get the keyboard. */
+  refs: Map<number, ViewRef>;
+  onFocus: (id: number) => void;
+  /** Presses the default button. */
+  submit: () => void;
+}
+
+interface NodeProps {
+  node: ViewNode;
+  form: FormContext;
+}
+
+/** Pictures that the app draws itself. The others come from the installer. */
+const DRAWN: Record<number, { icon: IconName; tone: "folder" | "primary" | "destructive" | "muted-foreground" }> = {
+  2: { icon: "folder", tone: "folder" },
+  3: { icon: "group", tone: "primary" },
+  4: { icon: "error", tone: "destructive" },
+  5: { icon: "disk", tone: "muted-foreground" },
+};
+
+/** The height of a line of Segoe UI, by the size of its letters. */
+const LINE_HEIGHT = 1.25;
+
+function textStyle(node: ViewNode): TextStyle {
+  return {
+    fontSize: node.fontSize,
+    lineHeight: node.fontSize * LINE_HEIGHT,
+    ...(node.isBold ? { fontWeight: "600" } : {}),
+    ...(node.isItalic ? { fontStyle: "italic" } : {}),
+    ...(node.isUnderlined ? { textDecorationLine: "underline" } : {}),
+    ...(node.fontFamily ? { fontFamily: node.fontFamily } : {}),
+    ...(node.textColor ? { color: node.textColor } : {}),
+  };
+}
+
+/** The text before a control names it for screen readers: that of the label that points to it, or that is above. */
+function labelOf(props: NodeProps): string | undefined {
+  const nodes = props.form.nodes();
+  const label = nodes.find((node) => node.focusControl === props.node.id);
+  if (label) return label.text;
+  const above = nodes.filter(
+    (node) => node.parent === props.node.parent && node.kind === "label" && node.y < props.node.y && node.text,
+  );
+  return above.sort((a, b) => b.y - a.y)[0]?.text;
+}
+
+/** A field keeps what is typed until the installer sets another text. */
+function TextField(props: NodeProps & { multiline?: boolean }) {
+  const revision = computed(() => props.node.revision);
+  const draft = linkedSignal(() => {
+    revision();
+    return untracked(() => props.node.text);
+  });
+  return (
+    <Field
+      ref={(ref) => props.form.refs.set(props.node.id, ref)}
+      testID={props.node.name}
+      value={props.multiline && props.node.isReadOnly ? props.node.text : draft()}
+      multiline={props.multiline}
+      masked={props.node.isPassword}
+      readOnly={props.node.isReadOnly}
+      disabled={!props.node.enabled}
+      tabStop={props.node.isTabStop}
+      maxLength={props.node.maxLength}
+      label={labelOf(props)}
+      textStyle={textStyle(props.node)}
+      onFocus={() => props.form.onFocus(props.node.id)}
+      onChange={(text) => {
+        draft.set(text);
+        Installer.changeText(props.node.id, text);
+      }}
+      onSubmit={props.form.submit}
+    />
+  );
+}
+
+function RichText(props: NodeProps) {
+  const revision = computed(() => props.node.revision);
+  const paragraphs = computed(() => {
+    revision();
+    return Installer.document(untracked(() => props.node.id));
+  });
+  return (
+    <Document
+      ref={(ref) => props.form.refs.set(props.node.id, ref)}
+      testID={props.node.name}
+      paragraphs={paragraphs()}
+      label={labelOf(props)}
+      textStyle={textStyle(props.node)}
+      onFocus={() => props.form.onFocus(props.node.id)}
+      onLink={(link) => Installer.openLink(props.node.id, link)}
+    />
+  );
+}
+
+function Picture(props: NodeProps) {
+  const drawn = () => (props.node.image == null ? undefined : DRAWN[props.node.image]);
+  const source = computed(() => (props.node.image == null ? null : Installer.image(props.node.image)));
+  return (
+    <If
+      when={drawn()}
+      else={
+        <If when={source()}>
+          <Image
+            src={source() ?? ""}
+            class={`size-full ${props.node.stretches ? "object-fill" : "object-none"}`}
+            style={{ opacity: props.node.opacity }}
+            accessibilityElementsHidden
+          />
+        </If>
+      }
+    >
+      <View class="flex-1 items-center justify-center">
+        <Icon
+          name={drawn()?.icon ?? "folder"}
+          tone={drawn()?.tone ?? "folder"}
+          size={Math.min(props.node.width, props.node.height)}
+          stroke={1.5}
+        />
+      </View>
+    </If>
+  );
+}
+
+/** A text, in which `<a>` marks links where it is a link label. */
+function Label(props: NodeProps) {
+  const parts = computed(() => {
+    if (props.node.kind !== "link") return [{ text: props.node.text, link: null as string | null }];
+    const found: { text: string; link: string | null }[] = [];
+    const pattern = /<a(?:\s+(?:href|id)="([^"]*)")?\s*>(.*?)<\/a>/gi;
+    let end = 0;
+    for (const match of props.node.text.matchAll(pattern)) {
+      found.push({ text: props.node.text.slice(end, match.index), link: null });
+      found.push({ text: match[2] ?? "", link: match[1] ?? "" });
+      end = (match.index ?? 0) + match[0].length;
+    }
+    found.push({ text: props.node.text.slice(end), link: null });
+    return found.filter((part) => part.text);
+  });
+  return (
+    <Text
+      testID={props.node.name}
+      class={`${props.node.enabled ? "text-foreground" : "text-muted-foreground"} ${props.node.wraps ? "" : "truncate"}`}
+      style={textStyle(props.node)}
+    >
+      <Each of={parts()} key={(_part: unknown, index: number) => index}>
+        {(part) => (
+          <Text
+            class={part().link === null ? "" : "text-link underline"}
+            onPress={part().link === null ? undefined : () => Installer.openLink(props.node.id, part().link ?? "")}
+          >
+            {part().text}
+          </Text>
+        )}
+      </Each>
+    </Text>
+  );
+}
+
+function Content(props: NodeProps) {
+  const id = untracked(() => props.node.id);
+  const focus = {
+    ref: (ref: ViewRef) => {
+      props.form.refs.set(id, ref);
+    },
+    onFocus: () => props.form.onFocus(id),
+  };
+  const click = () => Installer.click(id);
+  const isTall = () => props.node.height > props.node.fontSize * 2.5;
+  switch (untracked(() => props.node.kind)) {
+    case "button":
+      return (
+        <Button
+          {...focus}
+          testID={props.node.name}
+          label={props.node.text}
+          note={props.node.note}
+          variant={props.node.isCommand ? "command" : props.node.isDefault ? "primary" : "secondary"}
+          disabled={!props.node.enabled}
+          tabStop={props.node.isTabStop}
+          tooltip={props.node.hint ?? undefined}
+          textStyle={textStyle(props.node)}
+          onPress={click}
+        />
+      );
+    case "checkBox":
+    case "radio": {
+      const Control = untracked(() => props.node.kind) === "radio" ? RadioButton : CheckBox;
+      return (
+        <Control
+          {...focus}
+          testID={props.node.name}
+          label={props.node.text}
+          state={props.node.mark}
+          disabled={!props.node.enabled}
+          tabStop={props.node.isTabStop}
+          isTall={isTall()}
+          textStyle={textStyle(props.node)}
+          onChange={click}
+        />
+      );
+    }
+    case "edit":
+    case "combo":
+      return <TextField {...props} />;
+    case "memo":
+      return <TextField {...props} multiline />;
+    case "richText":
+      return <RichText {...props} />;
+    case "select":
+      return (
+        <Select
+          testID={props.node.name}
+          items={props.node.rows.map((row) => row.text)}
+          index={props.node.index ?? null}
+          label={labelOf(props)}
+          disabled={!props.node.enabled}
+          tabStop={props.node.isTabStop}
+          textStyle={textStyle(props.node)}
+          onFocus={focus.onFocus}
+          onChange={(index) => Installer.select(id, index)}
+        />
+      );
+    case "list":
+      return (
+        <ListBox
+          {...focus}
+          testID={props.node.name}
+          rows={props.node.rows}
+          index={props.node.index ?? null}
+          selected={props.node.selected}
+          label={labelOf(props)}
+          disabled={!props.node.enabled}
+          textStyle={textStyle(props.node)}
+          onSelect={(index) => Installer.select(id, index)}
+          onSelectMany={(indexes) => Installer.selectMany(id, indexes)}
+          onDoubleClick={() => Installer.doubleClick(id)}
+        />
+      );
+    case "checkList":
+      return (
+        <CheckList
+          {...focus}
+          testID={props.node.name}
+          rows={props.node.rows}
+          rowHeight={props.node.rowHeight}
+          hasBorder={props.node.hasBorder}
+          showsLines={props.node.showsLines}
+          label={labelOf(props)}
+          disabled={!props.node.enabled}
+          textStyle={textStyle(props.node)}
+          onSelect={(index) => Installer.select(id, index)}
+          onToggle={(index) => Installer.toggle(id, index)}
+        />
+      );
+    case "folders":
+      return (
+        <FolderTree
+          testID={props.node.name}
+          rows={props.node.rows}
+          index={props.node.index ?? null}
+          label={labelOf(props)}
+          disabled={!props.node.enabled}
+          textStyle={textStyle(props.node)}
+          onFocus={focus.onFocus}
+          onSelect={(index) => Installer.select(id, index)}
+          onExpand={(index, isOpen) => Installer.expand(id, index, isOpen)}
+        />
+      );
+    case "progress":
+      return (
+        <ProgressBar
+          testID={props.node.name}
+          value={props.node.progress}
+          state={props.node.isError ? "error" : props.node.isPaused ? "paused" : "normal"}
+          isEndless={props.node.isMarquee}
+          label={labelOf(props)}
+        />
+      );
+    case "image":
+      return <Picture {...props} />;
+    case "line":
+      return <Line />;
+    case "label":
+    case "link":
+      return <Label {...props} />;
+    default:
+      return <Nodes parent={id} form={props.form} />;
+  }
+}
+
+/** A page fades in and rises a little as it opens. */
+const PAGE_OPENS: MotionSpec = {
+  duration: 180,
+  easing: "easeOut",
+  keyframes: { opacity: [0, 1], translateY: [6, 0] },
+};
+
+function Node(props: NodeProps) {
+  const isPage = untracked(() => props.node.kind === "page");
+  const motion = isPage ? createMotion({ enter: PAGE_OPENS }) : null;
+  // The pages lie on a surface of their own, above the row of buttons.
+  const surface = untracked(() => (props.node.name === "OuterNotebook" ? "bg-surface" : ""));
+  return (
+    <View
+      class={`absolute ${surface}`}
+      style={{
+        left: props.node.x,
+        top: props.node.y,
+        width: props.node.width,
+        height: props.node.height,
+        ...motion?.style,
+        ...(props.node.background ? { backgroundColor: props.node.background } : {}),
+      }}
+    >
+      <Content {...props} />
+    </View>
+  );
+}
+
+/** The controls that lie in another one, or in the window itself. */
+export function Nodes(props: { parent: number | null; form: FormContext }) {
+  const nodes = computed(() => props.form.nodes().filter((node) => (node.parent ?? null) === props.parent));
+  return (
+    <Each of={nodes()} key={(node: ViewNode) => node.id}>
+      {(node) => <Node node={node()} form={props.form} />}
+    </Each>
+  );
+}

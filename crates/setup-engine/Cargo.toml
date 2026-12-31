@@ -1,0 +1,21 @@
+[package]
+name = "setup-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bitflags.workspace = true
+crc32fast.workspace = true
+iss.workspace = true
+pascal-script = { workspace = true, features = ["vm"] }
+postcard.workspace = true
+setup-format = { workspace = true, default-features = false }
+setup-forms.workspace = true
+sha2.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+setup-win.workspace = true
+
+[lints]
+workspace = true

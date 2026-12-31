@@ -1,0 +1,43 @@
+Usage:  iscc [options] scriptfile.iss
+or to read from standard input:  iscc [options] -
+Options:
+  --output=(yes|no), -o(+|-)           Enables or disables output (overrides Output)
+  --output-dir=<path>, -o<path>        Outputs files to specified path (overrides OutputDir)
+  --output-filename=<filename>, -f<filename>
+                                       Specifies an output filename (overrides OutputBaseFilename)
+  --signtool=<name>=<command>, -s<name>=<command>
+                                       Sets a SignTool with the specified name and command
+                                       (any Sign Tools configured using the Compiler IDE will be specified automatically)
+  --no-ide-signtools, -ni              Do not auto-specify Sign Tools configured using the Compiler IDE
+  --no-compression, -nc                Disables compression (overrides Compression and InternalCompressLevel)
+  --no-signing, -ns                    Disables signing (overrides SignTool and SignedUninstaller)
+  --no-signcheck, -nsc                 Disables signcheck validation
+  --messages-jsonl, -mj                Outputs errors and warnings in JSONL format
+                                       (warnings are not suppressed by --quiet when --messages-jsonl is active)
+  --preprocess, -e                     Preprocesses to stdout and suppresses compilation
+  --quiet, -q                          Suppresses messages that are normally printed to standard output (see --messages-jsonl)
+  --quiet-progress, -qp                Same as --quiet while still displaying progress
+  --define=<name>[=<value>], -d<name>[=<value>]
+                                       Emulates #define public <name> <value>
+  -$<letter>(+|-)                      Emulates #pragma option -<letter>(+|-)
+                                         c: Send output to the compiler after preprocessing. Defaults to on.
+                                         e: Keep empty lines and lines with only whitespace. Defaults to on.
+                                         v: Verbose mode. Defaults to off.
+  -p<letter>(+|-)                      Emulates #pragma parseroption -<letter>(+|-)
+                                         b: Short-circuit boolean evaluation. Defaults to on.
+                                         m: Short-circuit multiplication evaluation. Defaults to off.
+                                         p: Pascal-style string literals. Defaults to on.
+                                         u: Allow undeclared identifiers. Defaults to off.
+  --include-dirs=<paths>, -i<paths>    Emulates #pragma include __INCLUDE__ + ";<paths>"
+                                       (multiple paths can be delimited with semicolons)
+  --include=<filename>, -j<filename>   Emulates #include "<filename>"
+  --inline-start=<string>, -{#<string> Emulates #pragma inlinestart <string>
+  --inline-end=<string>, -}<string>    Emulates #pragma inlineend <string>
+  --verbose=<number>, -v<number>       Emulates #pragma verboselevel <number>
+  --help, -?                           Prints this information
+  --version                            Prints the compiler engine version
+
+Examples: iscc "c:\isetup\samples\my script.iss"
+          iscc --quiet-progress --output-dir="My Output" -f"MyProgram-1.0" -sbyparam=$p "c:\isetup\samples\my script.iss"
+          iscc -$c- -pu+ "--define=Lic=Trial Lic.txt" --include-dirs=C:\INC;D:\INC scriptfile.iss
+

@@ -1,0 +1,30 @@
+[package]
+name = "setup-format"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["compress"]
+# Writing setup data. Installers only read it.
+compress = ["dep:getrandom", "dep:zstd"]
+
+[dependencies]
+bitflags.workspace = true
+bzip2.workspace = true
+chacha20 = { workspace = true, features = ["xchacha"] }
+crc32fast.workspace = true
+flate2.workspace = true
+getrandom = { workspace = true, optional = true }
+iss.workspace = true
+lzma-rust2.workspace = true
+p256.workspace = true
+pbkdf2.workspace = true
+postcard.workspace = true
+ruzstd.workspace = true
+serde.workspace = true
+sha2.workspace = true
+zstd = { workspace = true, optional = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "setup-forms"
+description = "The windows of an installer as trees of controls, without their look"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bitflags.workspace = true
+png.workspace = true
+
+[lints]
+workspace = true

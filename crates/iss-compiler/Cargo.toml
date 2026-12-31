@@ -1,0 +1,24 @@
+[package]
+name = "iss-compiler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ISCC"
+path = "src/bin/iscc.rs"
+
+[dependencies]
+chrono.workspace = true
+codepage.workspace = true
+crc32fast.workspace = true
+ctrlc.workspace = true
+encoding_rs.workspace = true
+iss.workspace = true
+ispp.workspace = true
+pascal-script = { workspace = true, features = ["compiler"] }
+setup-format.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

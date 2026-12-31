@@ -2,15 +2,17 @@
 // Copyright (C) 1997-2026 Jordan Russell. All rights reserved.
 // Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
 
-//! Where the .NET Framework is.
+//! Where the .NET Framework is, and its global assembly cache.
 
 use setup_win::{
-    Code, files,
+    Code,
+    assembly::{AssemblyCache, OpenError},
+    files,
     registry::{Access, Key, Root, View, key_exists},
     system::Architecture,
 };
 
-use crate::{Result, app::App, delphi::parse_version, messages::Messages, path};
+use crate::{Error, Result, app::App, delphi::parse_version, messages::Messages, path};
 
 const FRAMEWORK: &str = r"SOFTWARE\Microsoft\.NETFramework";
 const VERSIONS: [(&str, &str); 3] = [
@@ -184,15 +186,38 @@ impl App {
         }
     }
 
+    /// Opens the global assembly cache with the newest .NET Framework.
+    fn open_assembly_cache(&self) -> Result<AssemblyCache> {
+        let directory = version_directory(View::Default, None, &self.messages)?;
+        let file = path::add_backslash(&directory) + "Fusion.dll";
+        // SAFETY: the registry of the system says that the .NET Framework is there.
+        unsafe { AssemblyCache::open(&file) }.map_err(|error| {
+            self.internal_error(match error {
+                OpenError::Load => format!("Failed to load .NET Framework DLL \"{file}\""),
+                OpenError::Function => {
+                    "Failed to get address of .NET Framework CreateAssemblyCache function".into()
+                }
+                OpenError::Create => ".NET Framework CreateAssemblyCache function failed".into(),
+            })
+        })
+    }
+
+    fn assembly_error(&self, function: &str, result: i32) -> Error {
+        let text = Code(result as u32).describe();
+        self.messages.object_failed(function, result, &text)
+    }
+
     /// Puts an assembly into the global assembly cache.
-    pub fn install_assembly(&mut self, path: &str) -> Result<()> {
-        let _ = path;
-        Err("Installing assemblies into the .NET global assembly cache is not implemented".into())
+    pub fn install_assembly(&self, path: &str) -> Result<()> {
+        self.open_assembly_cache()?
+            .install(path)
+            .map_err(|result| self.assembly_error("InstallAssembly", result))
     }
 
     /// Takes an assembly out of the global assembly cache.
-    pub fn uninstall_assembly(&mut self, name: &str) -> Result<()> {
-        let _ = name;
-        Err("Uninstalling assemblies from the .NET global assembly cache is not implemented".into())
+    pub fn uninstall_assembly(&self, name: &str) -> Result<()> {
+        self.open_assembly_cache()?
+            .uninstall(name)
+            .map_err(|result| self.assembly_error("UninstallAssembly", result))
     }
 }

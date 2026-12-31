@@ -140,7 +140,7 @@ ext/setup-native/  the bridge
 
 - `Extended` has the 64 bits of a `Double`, as it has in the original's 64-bit Setup. The 32-bit one has 80 bits.
 - Numbers and dates become text in the format of en-US, and ANSI text is Windows-1252 unless the host sets another
-  code page. *To do: the installer has to use the system's.*
+  code page, as the installer does with that of the system.
 - Parameters by reference are copied into functions of the host and back, operands of a comparison are evaluated from
   left to right, and the `Result` of a function starts with its default value.
 - Records compare by the content of their strings. The original compares pointers.

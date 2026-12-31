@@ -133,6 +133,8 @@ pub struct Form {
     pub active: Option<u32>,
     /// Counts how often it did that.
     pub activations: u32,
+    /// How often the program minimized it.
+    pub minimizations: u32,
     /// The color of its inside, where the author chose one.
     pub background: Option<String>,
     /// The number of the picture behind its controls.
@@ -383,6 +385,7 @@ impl Form {
             place,
             active,
             activations,
+            minimizations,
             ref back_image,
             ..
         } = control.data
@@ -405,6 +408,7 @@ impl Form {
             y: place.map(|(_, top)| f64::from(top) / scale),
             active: active.map(|id| id.0),
             activations,
+            minimizations,
             background: control.color.and_then(color),
             back_image: back_image.image,
             back_opacity: f64::from(back_image.opacity) / 255.0,

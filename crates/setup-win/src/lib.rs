@@ -8,6 +8,7 @@
 
 #![cfg(windows)]
 
+pub mod assembly;
 pub mod browse;
 pub mod canvas;
 pub mod dialogs;

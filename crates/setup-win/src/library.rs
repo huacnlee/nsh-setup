@@ -60,6 +60,10 @@ pub fn load(path: &str, altered: bool) -> Result<Library> {
 }
 
 impl Function {
+    pub(crate) fn address(self) -> usize {
+        self.0
+    }
+
     /// The method of an object, by its place in the table of methods.
     ///
     /// # Safety

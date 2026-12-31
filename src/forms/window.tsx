@@ -148,6 +148,12 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
     if (left == null || top == null || !now) return;
     if (Math.abs(now.x - left) >= 1 || Math.abs(now.y - top) >= 1) window?.setBounds({ origin: { x: left, y: top } });
   });
+  let minimizations = untracked(() => props.form.minimizations);
+  effect(() => {
+    if (props.form.minimizations === minimizations) return;
+    minimizations = props.form.minimizations;
+    window?.minimize();
+  });
   const width = computed(() => props.form.width);
   // The title bar is a part of what the window shows, and not of the form.
   const height = computed(() => props.form.height + TITLE_BAR_HEIGHT);

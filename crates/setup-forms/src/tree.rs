@@ -388,6 +388,21 @@ impl Tree {
         }
     }
 
+    /// How often the program minimized a window.
+    pub fn minimizations(&self, form: Id) -> u32 {
+        match self[form].data {
+            Data::Form { minimizations, .. } => minimizations,
+            _ => 0,
+        }
+    }
+
+    /// Minimizes a window.
+    pub fn minimize(&mut self, form: Id) {
+        if let Data::Form { minimizations, .. } = &mut self[form].data {
+            *minimizations = minimizations.wrapping_add(1);
+        }
+    }
+
     /// How often the program moved the keyboard in a window.
     pub fn activations(&self, form: Id) -> u32 {
         match self[form].data {

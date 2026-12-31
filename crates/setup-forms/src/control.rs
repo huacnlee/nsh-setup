@@ -354,6 +354,8 @@ pub enum Data {
         active: Option<Id>,
         /// Counts how often the program set that.
         activations: u32,
+        /// How often the program minimized it.
+        minimizations: u32,
         /// The picture behind all controls.
         back_image: ImageBox,
     },
@@ -541,6 +543,7 @@ impl Control {
                 centers: true,
                 active: None,
                 activations: 0,
+                minimizations: 0,
                 back_image: ImageBox::default(),
             },
             Kind::Notebook => Data::Notebook(None),

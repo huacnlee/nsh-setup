@@ -446,7 +446,8 @@ impl Cx<'_> {
                 Ok(())
             }
             CloseAction::Minimize => {
-                Err(self.internal_error("The \"caMinimize\" action is not implemented"))
+                self.ui.change().tree.minimize(form);
+                Ok(())
             }
             CloseAction::Default => self.cancel(),
             CloseAction::Hide => self.set_form_visible(form, false),

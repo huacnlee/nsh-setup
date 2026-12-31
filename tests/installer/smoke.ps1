@@ -97,3 +97,21 @@ for ($page = 1; $page -le 15 -and -not $process.HasExited; $page++) {
 Wait-Program $process 'Setup' $log
 Assert-Installed
 Uninstall
+
+Write-Host '== global assembly cache'
+$library = "$Output\NshSetupSmoke.dll"
+[IO.File]::WriteAllBytes("$Output\key.snk", [Security.Cryptography.RSACryptoServiceProvider]::new(2048).ExportCspBlob($true))
+Set-Content "$Output\smoke.cs" 'public class Smoke {}'
+& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:library "/keyfile:$Output\key.snk" "/out:$library" "$Output\smoke.cs"
+Assert ($LASTEXITCODE -eq 0) 'the assembly compiles'
+$name = [Reflection.AssemblyName]::GetAssemblyName($library).FullName
+& $Compiler /Q "/O$Output" "/DLibrary=$library" "/DStrongName=$name" "$PSScriptRoot\assembly.iss"
+Assert ($LASTEXITCODE -eq 0) 'the script with the assembly compiles'
+$cached = "$env:windir\Microsoft.NET\assembly\GAC_MSIL\NshSetupSmoke"
+$log = "$Output\assembly.log"
+Wait-Program (Start-Program "$Output\assembly-setup.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES') $log) 'Setup' $log
+Assert (Test-Path "$cached\*\NshSetupSmoke.dll") 'the assembly is in the cache'
+$log = "$Output\assembly-uninstall.log"
+Wait-Program (Start-Program "$env:ProgramFiles\Smoke Assembly\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES') $log) 'the uninstaller' $log
+for ($i = 0; $i -lt 50 -and (Test-Path "$cached\*\NshSetupSmoke.dll"); $i++) { Start-Sleep -Milliseconds 200 }
+Assert (-not (Test-Path "$cached\*\NshSetupSmoke.dll")) 'the assembly is not in the cache any more'

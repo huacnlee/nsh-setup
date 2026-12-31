@@ -64,6 +64,7 @@ struct Shared {
     find: Option<Find>,
     handles: HashMap<u32, isize>,
     hears_all_keys: bool,
+    last_key: u16,
 }
 
 /// Finds a window of the system by its title, and gives it another one.
@@ -215,7 +216,11 @@ pub fn press(window: isize, input: impl FnOnce(setup_forms::Id) -> Input) -> boo
             .map(|(form, _)| *form)
     });
     if let Some(form) = form {
-        send(input(setup_forms::Id(form)));
+        let input = input(setup_forms::Id(form));
+        if let (Input::KeyDown(_, key), Some(shared)) = (&input, shared().as_mut()) {
+            shared.last_key = key.code;
+        }
+        send(input);
     }
     form.is_some()
 }
@@ -359,6 +364,12 @@ impl Installer {
 
     /// Letters were typed into a control, whose text is about to change.
     pub fn letters(id: u32, letters: String) {
+        const DELETE: u16 = 46;
+        // NSH tells of the Delete key as of Backspace. In Windows it gives no letter.
+        let last_key = shared().as_ref().map(|shared| shared.last_key);
+        if letters == "\u{8}" && last_key == Some(DELETE) {
+            return;
+        }
         send(Input::Type(setup_forms::Id(id), letters));
     }
 

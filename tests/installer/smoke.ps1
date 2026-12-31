@@ -103,9 +103,18 @@ Write-Host '== keys'
 Assert ($LASTEXITCODE -eq 0) 'the script with the keys compiles'
 $heard = "$Output\keys.txt"
 $process = Start-Process "$Output\keys-setup.exe" "/OUT=`"$heard`"" -PassThru
+# keys.txt is what the original wrote for the same calls.
+Add-Type -Namespace Smoke -Name Keyboard -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);'
+function Move-Key([byte] $key, [bool] $isUp) {
+    $isExtended = $key -ge 33 -and $key -le 46
+    [Smoke.Keyboard]::keybd_event($key, 0, [int] $isExtended + 2 * [int] $isUp, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 80
+}
+$shift = 16
 foreach ($form in @(
-        @('Keys', @('a', '{LEFT}', '{DELETE}', '+b', '{BACKSPACE}', 'q', 'x', '{TAB}', 'c', '{ENTER}', 'd', '{TAB}', '{ESC}')),
-        @('Previewed keys', @('a', 'q', '{ESC}')))) {
+        # A, the left arrow, Delete, Shift and B, Backspace, Q, X, Tab, C, Enter, D, Tab, Escape.
+        @('Keys', @(65, 37, 46, @($shift, 66), 8, 81, 88, 9, 67, 13, 68, 9, 27)),
+        @('Previewed keys', @(65, 81, 27)))) {
     $isFound = $false
     for ($i = 0; $i -lt 60 -and -not $isFound; $i++) {
         Start-Sleep -Milliseconds 500
@@ -115,8 +124,11 @@ foreach ($form in @(
     Start-Sleep -Milliseconds 500
     Save-Picture $form[0]
     foreach ($keys in $form[1]) {
-        [System.Windows.Forms.SendKeys]::SendWait($keys)
-        Start-Sleep -Milliseconds 200
+        $keys = @($keys)
+        foreach ($key in $keys) { Move-Key $key $false }
+        [array]::Reverse($keys)
+        foreach ($key in $keys) { Move-Key $key $true }
+        Start-Sleep -Milliseconds 150
     }
 }
 $null = $process.WaitForExit(30000)

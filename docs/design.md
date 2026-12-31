@@ -68,21 +68,21 @@ This breakdown is the design's own proposal.
 | `setup-forms` | The tree of controls, the layout of each window and what the user can do to it | All |
 | `setup-win` | Safe functions over the Windows API | Windows |
 | `setup-engine` | Constant expansion, install, uninstall log, uninstall, registry, shortcuts, Restart Manager | Windows; the pure logic is testable everywhere |
-| `app/` | The NSH app, in TSX: the wizard, the uninstaller's window and the dialogs of Setup | All, for development; ships on Windows |
-| `app/ext/setup-native` | The bridge between `app/` and the Rust crates: an nshm that exports modules, and no components | All |
+| `App.tsx`, `src/` | The NSH app, in TSX: the wizard, the uninstaller's window and the dialogs of Setup | All, for development; ships on Windows |
+| `ext/setup-native` | The bridge between the TSX and the Rust crates: an nshm that exports modules, and no components | All |
 | `setup` | The program `Setup.e64`: embeds the compiled TSX, and runs very silent installs without it | Windows |
 | `setup-ldr` | The small loader in front of each installer, `SetupLdr.e64` | Windows |
 | `iscmplr` | `ISCmplr.dll` | Windows |
 | `setup-resources` | Icons, versions and manifests of the programs, for their build scripts | All |
 
-`app/` is laid out as other NSH apps with Rust of their own are:
+The NSH app is the root of the repository, laid out as other NSH apps with Rust of their own are:
 
 ```text
-app/App.tsx            the root: which windows are shown
-app/src/forms/         a window of the control tree, and each kind of control
-app/src/state/         signals that mirror the tree
-app/src/ui/            the styled controls and tokens; windows are composed only from these
-app/ext/setup-native/  the bridge
+App.tsx            the root: which windows are shown
+src/forms/         a window of the control tree, and each kind of control
+src/state/         signals that mirror the tree
+src/ui/            the styled controls and tokens; windows are composed only from these
+ext/setup-native/  the bridge
 ```
 
 ### Key decisions
@@ -184,6 +184,25 @@ app/ext/setup-native/  the bridge
   they do for a user, without the drawing.
 - **No Windows machine is available to
   development so far.** Whatever has not been checked on real Windows must be reported as such.
+
+## Later
+
+### Custom styles
+
+Authors of installers should be able to give the wizard a style of their own, as apps do with the theme of NSH. This is
+wanted, and not started. The plan:
+
+- `WizardStyleFile`, and `WizardStyleFileDynamicDark` for dark mode, accept a theme of NSH in a `.json` file. These are
+  the original's directives for custom styles, so there is no new one, and no script changes its meaning. `.vsf` files
+  stay an error.
+- The file has the format of `theme.json` in this repository, with `light` and `dark` values. It names only what it
+  changes: colors, radii and the font. Tokens that belong together, such as `primary-hover`, follow from `primary` when
+  they are not given.
+- The compiler reads and checks the file, so a color or a name that is wrong is an error with its line. The installer
+  carries the result, and the app passes it to `setTheme()` over its own theme.
+- Layout and texts stay as they are, since `[Code]` relies on them. `WizardBackColor`, the images and the colors that
+  `[Code]` sets go before the theme.
+- A define of the preprocessor should tell nsh-setup from the original, so that one script can serve both.
 
 ## Open risks
 

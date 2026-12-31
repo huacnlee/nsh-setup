@@ -36,6 +36,39 @@ keyboard operation. A change to it is accepted only when it brings us closer to 
 - **Keep notices.** A file with code or texts ported from another project starts with that project's copyright notice and
   says that it was altered. The license is in `THIRD_PARTY_NOTICES.md`.
 
+## Build
+
+You need Rust, the [`nsh`](https://nsh.dev) command and, on systems other than Windows,
+[`cargo-xwin`](https://github.com/rust-cross/cargo-xwin).
+
+```sh
+nsh build --release    # The windows; Setup includes them
+RUSTFLAGS="-C target-feature=+crt-static" \
+  cargo xwin build --profile stub -p setup -p setup-ldr --target x86_64-pc-windows-msvc
+cargo build --release -p iss-compiler
+```
+
+Put the programs for Windows and the messages in one directory, under the names that the compiler looks for, and name
+that directory in `NSH_SETUP_DIR`. Without the variable, it is the directory of `ISCC`.
+
+```sh
+mkdir -p dist
+cp -R files/ dist/
+cp target/x86_64-pc-windows-msvc/stub/Setup.exe dist/Setup.e64
+cp target/x86_64-pc-windows-msvc/stub/SetupLdr.exe dist/SetupLdr.e64
+NSH_SETUP_DIR=$PWD/dist target/release/ISCC my-app.iss
+```
+
+`cargo test --workspace` runs the tests of the crates, and `nsh test` those of the windows.
+
+### Layout
+
+- `crates/`: the compiler, the `[Code]` virtual machine, the install engine and the programs in each installer
+- `App.tsx`, `src/`: the windows, in TSX, with their bridge to Rust in `ext/`
+- `files/`: the messages of the installer in each language
+- `tests/differential`: cases whose results were recorded from the original
+- `docs/design.md`: how it is built and why, and how it differs from the original
+
 ## Code
 
 - Documents, comments, logs and commit messages are in English.

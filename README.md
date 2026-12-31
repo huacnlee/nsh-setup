@@ -1,65 +1,129 @@
-# nsh-setup
+<div align="center">
 
-Builds Windows installers from [Inno Setup](https://jrsoftware.org/isinfo.php) scripts, with windows drawn by
-[NSH](https://nsh.dev). Existing `.iss` scripts, `ISCC` command lines and installer parameters are meant to keep working
-when only the command is replaced, and the compiler also runs on Linux and macOS.
+<h1>nsh-setup</h1>
 
-nsh-setup is a separate project. It is not Inno Setup, and it is not made or endorsed by the authors of Inno Setup.
+<p><strong>Modern Windows installers from your Inno Setup script.</strong></p>
 
-## Status
+<p>
+  <a href="#switch-from-inno-setup">Switch from Inno Setup</a> ·
+  <a href="#your-first-installer">Your first installer</a> ·
+  <a href="#differences-from-inno-setup">Differences</a> ·
+  <a href="https://nsh.dev">Native Shell</a>
+</p>
 
-In development; there is no release yet. Compatibility is measured against Inno Setup 7.2.0.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/wizard-dark.png">
+  <img width="1000" alt="The welcome page and the components page of an installer" src="docs/images/wizard-light.png">
+</picture>
 
-| Part | State |
-| --- | --- |
-| Preprocessor, sections, `ISCC` and `ISCmplr.dll` | Work, and are compared with the original |
-| Install, uninstall and their parameters | Work in Wine. **Not tested on real Windows yet** |
-| Wizard | Follows the original's pages, buttons and texts |
-| `[Code]` | Functions, classes, custom pages and forms, DLL calls, COM objects, downloads and archives work. Handlers for keys, the mouse and drag and drop do not yet |
-| 32-bit Setup program | Not possible yet. A script that asks for it, which is the default, gets the 64-bit one and a warning: the installer needs 64-bit Windows, and its `[Code]` cannot call 32-bit DLLs |
+</div>
 
-A feature that is missing is an error that names it, and never ignored. The
-[design](docs/design.md) lists the known differences.
+nsh-setup builds Windows installers from the scripts of [Inno Setup](https://jrsoftware.org/isinfo.php). Keep your
+`.iss` file and your build command, and replace only the compiler. The wizard asks the same questions in the same order,
+with windows drawn by [Native Shell](https://nsh.dev).
 
-## Build
+> [!WARNING]
+> nsh-setup is in development and has no release yet. It is tested in Wine, but not on real Windows so far. Do not ship
+> its installers to your users yet.
 
-You need Rust, the [`nsh`](https://nsh.dev) command and, on systems other than Windows,
-[`cargo-xwin`](https://github.com/rust-cross/cargo-xwin).
+## Install
 
-```sh
-(cd app && nsh build --release)    # The windows; Setup includes them
-RUSTFLAGS="-C target-feature=+crt-static" \
-  cargo xwin build --profile stub -p setup -p setup-ldr --target x86_64-pc-windows-msvc
-cargo build --release -p iss-compiler
+There is no download yet. To try nsh-setup today, [build it from source](CONTRIBUTING.md#build).
+
+## Switch from Inno Setup
+
+Run `ISCC` of nsh-setup in place of that of Inno Setup. Your script and your parameters stay the same:
+
+```bat
+ISCC /Odist /DMyAppVersion=1.2.0 my-app.iss
 ```
 
-Put the programs for Windows and the messages in one directory, under the names that the compiler looks for, and name
-that directory in `NSH_SETUP_DIR`. Without the variable, it is the directory of `ISCC`.
+Linux and macOS take the same command, so you can build installers where you build everything else.
 
-```sh
-mkdir -p dist
-cp -R files/ dist/
-cp target/x86_64-pc-windows-msvc/stub/Setup.exe dist/Setup.e64
-cp target/x86_64-pc-windows-msvc/stub/SetupLdr.exe dist/SetupLdr.e64
-NSH_SETUP_DIR=$PWD/dist target/release/ISCC my-app.iss
+People who deploy your app change nothing either:
+
+```bat
+my-app-setup.exe /VERYSILENT /DIR="C:\Apps\My App" /LOG="install.log"
 ```
 
-## Layout
+## Your first installer
 
-- `crates/`: the compiler, the `[Code]` virtual machine, the install engine and the programs in each installer
-- `app/`: the windows, in TSX
-- `files/`: the messages of the installer in each language
-- `tests/differential`: cases whose results were recorded from the original
+Save this as `my-app.iss` next to `MyApp.exe`:
 
-`cargo test --workspace` runs the tests of the crates, and `nsh test` in `app` those of the windows. See
-[CONTRIBUTING.md](CONTRIBUTING.md).
+```ini
+[Setup]
+AppName=My App
+AppVersion=1.0
+DefaultDirName={autopf}\My App
+OutputBaseFilename=my-app-setup
+SetupArchitecture=x64
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+
+[Files]
+Source: "MyApp.exe"; DestDir: "{app}"
+
+[Icons]
+Name: "{autoprograms}\My App"; Filename: "{app}\MyApp.exe"
+
+[Run]
+Filename: "{app}\MyApp.exe"; Description: "Start My App"; Flags: postinstall nowait skipifsilent
+```
+
+Compile it, and find the installer in `Output`:
+
+```sh
+ISCC my-app.iss
+```
+
+The [help of Inno Setup](https://jrsoftware.org/ishelp/) describes everything else that a script can do.
+
+## Features
+
+- **The scripts you have.** Sections, the preprocessor, `[Code]` with its pages and forms, and `.isl` language files
+  work as in Inno Setup 7.
+- **A wizard people know.** Pages, buttons, texts and keyboard shortcuts are those of Inno Setup.
+- **A modern look.** Windows are sharp on every display, and follow the light or dark mode of Windows.
+- **Silent installs.** `/SILENT`, `/VERYSILENT`, `/TASKS`, `/LOADINF` and the other parameters are the same.
+- **Any build machine.** The compiler runs on Windows, Linux and macOS, without Wine.
+- **No surprises.** What nsh-setup cannot do is an error that names it. It never skips a part of your script silently.
+
+## Package a Native Shell app
+
+`nsh package` uses the `ISCC` that it finds on your `PATH`. With that of nsh-setup there, one command makes the
+installer of your app:
+
+```sh
+nsh package --target windows
+```
+
+## Differences from Inno Setup
+
+| | Inno Setup | nsh-setup |
+|---|---|---|
+| Build on | Windows | Windows, Linux and macOS |
+| Installers run on | 32-bit and 64-bit Windows | 64-bit Windows |
+| DLLs that `[Code]` can call | 32-bit, or 64-bit with a 64-bit Setup | 64-bit |
+| Events in `[Code]` | All | All but those of keys, the mouse, and drag and drop |
+| Custom styles (`.vsf`) | Yes | No |
+| Size of a small installer | 2.3 MB | 5 MB |
+
+A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. nsh-setup makes a 64-bit one
+and warns you.
+
+The [design document](docs/design.md#differences-from-the-original) lists the smaller differences. If your script
+behaves in another way than with Inno Setup, please [open an issue](https://github.com/huacnlee/nsh-setup/issues) with
+the script.
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and change nsh-setup.
 
 ## License
 
-[MIT](LICENSE), except for parts that come from other projects. Those keep the licenses in
+[MIT](LICENSE), except for parts from other projects, whose licenses are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-- Parts are ported from Inno Setup, Copyright (C) 1997-2026 Jordan Russell, portions Copyright (C) 2000-2026 Martijn
-  Laan, and altered.
-- `[Code]` is made using RemObjects Pascal Script, which can be found at
-  <https://github.com/remobjects/pascalscript>.
+nsh-setup is a separate project, and is not made or endorsed by the authors of Inno Setup. Parts of it are ported from
+Inno Setup, Copyright (C) 1997-2026 Jordan Russell, portions Copyright (C) 2000-2026 Martijn Laan, and altered. `[Code]`
+is made using RemObjects Pascal Script, which can be found at <https://github.com/remobjects/pascalscript>.

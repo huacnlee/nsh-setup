@@ -19,4 +19,6 @@ case "$compiler" in
   # `nsh package` looks for this name, and the case matters on Linux.
   *) install -m 755 "$compiler" "$out/iscc" ;;
 esac
+# Build scripts written for Windows call it ISCC.
+if [ "$(uname)" = Linux ]; then ln -s iscc "$out/ISCC"; fi
 [ -z "$library" ] || cp "$library" "$out/ISCmplr.dll"

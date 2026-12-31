@@ -138,6 +138,7 @@ jobs:
           mkdir bin
           ln -s "$PWD/out/nsh-setup/iscc" bin/iscc
           bin/iscc -Q "-O$RUNNER_TEMP/smoke" tests/installer/smoke.iss
+          PATH="$PWD/out/nsh-setup:$PATH" ISCC -Q "-O$RUNNER_TEMP/smoke" tests/installer/smoke.iss
           ls -l "$RUNNER_TEMP/smoke/smoke-setup.exe"
 
       - uses: actions/upload-artifact@v4

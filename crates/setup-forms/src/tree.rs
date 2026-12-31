@@ -577,7 +577,11 @@ impl Tree {
             return (control.bounds.width, control.bounds.height);
         };
         let font = self.font(id);
-        let text = match control.text.as_str() {
+        let shown = match control.kind {
+            Kind::LinkLabel => without_links(&control.text),
+            _ => control.text.clone(),
+        };
+        let text = match shown.as_str() {
             "" => " ",
             text => text,
         };
@@ -746,6 +750,23 @@ impl Tree {
         self.set_bounds(form, bounds);
         (form, scale)
     }
+}
+
+/// The letters that a label with links shows.
+pub fn without_links(text: &str) -> String {
+    let mut is_mark = false;
+    let shown = text.chars().filter(|letter| match letter {
+        '<' => {
+            is_mark = true;
+            false
+        }
+        '>' if is_mark => {
+            is_mark = false;
+            false
+        }
+        _ => !is_mark,
+    });
+    shown.collect()
 }
 
 #[cfg(test)]

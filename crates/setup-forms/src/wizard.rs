@@ -318,11 +318,23 @@ impl WizardForm {
                 image.opacity = contents.image_opacity;
             }
         }
-        for (control, number) in [
-            (self.select_dir_bitmap_image, images::FOLDER),
-            (self.select_group_bitmap_image, images::GROUP),
-            (self.preparing_error_bitmap_image, images::ERROR),
+        // The sizes that icons have, of which the largest that fits is taken.
+        const FOLDER_SIZES: [i32; 3] = [64, 48, 32];
+        const ERROR_SIZES: [i32; 3] = [32, 24, 16];
+        for (control, number, sizes) in [
+            (self.select_dir_bitmap_image, images::FOLDER, FOLDER_SIZES),
+            (self.select_group_bitmap_image, images::GROUP, FOLDER_SIZES),
+            (
+                self.preparing_error_bitmap_image,
+                images::ERROR,
+                ERROR_SIZES,
+            ),
         ] {
+            let mut bounds = tree[control].bounds;
+            let room = bounds.width.min(bounds.height);
+            let size = sizes.into_iter().find(|size| *size <= room);
+            (bounds.width, bounds.height) = (size.unwrap_or(room), size.unwrap_or(room));
+            tree.set_bounds(control, bounds);
             if let Data::Image(image) = &mut tree[control].data {
                 image.image = Some(number);
                 image.stretches = true;

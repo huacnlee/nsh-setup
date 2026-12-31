@@ -699,16 +699,7 @@ pub(super) fn set_visible(call: &mut Call<'_>, id: Id, is_visible: bool) -> Resu
 
 /// Makes a label with links as high as its text. Returns by how much it grew.
 pub(super) fn adjust_link_label(tree: &mut Tree, id: Id) -> i32 {
-    let mut text = String::new();
-    let mut is_mark = false;
-    for letter in tree[id].text.chars() {
-        match letter {
-            '<' => is_mark = true,
-            '>' if is_mark => is_mark = false,
-            _ if !is_mark => text.push(letter),
-            _ => {}
-        }
-    }
+    let text = setup_forms::without_links(&tree[id].text);
     let mut bounds = tree[id].bounds;
     let before = bounds.height;
     bounds.height = WindowsMetrics.height(&text, &tree.font(id), bounds.width.max(1));

@@ -61,6 +61,6 @@ pub use control::{
 pub use dialogs::{DiskForm, FolderForm, LanguageForm, SharedFileForm, modal_result};
 pub use input::Input;
 pub use metrics::{Approximate, Metrics};
-pub use tree::{Id, Scale, Style, Tree, split_mnemonic};
+pub use tree::{Id, Scale, Style, Tree, split_mnemonic, without_links};
 pub use uninstall::UninstallForm;
 pub use wizard::{Contents, WizardForm};

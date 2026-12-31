@@ -288,7 +288,13 @@ impl App {
         let mut forms = self.ui.change();
         if is_auto_size && picture.width > 0 && picture.height > 0 {
             let mut bounds = forms.tree[id].bounds;
-            (bounds.width, bounds.height) = (picture.width as i32, picture.height as i32);
+            // A button keeps two pixels around its picture for the focus.
+            let edge = match forms.tree[id].kind {
+                setup_forms::Kind::BitmapButton => 4,
+                _ => 0,
+            };
+            bounds.width = picture.width as i32 + edge;
+            bounds.height = picture.height as i32 + edge;
             forms.tree.set_bounds(id, bounds);
         }
         forms.set_picture(id, &picture);

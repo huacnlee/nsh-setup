@@ -25,8 +25,8 @@ use setup_win::{
     dialogs::{Answer, Buttons, Kind as BoxKind},
     files, ini,
     messages::Window,
-    process::{Command, Wait},
     registry::{Access, Key, Root, View, key_exists},
+    spawn::{self, Client, Server},
     system::{self, Architecture, RedirectionGuard, User},
 };
 use sha2::{Digest, Sha256};
@@ -57,7 +57,6 @@ const MISSING_PASSWORD: &str =
 const INCORRECT_PASSWORD: &str = "The password you specified is not correct. Please try again.";
 
 const SHARE_READ: u32 = 1;
-const ERROR_CANCELLED: Code = Code(1223);
 
 /// The message of the loader's window, and what it can say.
 const LOADER_MESSAGE: u32 = 0x400 + 150;
@@ -300,9 +299,14 @@ impl Installer {
 
         let mut privileges = header.privileges_required;
         let extra = app.override_privileges(&mut privileges)?;
-        if !app.parameters.spawned && app.needs_more_rights(privileges) {
-            return app.respawn(extra).map(Start::Elsewhere);
+        if app.parameters.spawned.is_none() {
+            let elevates = app.needs_more_rights(privileges);
+            if elevates || app.guards_programs() {
+                let is_admin = privileges == PrivilegesRequired::Admin;
+                return app.respawn(elevates, is_admin, extra).map(Start::Elsewhere);
+            }
         }
+        spawn::unblock();
 
         app.start_log(options.contains(HeaderOptions::SETUP_LOGGING))?;
         app.log_start();
@@ -320,10 +324,15 @@ impl Installer {
             "64-bit install mode: {}",
             yes_no(app.is_64bit_install_mode)
         ));
-        app.configure_redirection_guard();
+        app.enable_redirection_guard(app.wants_redirection_guard());
 
         self.cx().choose_language(matched)?;
         self.check_system(privileges)?;
+        if let Some(id) = &self.app.parameters.spawned {
+            // This is after the check for rights, as the memory may be only for administrators.
+            let client = Client::connect(id).map_err(|error| self.app.spawn_error(error))?;
+            self.app.original_user = Some(Rc::new(client));
+        }
         self.app.create_temp_dir()?;
         self.app.load_archive_library()?;
         let mut cx = self.cx();
@@ -433,6 +442,15 @@ impl Installer {
         app.remove_temp_dir();
         if !app.restarts_windows {
             return;
+        }
+        if let Some(client) = app.original_user.clone() {
+            // They would keep Windows from ending.
+            app.log("Need to stop other Setup processes before restarting Windows.");
+            let code = app.exit_code;
+            app.log(format!(
+                "Instructing parent Setup process to exit with exit code {code}."
+            ));
+            client.stop(code as u32, &mut |text| app.log(text));
         }
         app.log("Restarting Windows.");
         match &app.parameters.loader {
@@ -593,38 +611,31 @@ impl App {
             }
     }
 
-    /// Starts the installer again as an administrator, waits for it, and returns its exit code.
-    fn respawn(&mut self, extra: Option<&str>) -> Result<i32> {
+    /// Whether the installer starts itself again only so that the programs of the original user do not get the guard of
+    /// this process.
+    fn guards_programs(&self) -> bool {
+        let extension = path::extension(&self.original_exe).to_lowercase();
+        self.wants_redirection_guard()
+            && (self.parameters.loader.is_some() || !matches!(extension.as_str(), ".e32" | ".e64"))
+    }
+
+    /// Starts the installer again, and returns its exit code. Until it ends, this process runs programs for it.
+    /// `is_admin` is whether it is sure to have the rights of an administrator.
+    fn respawn(&mut self, elevates: bool, is_admin: bool, extra: Option<&str>) -> Result<i32> {
         let tail = command_tail();
         let tail = match self.parameters.loader {
             Some(_) => crate::command_line::skip_first(&tail),
             None => &tail,
         };
         let extra = extra.map(|extra| format!("{extra} ")).unwrap_or_default();
-        let exe = self.original_exe.clone();
-        self.run_elevated(&exe, &format!("/SPAWNSM=$0 {extra}{tail}"))
-    }
-
-    /// Runs a program of this app as an administrator, waits for it, and returns its exit code.
-    pub(crate) fn run_elevated(&self, exe: &str, parameters: &str) -> Result<i32> {
-        let exe = system::final_path(exe.as_ref());
-        let exe = exe.to_string_lossy();
-        if !path::extension(&exe).eq_ignore_ascii_case(".exe") {
-            return Err(self.internal_error("Cannot respawn self, not named .exe"));
+        let server = Server::create(is_admin).map_err(|error| self.spawn_error(error))?;
+        if let Some(loader) = &self.parameters.loader {
+            server.set_first(Window(loader.window));
         }
-        let command = Command {
-            filename: &exe,
-            parameters,
-            directory: "",
-            wait: Wait::UntilTerminated,
-            show: 1,
-            hide_console: false,
-        };
-        match command.open("runas", &mut || {}) {
-            Ok(code) => Ok(code as i32),
-            Err(ERROR_CANCELLED) => Err(Error::Abort),
-            Err(code) => Err(self.windows_error("ShellExecuteEx", code)),
-        }
+        let parameters = format!("/SPAWNSM=\"{}\" {extra}{tail}", server.id());
+        spawn::respawn(elevates, &self.original_exe, &parameters, Some(&server))
+            .map(|code| code as i32)
+            .map_err(|error| self.spawn_error(error))
     }
 
     /// Starts the log of the installer.
@@ -712,16 +723,15 @@ impl App {
         self.log(format!("Install mode root key: {root}"));
     }
 
-    fn configure_redirection_guard(&mut self) {
+    fn wants_redirection_guard(&self) -> bool {
         let parameters = &self.parameters;
-        let is_wanted = parameters.redirection_guard
+        parameters.redirection_guard
             || self
                 .setup
                 .header
                 .options
                 .contains(HeaderOptions::REDIRECTION_GUARD)
-                && !parameters.no_redirection_guard;
-        self.enable_redirection_guard(is_wanted);
+                && !parameters.no_redirection_guard
     }
 
     /// Makes this process ignore the links of other users, if that is wanted.

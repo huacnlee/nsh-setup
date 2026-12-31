@@ -33,6 +33,11 @@ Source: "smoke.ps1"; DestDir: "{app}\extra"; Components: extra
 [Icons]
 Name: "{group}\Smoke Test"; Filename: "{app}\smoke.iss"
 
+[Run]
+; Setup starts itself again, and the first process runs these.
+Filename: "{cmd}"; Parameters: "/c cd > user.txt"; WorkingDir: "{app}"; Flags: runasoriginaluser runhidden
+Filename: "{cmd}"; Parameters: "/c cd > post.txt"; WorkingDir: "{app}"; Description: "Write a file"; Flags: postinstall runhidden
+
 [Registry]
 Root: HKA; Subkey: "Software\nsh-setup-smoke"; ValueType: string; ValueName: "Dir"; ValueData: "{app}"; Flags: uninsdeletekey
 
@@ -47,6 +52,14 @@ begin
   Page.Values[0] := 'Nobody';
 end;
 
+function InitializeSetup: Boolean;
+var
+  Code: Integer;
+begin
+  // Runs in the first process as well.
+  Result := ExecAsOriginalUser(ExpandConstant('{cmd}'), '/c exit 7', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 7);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
@@ -55,3 +68,5 @@ end;
 
 [UninstallDelete]
 Type: files; Name: "{app}\name.txt"
+Type: files; Name: "{app}\user.txt"
+Type: files; Name: "{app}\post.txt"

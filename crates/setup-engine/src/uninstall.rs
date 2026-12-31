@@ -22,6 +22,7 @@ use setup_win::{
     files,
     messages::{self, Window},
     phases::{HiddenWindow, end_first},
+    spawn,
     system::{self, Architecture},
     temp,
 };
@@ -114,10 +115,13 @@ impl Process {
                 let window = HiddenWindow::create();
                 let tail = command_tail();
                 let parameters = format!("/INITPROCWND=${:X} {tail}", window.number());
-                app.exit_code = app.run_elevated(&self.exe, &parameters)?;
+                app.exit_code = spawn::respawn(true, &self.exe, &parameters, None)
+                    .map_err(|error| app.spawn_error(error))?
+                    as i32;
                 return Ok(());
             }
         }
+        spawn::unblock();
         self.run_first_phase(app)
     }
 

@@ -19,6 +19,7 @@ use setup_win::{
     Code,
     dialogs::{Answer, Buttons, Kind},
     registry::{Root, View},
+    spawn::{self, Client},
 };
 
 use crate::{
@@ -96,6 +97,8 @@ pub struct App {
     pub mode: Mode,
     /// Whether message boxes with a default answer are not shown.
     pub suppresses_message_boxes: bool,
+    /// The process that runs programs as the original user, if that is another one.
+    pub original_user: Option<Rc<Client>>,
     /// The window.
     pub ui: SharedForms,
     /// The log file.
@@ -234,6 +237,7 @@ impl App {
             parameters: SetupParameters::default(),
             mode: Mode::Normal,
             suppresses_message_boxes: false,
+            original_user: None,
             ui: ui,
             log_file: Log::default(),
             messages: Messages::default(),
@@ -295,6 +299,15 @@ impl App {
     pub fn windows_error(&self, function: &str, code: Code) -> Error {
         self.messages
             .function_failed(function, code.0, &code.describe())
+    }
+
+    /// Makes an error of starting programs through another process.
+    pub fn spawn_error(&self, error: spawn::Error) -> Error {
+        match error {
+            spawn::Error::Cancelled => Error::Abort,
+            spawn::Error::Internal(text) => self.internal_error(text),
+            spawn::Error::Windows(function, code) => self.windows_error(function, code),
+        }
     }
 
     /// The text of an error with its number: `text`, then what Windows says.

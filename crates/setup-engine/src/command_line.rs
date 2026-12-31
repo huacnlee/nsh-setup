@@ -167,8 +167,8 @@ pub struct SetupParameters {
     pub suppress_msg_boxes: bool,
     /// Writes the messages of the uninstaller to a file of their own.
     pub detached_msg: bool,
-    /// Set when another installer process started this one.
-    pub spawned: bool,
+    /// Set when another installer process started this one. It is what this one needs to find it.
+    pub spawned: Option<String>,
     /// `/ALLUSERS` or `/CURRENTUSER`
     pub privileges: Option<PrivilegesRequired>,
     /// All parameters but those that the installer passes to itself.
@@ -237,7 +237,7 @@ impl SetupParameters {
                 "/detachedmsg" => this.detached_msg = true,
                 "/spawnsm=" => {
                     internal = true;
-                    this.spawned = true;
+                    this.spawned = Some(value.to_uppercase());
                 }
                 "/debugwnd=" => internal = true,
                 "/allusers" => this.privileges = Some(PrivilegesRequired::Admin),

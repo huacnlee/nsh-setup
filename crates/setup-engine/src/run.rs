@@ -105,9 +105,20 @@ impl Cx<'_> {
         let mut idle = || {
             ui.process();
         };
-        let result = if uses_shell {
-            let verb = self.expand(&entry.verb)?;
-            command.open(&verb, &mut idle)
+        let original_user = match options.contains(RunOptions::RUN_AS_ORIGINAL_USER) {
+            true => self.original_user.clone(),
+            false => None,
+        };
+        let verb = match uses_shell {
+            true => Some(self.expand(&entry.verb)?),
+            false => None,
+        };
+        let result = if let Some(client) = original_user {
+            client
+                .run(&command, verb.as_deref(), &mut idle)
+                .map_err(|error| self.spawn_error(error))?
+        } else if let Some(verb) = &verb {
+            command.open(verb, &mut idle)
         } else if logs_output && !entry.on_log.is_empty() && self.vm.is_some() {
             let mut output = OutputEvent {
                 cx: self,

@@ -28,6 +28,7 @@ pub mod restart_manager;
 pub mod security;
 pub mod seven_zip;
 pub mod shell;
+pub mod spawn;
 pub mod system;
 pub mod temp;
 pub mod text;

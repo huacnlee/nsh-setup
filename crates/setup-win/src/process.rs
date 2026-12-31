@@ -74,7 +74,7 @@ const MAX_BYTES: usize = 10_000_000;
 const MAX_LINES: usize = 1_000_000;
 
 /// A handle that closes itself.
-struct Handle(HANDLE);
+pub(crate) struct Handle(pub(crate) HANDLE);
 
 impl Drop for Handle {
     fn drop(&mut self) {

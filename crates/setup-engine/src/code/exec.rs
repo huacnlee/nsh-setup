@@ -4,15 +4,17 @@
 
 //! Functions that run programs.
 
+use std::rc::Rc;
+
 use pascal_script::vm::{self, ProcRef, Value};
 use setup_win::{
     Code,
     process::{Command, Output, Wait},
+    spawn::Client,
 };
 
 use super::call::{Answer, Call, Function, answer, texts};
 use crate::{
-    Error,
     app::{App, Cx},
     path,
     wizard::Step,
@@ -28,16 +30,6 @@ impl App {
                 &path::expand_or_empty(&path::to_normal(file)),
                 &self.original_exe,
             )
-    }
-
-    /// Fails when there would be another user to run a program as.
-    fn check_original_user(&self, name: &str) -> Result<(), Error> {
-        match self.parameters.spawned {
-            true => Err(self.internal_error(format!(
-                "\"{name}\" is not implemented yet for an installer that asked for more rights"
-            ))),
-            false => Ok(()),
-        }
     }
 }
 
@@ -105,6 +97,11 @@ fn finish(call: &mut Call<'_>, index: usize, result: Result<u32, Code>) -> Answe
     answer(result.is_ok())
 }
 
+/// The process that runs programs as the original user, if that is not this one and the script wants that user.
+fn original_user(call: &Call<'_>, is_wanted: bool) -> Option<Rc<Client>> {
+    call.original_user.clone().filter(|_| is_wanted)
+}
+
 fn exec(call: &mut Call<'_>, kind: Kind) -> Answer {
     let filename = call.text(0);
     let command = Command {
@@ -113,9 +110,9 @@ fn exec(call: &mut Call<'_>, kind: Kind) -> Answer {
         directory: &call.text(2),
         show: call.int(3),
         wait: wait(call.int(4)),
-        hide_console: kind != Kind::Plain,
+        hide_console: matches!(kind, Kind::Log | Kind::Capture),
     };
-    if kind != Kind::Plain && command.wait != Wait::UntilTerminated {
+    if command.hide_console && command.wait != Wait::UntilTerminated {
         let text = format!(
             "Must call \"{}\" function with Wait = ewWaitUntilTerminated",
             call.name
@@ -134,9 +131,14 @@ fn exec(call: &mut Call<'_>, kind: Kind) -> Answer {
         _ => ProcRef::Nil,
     };
     let is_logging = call.log_file.is_active();
+    if let Some(client) = original_user(call, kind == Kind::OriginalUser) {
+        let result = client.run(&command, None, &mut idle);
+        let result = result.map_err(|error| call.spawn_error(error))?;
+        return finish(call, 5, result);
+    }
     let result = match (kind, on_log) {
         (Kind::Log, ProcRef::Nil) if !is_logging => command.run(None, &mut idle),
-        (Kind::Plain, _) => command.run(None, &mut idle),
+        (Kind::Plain | Kind::OriginalUser, _) => command.run(None, &mut idle),
         (Kind::Log, proc) if proc != ProcRef::Nil => {
             let mut event = Event {
                 cx: &mut call.cx,
@@ -174,11 +176,13 @@ fn exec(call: &mut Call<'_>, kind: Kind) -> Answer {
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Kind {
     Plain,
+    /// As `Plain`, but as the user who started the installer.
+    OriginalUser,
     Log,
     Capture,
 }
 
-fn open(call: &mut Call<'_>) -> Answer {
+fn open(call: &mut Call<'_>, as_original_user: bool) -> Answer {
     let filename = call.text(1);
     if call.is_running_exe(&filename) {
         return finish(call, 6, Err(ACCESS_DENIED));
@@ -192,9 +196,16 @@ fn open(call: &mut Call<'_>) -> Answer {
         hide_console: false,
     };
     let ui = call.ui.clone();
-    let result = command.open(&call.text(0), &mut || {
+    let mut idle = || {
         ui.process();
-    });
+    };
+    let verb = call.text(0);
+    let result = match original_user(call, as_original_user) {
+        Some(client) => client
+            .run(&command, Some(&verb), &mut idle)
+            .map_err(|error| call.spawn_error(error))?,
+        None => command.open(&verb, &mut idle),
+    };
     finish(call, 6, result)
 }
 
@@ -207,13 +218,7 @@ pub(super) const TABLE: &[(&str, Function)] = &[
     ("execandcaptureoutputwithnativesysdir", |c| {
         exec(c, Kind::Capture)
     }),
-    ("execasoriginaluser", |c| {
-        c.check_original_user(c.name)?;
-        exec(c, Kind::Plain)
-    }),
-    ("shellexec", open),
-    ("shellexecasoriginaluser", |c| {
-        c.check_original_user(c.name)?;
-        open(c)
-    }),
+    ("execasoriginaluser", |c| exec(c, Kind::OriginalUser)),
+    ("shellexec", |c| open(c, false)),
+    ("shellexecasoriginaluser", |c| open(c, true)),
 ];

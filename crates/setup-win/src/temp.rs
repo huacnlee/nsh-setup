@@ -137,7 +137,7 @@ pub fn create_directory(extension: &str, admin: bool) -> Result<Created> {
 }
 
 /// Returns random digits and letters.
-fn random_name(length: usize) -> Result<String> {
+pub(crate) fn random_name(length: usize) -> Result<String> {
     let mut name = String::new();
     while name.len() < length {
         let mut byte = 0_u8;

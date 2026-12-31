@@ -173,6 +173,8 @@ ext/setup-native/  the bridge
 - Each window draws its own title bar, 32 high. It is not a part of the size of a form that scripts read.
 - The pictures beside the folder pages are hidden, and `Next` and `Finish` take the place of `Cancel` while that is
   hidden. The captions of `Back` and `Next` are shown without `<` and `>`; `[Code]` reads the text of the messages.
+- A large image that is a square, as the default one is, stands above the heading of the first and the last page, and
+  their texts are centered. Other images stand at the left, as in the original.
 - Controls are those of nsh-ui, and the default pictures of the wizard and the colors behind them are our own.
 - `WizardStyleFile` takes a theme in a `.json` file. `.vsf` files are an error, and the styles that are built in, such
   as `slate`, are accepted without an effect.

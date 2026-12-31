@@ -12,14 +12,15 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 ## Principles
 
 - The look is that of [Nex](https://github.com/huacnlee/nex): a cool gray ground, cards without borders, quiet buttons,
-  and one blue for the default button, marks, progress and selected rows. Pictures stay gray, so that the app that is
-  installed brings the color.
+  and one blue for the default button, marks, progress and selected rows. Every color has the value that Nex has for it.
+- The first and the last page are like the onboarding of Nex: a picture, a heading and a text below each other, in the
+  middle. A tall `WizardImageFile` of the author stands at the left, as in Inno Setup.
 - One thing stands out in each window: its default button.
 - Windows are as large as those of Inno Setup. Each draws its own title bar, 32 high as the one of Windows, in the color
   of the window. macOS keeps its own buttons in it, for the preview.
 - One grid: margins of 24 in the wizard and 16 in dialogs, controls 26 high, 8 between controls that belong together, 12 or more between groups. Titles,
   texts, fields and buttons share their left and right edges. The places are in `crates/setup-forms/src/layouts.rs`.
-- A title is larger and bold, and what explains it is `muted-foreground`.
+- A title is larger and bold, and what explains it is `fg-secondary`.
 - Focus is a line of `ring` in place of the border, and nothing glows (`ring-width` is 0).
 - A window is one surface, with a darker bar for the buttons. Lists and long texts are cards on it (`bg-card`, no
   border). Fields have a border, since they take text.
@@ -35,9 +36,12 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 | Token | Use |
 | --- | --- |
 | `--radius-control`, `--radius-box`, `--radius-card` | Fields; rows; lists and long texts, all from `--radius` |
+| `fg-secondary` | Texts that explain, and quiet icons |
+| `field`, `menu-border` | The ground of fields; the edges of boxes and menus |
+| `button-quiet`, `glass-hover`, `glass-pressed` and their kin | Quiet buttons; what the pointer is on |
 | `footer` | The bar with the buttons |
 | `caption-close`, `caption-close-foreground` | The close button of the title bar under the pointer |
-| `link`, `warning` | Links; a paused bar |
+| `link` | Links |
 
 The other tokens of nsh-ui follow from the base colors. `files/Themes/default.json` lists them all.
 

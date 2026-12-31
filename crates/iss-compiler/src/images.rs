@@ -18,10 +18,6 @@ const WIZARD_IMAGE_DARK: &[u8] = include_bytes!("../assets/WizardImage150_Dark.p
 const SMALL_IMAGE: &[u8] = include_bytes!("../assets/WizardSmallImage250.png");
 const SMALL_IMAGE_DARK: &[u8] = include_bytes!("../assets/WizardSmallImage250_Dark.png");
 
-/// The background of the default image in dark mode.
-const DARK_BACK_COLOR: i32 = 0x19_1513;
-const LIGHT_BACK_COLOR: i32 = 0xf1_efee;
-
 /// An image directive, with the default that applies when the script does not have it.
 struct Directive<'a> {
     name: &'a str,
@@ -29,7 +25,6 @@ struct Directive<'a> {
     back_image_name: &'a str,
     files: &'a str,
     default_image: &'static [u8],
-    default_color: i32,
 }
 
 impl Compiler<'_> {
@@ -63,13 +58,6 @@ impl Compiler<'_> {
                 "WizClassicSmallImage.bmp",
             );
         }
-        let default_color = match self.settings.special_style {
-            Some("slate") if !dynamic_dark => 0xe2_d2bc,
-            Some("stellar") if !dynamic_dark => 0xe2_c0a7,
-            Some("zircon") if !dynamic_dark => 0xee_ead0,
-            _ if is_dark => DARK_BACK_COLOR,
-            _ => LIGHT_BACK_COLOR,
-        };
         let back_image_name = format!("WizardBackImageFile{suffix}");
 
         let (image, image_color) = self.read_image(&Directive {
@@ -82,7 +70,6 @@ impl Compiler<'_> {
             } else {
                 WIZARD_IMAGE
             },
-            default_color,
         })?;
         let (small, small_color) = self.read_image(&Directive {
             name: &format!("WizardSmallImageFile{suffix}"),
@@ -94,7 +81,6 @@ impl Compiler<'_> {
             } else {
                 SMALL_IMAGE
             },
-            default_color: color::NONE,
         })?;
         let back = if self.has_directive(&back_image_name) {
             self.at_directive(&back_image_name);
@@ -149,10 +135,8 @@ impl Compiler<'_> {
         } else if self.has_directive(directive.name) {
             (Vec::new(), color::NONE)
         } else {
-            (
-                vec![directive.default_image.to_vec()],
-                directive.default_color,
-            )
+            // The default images are transparent around their shape.
+            (vec![directive.default_image.to_vec()], color::NONE)
         };
         let color = if self.has_directive(directive.color_name) {
             None

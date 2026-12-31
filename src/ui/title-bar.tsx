@@ -15,7 +15,7 @@ export const hasOwnControls = platform.os !== "macos";
 function Control(props: { control: WindowControl; icon: IconName; label: string; disabled?: boolean }) {
   const isHovered = signal(false);
   const isClose = props.control === "close";
-  const tone = () => (isClose && isHovered() ? "caption-close-foreground" : "muted-foreground");
+  const tone = () => (isClose && isHovered() ? "caption-close-foreground" : "fg-secondary");
   return (
     <View
       role="button"
@@ -23,7 +23,7 @@ function Control(props: { control: WindowControl; icon: IconName; label: string;
       accessibilityState={{ disabled: !!props.disabled }}
       desktop={props.disabled ? undefined : { windowControl: props.control }}
       class={`h-full w-[46px] items-center justify-center transition-colors ${fast} ${
-        props.disabled ? "opacity-40" : isClose ? "hover:bg-caption-close" : "hover:bg-foreground/5 active:bg-foreground/10"
+        props.disabled ? "opacity-40" : isClose ? "hover:bg-caption-close" : "hover:bg-glass-hover active:bg-glass-pressed"
       }`}
       onMouseEnter={() => isHovered.set(!props.disabled)}
       onMouseLeave={() => isHovered.set(false)}
@@ -44,7 +44,7 @@ export function TitleBar(props: {
   return (
     <BaseTitleBar class="shrink-0" style={{ height: TITLE_BAR_HEIGHT }}>
       <View class="h-full flex-1 flex-row items-center">
-        <Text class={`flex-1 truncate text-xs text-muted-foreground ${hasOwnControls ? "pl-4" : "pl-2 pr-4"}`}>{props.title}</Text>
+        <Text class={`flex-1 truncate text-xs text-fg-secondary ${hasOwnControls ? "pl-4" : "pl-2 pr-4"}`}>{props.title}</Text>
         <If when={hasOwnControls}>
           <If when={props.canMinimize}>
             <Control control="minimize" icon="minus" label="Minimize" />

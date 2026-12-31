@@ -17,10 +17,16 @@ export interface Row {
   parent?: number | null;
 }
 
-/** The frame of a list, whose content scrolls. */
-function Frame(props: { isPlain?: boolean; children: JSX.Element }) {
+/** That of `p-1.5`. */
+const CARD_PADDING = 6;
+
+/** The frame of a list, whose content scrolls. `height` is that of a card that is only as high as its content, if there is room. */
+function Frame(props: { isPlain?: boolean; height?: number; children: JSX.Element }) {
   return (
-    <View class={`flex-1 overflow-hidden ${props.isPlain ? "" : "rounded-(--radius-card) bg-card"}`}>
+    <View
+      class={`${props.height === undefined ? "flex-1" : "max-h-full"} overflow-hidden ${props.isPlain ? "" : "rounded-(--radius-card) bg-card"}`}
+      style={{ height: props.height }}
+    >
       <Scroll class="flex-1" contentClass={props.isPlain ? "" : "p-1.5"}>
         {props.children}
       </Scroll>
@@ -33,6 +39,8 @@ export function CheckList(props: {
   rows: Row[];
   rowHeight: number;
   hasBorder: boolean;
+  /** It is a card that is as high as its rows. */
+  isCard?: boolean;
   showsLines: boolean;
   label?: string;
   disabled?: boolean;
@@ -43,7 +51,8 @@ export function CheckList(props: {
   onSelect: (index: number) => void;
   onToggle: (index: number) => void;
 }) {
-  const inset = () => (props.hasBorder ? 4 : 0);
+  const hasFrame = () => props.hasBorder || !!props.isCard;
+  const inset = () => (hasFrame() ? 4 : 0);
   const refs = new Map<number, ViewRef>();
   // The arrow keys go to the next box that can be used.
   const move = (from: number, by: number) => {
@@ -68,7 +77,10 @@ export function CheckList(props: {
     onChange: () => props.onToggle(index()),
   });
   return (
-    <Frame isPlain={!props.hasBorder}>
+    <Frame
+      isPlain={!hasFrame()}
+      height={props.isCard ? props.rows.length * props.rowHeight + 2 * CARD_PADDING : undefined}
+    >
       <View accessibilityLabel={props.label} role="group">
         <Each of={props.rows} key={(_row: Row, index: number) => index}>
           {(row, index) => {
@@ -76,7 +88,7 @@ export function CheckList(props: {
             return (
               <View
                 class={`flex-row items-center gap-3 rounded-(--radius-box) transition-colors ${instant} ${
-                  row().boxKind && props.hasBorder ? "hover:bg-foreground/5" : ""
+                  row().boxKind && hasFrame() ? "hover:bg-glass-hover" : ""
                 }`}
                 style={{ minHeight: Math.max(props.rowHeight, 20), paddingLeft: inset() + row().level * 20, paddingRight: props.hasBorder ? 6 : 0 }}
                 onKeyDown={(e) => {
@@ -120,7 +132,7 @@ export function CheckList(props: {
                   />
                 </If>
                 <If when={!!row().detail}>
-                  <Text class={`text-muted-foreground tabular-nums ${baseline}`} style={props.textStyle}>
+                  <Text class={`text-fg-secondary tabular-nums ${baseline}`} style={props.textStyle}>
                     {row().detail}
                   </Text>
                 </If>
@@ -187,7 +199,7 @@ export function ListBox(props: {
                 if (e.key === "ArrowUp") move(index() - 1);
               }}
               class={`rounded-(--radius-box) px-2 py-0.5 transition-colors ${instant} disabled:opacity-50 ${
-                isSelected(index()) ? "bg-accent" : "hover:bg-foreground/5"
+                isSelected(index()) ? "bg-accent" : "hover:bg-glass-hover"
               } ${focusRing}`}
             >
               <Text class={`truncate ${isSelected(index()) ? "text-accent-foreground" : "text-foreground"}`} style={props.textStyle}>
@@ -237,15 +249,15 @@ export function FolderTree(props: {
       onCollapse={(e) => props.onExpand(Number(e.id), false)}
       class="flex-1 rounded-(--radius-card) bg-card"
       listClass="p-1.5"
-      itemClass={`group h-[22px] rounded-(--radius-box) transition-colors ${instant} hover:bg-foreground/5 selected:bg-accent ${focusRing}`}
+      itemClass={`group h-[22px] rounded-(--radius-box) transition-colors ${instant} hover:bg-glass-hover selected:bg-accent ${focusRing}`}
       renderItem={(entry) => (
         <View class="h-[22px] flex-row items-center gap-1.5" style={{ paddingLeft: 4 + entry.depth * 16 }}>
           <View class={`size-3 transition-transform ${fast} group-aria-expanded:rotate-90`}>
             <If when={entry.folder}>
-              <Icon name="chevronRight" size={12} tone={isSelected(entry.id) ? "accent-foreground" : "muted-foreground"} />
+              <Icon name="chevronRight" size={12} tone={isSelected(entry.id) ? "accent-foreground" : "fg-secondary"} />
             </If>
           </View>
-          <Icon name="folder" size={14} tone={isSelected(entry.id) ? "accent-foreground" : "muted-foreground"} />
+          <Icon name="folder" size={14} tone={isSelected(entry.id) ? "accent-foreground" : "fg-secondary"} />
           <Text class={`shrink truncate ${isSelected(entry.id) ? "text-accent-foreground" : "text-foreground"}`} style={props.textStyle}>
             {entry.label}
           </Text>

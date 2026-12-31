@@ -225,7 +225,11 @@ function Picture(props: NodeProps) {
 /** Texts that explain others. */
 const NOTES = new Set(["PageDescriptionLabel", "DiskSpaceLabel", "ComponentsDiskSpaceLabel"]);
 
+/** Those below the heading of a page that is centered. */
+const SUBTITLES = new Set(["WelcomeLabel2", "FinishedLabel"]);
+
 const isNote = (props: NodeProps) =>
+  (SUBTITLES.has(props.node.name) && props.node.alignment === "center") ||
   NOTES.has(props.node.name) ||
   // The name of a file is one below the work that is done, and not before a field.
   (props.node.name === "FilenameLabel" && props.form.nodes().some((node) => node.name === "ProgressGauge"));
@@ -250,7 +254,7 @@ function Label(props: NodeProps) {
     return found.filter((part) => part.text);
   });
   const tone = () => {
-    if (!props.node.enabled || props.node.textTone === "gray" || isNote(props)) return "text-muted-foreground";
+    if (!props.node.enabled || props.node.textTone === "gray" || isNote(props)) return "text-fg-secondary";
     return props.node.textTone === "link" ? "text-link" : "text-foreground";
   };
   return (
@@ -376,6 +380,7 @@ function Content(props: NodeProps) {
           rows={props.node.rows}
           rowHeight={props.node.rowHeight}
           hasBorder={props.node.hasBorder}
+          isCard={props.node.name === "RunList" && props.node.alignment === "center"}
           showsLines={props.node.showsLines}
           label={labelOf(props)}
           disabled={!props.node.enabled}

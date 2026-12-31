@@ -124,7 +124,8 @@ and the [gallery of nsh-ui](https://ui.nsh.dev) shows what they do. The compiler
 same script also has to compile with Inno Setup, which takes only `.vsf` files there, put the line between
 `#if FileExists(CompilerPath + "Themes\default.json")` and `#endif`.
 
-Set your own pictures with `WizardImageFile` and `WizardSmallImageFile`, as in Inno Setup.
+Set your own pictures with `WizardImageFile` and `WizardSmallImageFile`, as in Inno Setup. A square `WizardImageFile`, such as
+the icon of your app, stands above the heading. A tall one stands at the left.
 
 ## Features
 

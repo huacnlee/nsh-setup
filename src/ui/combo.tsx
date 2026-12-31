@@ -71,7 +71,7 @@ export function ComboBox(props: {
         itemStyle={props.textStyle}
         trigger={
           <View focusable={false} class="flex-1 items-center justify-center">
-            <Icon name="chevronDown" size={13} tone="muted-foreground" />
+            <Icon name="chevronDown" size={13} tone="fg-secondary" />
           </View>
         }
       />

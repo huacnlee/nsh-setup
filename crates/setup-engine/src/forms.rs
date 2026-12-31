@@ -722,6 +722,10 @@ impl Cx<'_> {
                 self.info_before_text().to_vec(),
                 self.info_after_text().to_vec(),
             ],
+            has_square_image: large
+                .first()
+                .and_then(|image| picture::size(image))
+                .is_some_and(|(width, height)| width == height),
             small_image: first_small
                 .map(|(width, height)| (width as i32, height as i32, small.len())),
             image_colors: (

@@ -248,6 +248,7 @@ impl Sample {
             documents: [LICENSE.into(), "Information.".into(), "Information.".into()],
             image_opacity: 255,
             stretches_images: true,
+            has_square_image: true,
             ..Contents::default()
         };
         let (style, metrics) = (Style::default(), Approximate);

@@ -35,7 +35,7 @@ export function Button(props: {
     >
       {props.label}
       <If when={props.variant === "command" && !!props.note}>
-        <Text class="text-muted-foreground" style={{ fontSize: props.textStyle?.fontSize }}>
+        <Text class="text-fg-secondary" style={{ fontSize: props.textStyle?.fontSize }}>
           {props.note}
         </Text>
       </If>

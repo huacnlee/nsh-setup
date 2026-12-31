@@ -6,7 +6,7 @@
 
 use crate::{
     Texts,
-    control::{Align, Control, Data, Kind, ListBox, Rect, Weight},
+    control::{Align, Alignment, Control, Data, Kind, ListBox, Rect, Weight},
     images,
     layouts::WIZARD,
     metrics::Metrics,
@@ -119,6 +119,8 @@ pub struct Contents {
     pub shows_tasks_lines: bool,
     /// `LicenseFile`, `InfoBeforeFile` and `InfoAfterFile`
     pub documents: [Vec<u8>; 3],
+    /// Whether the large image is a square. It stands above the heading then, and not beside the text.
+    pub has_square_image: bool,
     /// The size of the first of the small images, and how many there are.
     pub small_image: Option<(i32, i32, usize)>,
     /// `WizardImageBackColor` and `WizardSmallImageBackColor`
@@ -181,7 +183,10 @@ impl WizardForm {
         if style.hides_bevels {
             tree[this.bevel].is_visible = false;
         }
-        this.anchor_outer_pages(tree);
+        match contents.has_square_image {
+            true => this.center_outer_pages(tree),
+            false => this.anchor_outer_pages(tree),
+        }
         this.place_small_image(tree, contents);
         let grown = tree.adjust_label_height(this.page_name_label, metrics);
         tree.move_down(this.page_description_label, grown);
@@ -284,6 +289,46 @@ impl WizardForm {
                 }
             }
         }
+    }
+
+    /// Puts the image, the heading and the text of the first and the last page below each other, in the middle.
+    fn center_outer_pages(&self, tree: &mut Tree) {
+        for (page, image, heading, label) in [
+            (
+                self.welcome_page,
+                self.wizard_bitmap_image,
+                self.welcome_label1,
+                self.welcome_label2,
+            ),
+            (
+                self.finished_page,
+                self.wizard_bitmap_image2,
+                self.finished_heading_label,
+                self.finished_label,
+            ),
+        ] {
+            let page = tree[page].bounds;
+            let center = |width: i32| (page.width - width) / 2;
+            let side = self.scale.y(64);
+            let top = page.height / 8;
+            tree[image].align = Align::None;
+            tree.set_bounds(image, Rect::new(center(side), top, side, side));
+            let width = page.width - 2 * self.scale.x(48);
+            for (text, gap) in [(heading, 16), (label, 40)] {
+                let height = tree[text].bounds.height;
+                let top = top + side + self.scale.y(gap);
+                tree.set_bounds(text, Rect::new(center(width), top, width, height));
+                tree[text].look.alignment = Alignment::Center;
+            }
+        }
+        let page = tree[self.finished_page].bounds;
+        let width = self.scale.x(320);
+        for control in [self.run_list, self.yes_radio, self.no_radio] {
+            let mut bounds = tree[control].bounds;
+            (bounds.left, bounds.width) = ((page.width - width) / 2, width);
+            tree.set_bounds(control, bounds);
+        }
+        tree[self.run_list].look.alignment = Alignment::Center;
     }
 
     fn place_small_image(&self, tree: &mut Tree, contents: &Contents) {
@@ -773,6 +818,29 @@ mod tests {
         let image = tree[form.wizard_bitmap_image].bounds;
         assert_eq!((image.width, image.height), (201, 384));
         assert_eq!(tree[form.welcome_label1].bounds.left, 229);
+    }
+
+    #[test]
+    fn a_square_image_stands_above_the_heading() {
+        let mut tree = Tree::default();
+        let contents = Contents {
+            has_square_image: true,
+            ..Contents::default()
+        };
+        let form = WizardForm::new(
+            &mut tree,
+            &Style::default(),
+            &Approximate,
+            &Names,
+            &contents,
+        );
+        let image = tree[form.wizard_bitmap_image].bounds;
+        assert_eq!(image, Rect::new(266, 48, 64, 64));
+        let heading = tree[form.welcome_label1].bounds;
+        assert_eq!((heading.left, heading.right()), (48, 548));
+        assert!(heading.top > image.bottom());
+        assert!(tree[form.welcome_label2].bounds.top >= heading.bottom());
+        assert!(tree[form.run_list].bounds.height > 0);
     }
 
     #[test]

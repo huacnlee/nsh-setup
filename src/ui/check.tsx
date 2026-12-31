@@ -1,5 +1,8 @@
-import { platform, type TextStyle, type ViewRef } from "nsh";
-import { Checkbox, RadioGroup, RadioGroupItem } from "nsh-ui";
+import { platform, Text, type TextStyle, type ViewRef } from "nsh";
+import { Checkbox } from "nsh/base";
+import { RadioGroup, RadioGroupItem } from "nsh-ui";
+import { Icon } from "./icon";
+import { instant } from "./motion";
 
 export type CheckState = "off" | "on" | "mixed";
 
@@ -23,24 +26,29 @@ const label = `shrink font-normal ${baseline}`;
 
 const row = (props: CheckProps) => `flex-1 gap-2 ${props.isTall ? "items-start" : "items-center"}`;
 
-/** A box that is checked or not. */
+/** A box that is checked or not. That of nsh-ui has its mark as an SVG, for which Setup would have to be larger. */
 export function CheckBox(props: CheckProps) {
   return (
     <Checkbox
-      ref={(box) => props.ref?.(box.node)}
+      ref={props.ref}
       testID={props.testID}
-      size="sm"
       checked={props.state === "on"}
       indeterminate={props.state === "mixed"}
       disabled={props.disabled}
       focusable={props.tabStop}
       onFocusIn={props.onFocus}
       onChange={props.onChange}
-      class={row(props)}
-      labelClass={label}
-      labelStyle={props.textStyle}
+      class={`group flex-row disabled:opacity-50 ${row(props)}`}
+      indicatorClass={`size-(--checkbox-size-sm) shrink-0 items-center justify-center rounded-(--checkbox-radius) border border-checkbox-border bg-checkbox transition-colors ${instant} group-focus-visible:border-ring checked:border-checkbox-checked checked:bg-checkbox-checked indeterminate:border-checkbox-checked indeterminate:bg-checkbox-checked ${props.isTall ? "mt-0.5" : ""}`}
+      indicator={
+        <If when={props.state !== "off"}>
+          <Icon name={props.state === "mixed" ? "minus" : "check"} size={11} stroke={3} tone="checkbox-checked-foreground" />
+        </If>
+      }
     >
-      {props.label}
+      <Text class={`text-foreground ${label}`} style={props.textStyle}>
+        {props.label}
+      </Text>
     </Checkbox>
   );
 }

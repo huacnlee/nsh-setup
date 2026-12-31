@@ -14,7 +14,9 @@ fn differs(line: &str) -> bool {
     // The system's directory is a variable, and paths of a command line are those of the system.
     let unix = line.contains("/$v+")
         || [r".\sub\..\a.iss /O-", r"sub\c.iss /O-", r"nope\a.iss /O-"].contains(&line);
-    version || !cfg!(windows) && unix
+    // Wine denies access to the root of a drive, and Windows does not find it. `ISCC` says what the system does.
+    let is_root = line == "/ /O-";
+    version || !cfg!(windows) && unix || cfg!(windows) && is_root
 }
 
 /// Splits a line, whose quotes only start or end a part with spaces.
@@ -74,9 +76,14 @@ fn run(line: &str, compiler_dir: &Path, dir: &Path) -> String {
         for (windows, unix, name) in &names {
             line = line.replace(windows, name).replace(unix, name);
         }
+        // The original ran in Wine, whose words for these errors are others than those of Windows.
         line = line.replace(
             "The system cannot find the file specified.",
             "File not found.",
+        );
+        line = line.replace(
+            "The system cannot find the path specified.",
+            "Path not found.",
         );
         if !cfg!(windows) {
             line = line.replace("r>/", "r>\\");

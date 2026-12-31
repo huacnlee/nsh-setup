@@ -4,7 +4,7 @@ import { Input } from "nsh-ui";
 import type { FieldRef } from "./field";
 import { Icon } from "./icon";
 import { instant } from "./motion";
-import { trackList } from "./select";
+import { popup, trackList } from "./select";
 
 /** A field with a list of texts for it. */
 export function ComboBox(props: {
@@ -60,18 +60,14 @@ export function ComboBox(props: {
         accessibilityLabel={props.label}
         onOpenChange={(e) => trackList(e.open)}
         onChange={(e) => e.value !== null && props.onSelect(Number(e.value))}
-        offset={4}
+        {...popup}
         align="end"
-        cover={false}
         class="w-6"
-        popupClass={`rounded-(--radius) border border-border bg-popover p-1 shadow-md transition ${instant}`}
         popupStyle={{ minWidth: props.width }}
-        popupStartingClass="opacity-0 -translate-y-1 motion-reduce:translate-y-0"
-        itemClass="rounded-(--radius-box) px-2 py-1 text-popover-foreground focus:bg-accent focus:text-accent-foreground selected:font-medium"
         itemStyle={props.textStyle}
         trigger={
           <View focusable={false} class="flex-1 items-center justify-center">
-            <Icon name="chevronDown" size={13} tone="fg-secondary" />
+            <Icon name="chevronDown" size={13} tone="select-icon-foreground" />
           </View>
         }
       />

@@ -14,7 +14,9 @@
       "popover-radius": "calc(var(--radius))",
       "radius-control": "calc(max(var(--radius) - 4px, 0px))",
       "radius-box": "calc(max(var(--radius) - 5px, 0px))",
-      "radius-card": "var(--radius)"
+      "radius-card": "var(--radius)",
+      "checkbox-size-sm": "14px",
+      "checkbox-radius": "calc(max(var(--radius) - 6px, 0px))"
     },
     "light": {
       "background": "#f6f7f9",
@@ -81,7 +83,10 @@
       "progress": "var(--secondary)",
       "popover-border": "var(--menu-border)",
       "footer": "#00000008",
-      "caption-close-foreground": "#ffffff"
+      "caption-close-foreground": "#ffffff",
+      "checkbox-checked": "var(--primary)",
+      "checkbox-checked-foreground": "var(--primary-foreground)",
+      "select-icon-foreground": "var(--fg-secondary)"
     },
     "dark": {
       "background": "#0c0e11",
@@ -148,7 +153,10 @@
       "progress": "var(--secondary)",
       "popover-border": "var(--menu-border)",
       "footer": "#0000002e",
-      "caption-close-foreground": "#ffffff"
+      "caption-close-foreground": "#ffffff",
+      "checkbox-checked": "var(--primary)",
+      "checkbox-checked-foreground": "var(--primary-foreground)",
+      "select-icon-foreground": "var(--fg-secondary)"
     }
   }
 }

@@ -19,7 +19,7 @@ In development; there is no release yet. Compatibility is measured against Inno 
 | 32-bit Setup program | Not possible yet. A script that asks for it, which is the default, gets the 64-bit one and a warning: the installer needs 64-bit Windows, and its `[Code]` cannot call 32-bit DLLs |
 
 A feature that is missing is an error that names it, and never ignored. The
-[design](docs/superpowers/specs/2026-12-31-nsh-setup-design.md) lists the known differences.
+[design](docs/design.md) lists the known differences.
 
 ## Build
 

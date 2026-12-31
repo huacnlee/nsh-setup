@@ -107,7 +107,8 @@ $blob[5] = 0x24
 Set-Content "$Output\smoke.cs" 'public class Smoke {}'
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:library "/keyfile:$Output\key.snk" "/out:$library" "$Output\smoke.cs"
 Assert ($LASTEXITCODE -eq 0) 'the assembly compiles'
-$name = [Reflection.AssemblyName]::GetAssemblyName($library).FullName
+# Without the processor, Fusion does not find the assembly when it has to leave.
+$name = [Reflection.AssemblyName]::GetAssemblyName($library).FullName + ', ProcessorArchitecture=MSIL'
 & $Compiler /Q "/O$Output" "/DLibrary=$library" "/DStrongName=$name" "$PSScriptRoot\assembly.iss"
 Assert ($LASTEXITCODE -eq 0) 'the script with the assembly compiles'
 $cached = "$env:windir\Microsoft.NET\assembly\GAC_MSIL\NshSetupSmoke"

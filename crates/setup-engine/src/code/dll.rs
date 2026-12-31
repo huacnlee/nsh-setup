@@ -13,6 +13,7 @@ use pascal_script::{
 use setup_win::{
     Code,
     library::{self, Function as Address, Incoming, Library, Returned},
+    timers,
 };
 
 use super::{
@@ -27,6 +28,24 @@ use crate::{
 
 /// `ERROR_MOD_NOT_FOUND`
 const MODULE_NOT_FOUND: Code = Code(126);
+/// `ERROR_ACCESS_DENIED`
+const ACCESS_DENIED: Code = Code(5);
+
+/// Whether a call would give a window of ours another procedure. That would run on the thread of the window, where no
+/// script does, and the window would not work any more.
+fn replaces_window_procedure(import: &DllImport, args: &[Value]) -> bool {
+    const PROCEDURE: i64 = -4;
+    let names = [
+        "SetWindowLongA",
+        "SetWindowLongW",
+        "SetWindowLongPtrA",
+        "SetWindowLongPtrW",
+    ];
+    let number = |index: usize| args.get(index).and_then(Value::as_int);
+    names.contains(&import.function.as_str())
+        && number(1).is_some_and(|index| index as i32 == PROCEDURE as i32)
+        && number(0).is_some_and(|window| timers::is_of_other_thread(window as isize))
+}
 
 /// A function that the script imports.
 #[derive(Clone, Debug)]
@@ -73,7 +92,11 @@ impl Libraries {
                 library
             }
         };
-        library::function(library, function)
+        let found = library::function(library, function)?;
+        let name = path::name(dll).to_ascii_lowercase();
+        let is_user = matches!(name.as_str(), "user32" | "user32.dll");
+        let replacement = is_user.then(|| timers::replacement(function)).flatten();
+        Ok(replacement.unwrap_or(found))
     }
 }
 
@@ -223,6 +246,11 @@ impl App {
         let Some(function) = self.imported(proc, import) else {
             return Err(vm::Error::could_not_call());
         };
+        if replaces_window_procedure(import, args) {
+            self.log("The procedure of a window of Setup cannot be replaced");
+            self.code.libraries.last_error = ACCESS_DENIED;
+            return Ok(Some(0.into()));
+        }
         let program = vm.shared_program();
         set_running(self, vm);
         let target = Target {

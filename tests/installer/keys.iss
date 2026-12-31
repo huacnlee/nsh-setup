@@ -12,6 +12,28 @@ ArchitecturesAllowed=x64compatible
 [Code]
 var
   Heard: String;
+  Timed: TSetupForm;
+
+function SetTimer(Window: HWND; Id: UINT_PTR; Milliseconds: Cardinal; Proc: NativeInt): UINT_PTR;
+  external 'SetTimer@user32.dll stdcall';
+function KillTimer(Window: HWND; Id: UINT_PTR): BOOL;
+  external 'KillTimer@user32.dll stdcall';
+
+procedure Tick(Window: HWND; Message: Cardinal; Id: UINT_PTR; Time: DWORD);
+begin
+  Heard := Heard + Format('tick %d %d %d', [Message, Id, Ord(Window = Timed.Handle)]) + #13#10;
+  KillTimer(Window, Id);
+  Timed.Close;
+end;
+
+{ A timer of a window. }
+procedure ShowWithTimer;
+begin
+  Timed := CreateCustomForm(300, 200, False, False);
+  Heard := Heard + Format('timer %d', [SetTimer(Timed.Handle, 77, 200, CreateCallback(@Tick))]) + #13#10;
+  Timed.ShowModal;
+  Timed.Free;
+end;
 
 procedure Note(What: String; Sender: TObject; Key: Integer);
 begin
@@ -90,6 +112,7 @@ end;
 
 function InitializeSetup: Boolean;
 begin
+  ShowWithTimer;
   Show('Keys', False, bsDialog, False);
   // The second window must not hear of the last key of the first.
   Sleep(1000);

@@ -154,6 +154,8 @@ ext/setup-native/  the bridge
 
 - Drag and drop is an error that names it.
 - Only forms have a `Handle`. Controls are drawn and are no windows, so theirs is an error that names it.
+- The windows belong to another thread than `[Code]`. A timer with a procedure for the `Handle` of a form works. To replace
+  the procedure of such a window with `SetWindowLongPtr` does not: the call returns 0, and the log says why.
 - `OnKeyDown` hears of each key, but cannot keep the arrows and the space bar from a control: the log says so when a script
   tries. A hook of the thread with the windows tells of the keys, as the fields of NSH do not.
 - The title bar of a tool window is as high as that of any other.

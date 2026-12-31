@@ -60,6 +60,11 @@ pub fn load(path: &str, altered: bool) -> Result<Library> {
 }
 
 impl Function {
+    /// A function of this program.
+    pub(crate) fn at(address: usize) -> Self {
+        Self(address)
+    }
+
     pub(crate) fn address(self) -> usize {
         self.0
     }

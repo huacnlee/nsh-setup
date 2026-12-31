@@ -1,3 +1,5 @@
+timer 77
+tick 275 77 1
 down Edit 65
 press Edit 97
 up Edit 65

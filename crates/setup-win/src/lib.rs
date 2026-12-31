@@ -34,6 +34,7 @@ pub mod spawn;
 pub mod system;
 pub mod temp;
 pub mod text;
+pub mod timers;
 
 pub use error::{Code, Result};
 

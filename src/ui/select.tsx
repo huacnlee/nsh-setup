@@ -34,6 +34,7 @@ export function Select(props: {
   textStyle?: TextStyle;
   testID?: string;
   onFocus?: () => void;
+  onOpen?: () => void;
   onChange: (index: number) => void;
 }) {
   return (
@@ -44,7 +45,10 @@ export function Select(props: {
       disabled={props.disabled}
       accessibilityLabel={props.label}
       onFocusIn={props.onFocus}
-      onOpenChange={(e) => trackList(e.open)}
+      onOpenChange={(e) => {
+        trackList(e.open);
+        if (e.open) props.onOpen?.();
+      }}
       onChange={(e) => e.value !== null && props.onChange(Number(e.value))}
       {...popup}
       class="size-full disabled:opacity-50"

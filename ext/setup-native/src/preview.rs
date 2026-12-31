@@ -59,6 +59,8 @@ struct Sample {
     remote: Remote,
     texts: English,
     appearance: Appearance,
+    /// What the page of the script heard of the keys and the mouse.
+    typed: String,
 }
 
 fn run(remote: Remote) {
@@ -74,6 +76,7 @@ fn run(remote: Remote) {
             _ if is_system_dark() => Appearance::Dark,
             _ => Appearance::Light,
         },
+        typed: String::new(),
     };
     sample.set_images();
     let theme = std::env::var_os("NSH_SETUP_PREVIEW_THEME");
@@ -322,7 +325,7 @@ impl Sample {
         let combo = add(Kind::ComboBox, "Combo", "one", [0, 48, 160, 23]);
         let upper = add(Kind::Edit, "Upper", "", [0, 80, 160, 23]);
         add(Kind::Edit, "Words", "some words", [0, 112, 160, 23]);
-        add(Kind::Memo, "Lines", "first\r\nsecond", [0, 144, 160, 60]);
+        let lines = add(Kind::Memo, "Lines", "first\r\nsecond", [0, 144, 160, 60]);
         let panel = add(Kind::Panel, "Panel", "", [200, 144, 100, 60]);
         add(
             Kind::Button,
@@ -331,11 +334,16 @@ impl Sample {
             [200, 112, 120, 23],
         );
         let bevel = add(Kind::Bevel, "Frame", "", [340, 24, 60, 60]);
+        let list = add(Kind::ListBox, "Keys", "", [340, 144, 100, 60]);
         let tree = &mut self.tree;
         for id in [label, panel] {
             tree[id].look.is_clickable = true;
         }
         tree[label].look.cursor = -21;
+        tree[label].look.hears.mouse = true;
+        tree[combo].look.hears.opening = true;
+        tree[lines].look.hears.letters = true;
+        tree[list].look.hears.keys = true;
         tree[panel].look.has_edge = true;
         tree[upper].look.letter_case = LetterCase::Upper;
         tree[bevel].look.shape = Shape::Box;
@@ -350,6 +358,9 @@ impl Sample {
             list.items = ["one", "two", "three"].map(str::to_owned).to_vec();
             list.is_editable = true;
             list.index = Some(0);
+        }
+        if let Data::List(own) = &mut tree[list].data {
+            own.items = ["first", "second"].map(str::to_owned).to_vec();
         }
         page
     }
@@ -381,6 +392,17 @@ impl Sample {
             Input::Selection(_, start, length) => {
                 format!("{name} has {length} letters from {start}")
             }
+            Input::Type(_, letters) => {
+                self.typed.push_str(letters);
+                return;
+            }
+            Input::MouseDown(_, mouse) => {
+                self.typed = format!("button {}", mouse.button);
+                return;
+            }
+            Input::MouseUp(..) => format!("{name} let go of {}", std::mem::take(&mut self.typed)),
+            Input::Open(_) => format!("{name} opens after {:?}", self.typed),
+            Input::KeyDown(_, key) => format!("{name} has key {}", key.code),
             _ => return,
         };
         self.tree[done].text = text;

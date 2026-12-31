@@ -18,11 +18,40 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use futures_util::StreamExt;
 use nsh_core::prelude::*;
-use setup_forms::{Data, Input, Tree, rich_text};
+use setup_forms::{Data, Held, Input, Key, Mouse, Tree, rich_text};
 pub use view::{
     Appearance, Case, Form, Kind, Lines, Mark, ParagraphView, RowView, RunView, Side, Tone,
     ViewNode, Windows,
 };
+
+/// A small number of JavaScript.
+fn bits(number: u16) -> u8 {
+    u8::try_from(number).unwrap_or_default()
+}
+
+/// What the mouse did.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, PropEnum)]
+pub enum MouseAction {
+    /// A button went down.
+    Down,
+    /// A button came up.
+    Up,
+    /// It moved.
+    Move,
+}
+
+/// Whether the windows tell of an event of a control, by its name in lower case. The native fields for text keep their
+/// keys for themselves, and only tell of letters.
+pub fn tells(kind: setup_forms::Kind, event: &str) -> bool {
+    use setup_forms::Kind::{CheckListBox, ComboBox, Edit, ListBox, Memo, StaticText};
+    match event {
+        "onkeydown" | "onkeyup" => matches!(kind, ListBox | CheckListBox),
+        "onkeypress" => matches!(kind, ListBox | CheckListBox | Edit | Memo | ComboBox),
+        "onmousedown" | "onmouseup" | "onmousemove" => kind == StaticText,
+        "ondropdown" => kind == ComboBox,
+        _ => false,
+    }
+}
 
 #[derive(Default)]
 struct Shared {
@@ -270,6 +299,42 @@ impl Installer {
             start as usize,
             length as usize,
         ));
+    }
+
+    /// A key went down in a control, or came up: its number in Windows, and what was held as bits.
+    pub fn key(id: u32, is_down: bool, code: u16, held: u16) {
+        let held = Held(bits(held));
+        let (id, key) = (setup_forms::Id(id), Key { code, held });
+        send(match is_down {
+            true => Input::KeyDown(id, key),
+            false => Input::KeyUp(id, key),
+        });
+    }
+
+    /// Letters were typed into a control, whose text is about to change.
+    pub fn letters(id: u32, letters: String) {
+        send(Input::Type(setup_forms::Id(id), letters));
+    }
+
+    /// A button of the mouse went down or came up above a control, or the mouse moved: the place in points.
+    pub fn mouse(id: u32, action: MouseAction, button: u16, held: u16, x: f64, y: f64) {
+        let mouse = Mouse {
+            button: bits(button),
+            held: Held(bits(held)),
+            x: pixels(x),
+            y: pixels(y),
+        };
+        let id = setup_forms::Id(id);
+        send(match action {
+            MouseAction::Down => Input::MouseDown(id, mouse),
+            MouseAction::Up => Input::MouseUp(id, mouse),
+            MouseAction::Move => Input::MouseMove(id, mouse),
+        });
+    }
+
+    /// The list of a box opens.
+    pub fn opens(id: u32) {
+        send(Input::Open(setup_forms::Id(id)));
     }
 
     /// A window came to the front, or something else did.

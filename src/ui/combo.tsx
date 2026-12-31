@@ -24,6 +24,8 @@ export function ComboBox(props: {
   onChange: (value: string) => void;
   onSelectionChange?: (e: { start: number; end: number }) => void;
   onSelect: (index: number) => void;
+  onKeyPress?: (e: { key: string }) => void;
+  onOpen?: () => void;
   onSubmit?: () => void;
 }) {
   return (
@@ -47,6 +49,7 @@ export function ComboBox(props: {
         onFocus={props.onFocus}
         onChange={(e) => props.onChange(e.value)}
         onSelectionChange={props.onSelectionChange}
+        onKeyPress={props.onKeyPress}
         submitBehavior="submit"
         onSubmit={() => props.onSubmit?.()}
         class="h-full min-h-0 flex-1 py-0 pr-0 pl-2"
@@ -58,7 +61,10 @@ export function ComboBox(props: {
         value={props.index === null ? null : String(props.index)}
         disabled={props.disabled}
         accessibilityLabel={props.label}
-        onOpenChange={(e) => trackList(e.open)}
+        onOpenChange={(e) => {
+          trackList(e.open);
+          if (e.open) props.onOpen?.();
+        }}
         onChange={(e) => e.value !== null && props.onSelect(Number(e.value))}
         {...popup}
         align="end"

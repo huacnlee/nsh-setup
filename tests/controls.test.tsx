@@ -24,7 +24,7 @@ test("the controls of scripts work", async () => {
 
   // Labels and pictures are pressed where a script listens.
   await app.press("id:ClickLabel");
-  await app.waitFor("ClickLabel clicked");
+  await app.waitFor("ClickLabel let go of button 0");
   await app.press("id:Picture");
   await app.waitFor("Picture clicked");
 
@@ -47,6 +47,15 @@ test("the controls of scripts work", async () => {
   expect(app.value("id:Lines")).toBe("first\nsecond");
   await app.type("id:Lines", "s");
   await app.waitFor('Lines is "first\\r\\nseconds"');
+
+  // A script hears of letters before they change the text, of a list that opens, and of the keys of a list.
+  await app.press("id:Combo-list");
+  await app.waitFor('Combo opens after "s"');
+  await app.press("one");
+  await app.press("first");
+  await app.waitFor('Keys selected ""');
+  await app.keyboard.press("ArrowDown");
+  await app.waitFor("Keys has key 40");
 
   // The program selects letters.
   await app.press("id:SelectWord");

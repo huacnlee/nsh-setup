@@ -33,6 +33,7 @@ import {
   RadioButton,
   Select,
 } from "../ui";
+import { fieldLetters, listKeys, mouse } from "./events";
 
 /** What the controls of a window share. */
 export interface FormContext {
@@ -134,6 +135,7 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
     },
     onSubmit: props.form.submit,
   };
+  const letters = computed(() => fieldLetters(props.node));
   if (untracked(() => props.node.kind) === "combo") {
     return (
       <ComboBox
@@ -148,6 +150,8 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
         maxLength={props.node.maxLength}
         label={labelOf(props)}
         textStyle={textStyle(props.node)}
+        onKeyPress={letters()}
+        onOpen={() => props.node.hearsOpening && Installer.opens(props.node.id)}
         onSelect={(index) => {
           draft.set(props.node.rows[index]?.text ?? "");
           Installer.select(props.node.id, index);
@@ -169,6 +173,7 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
       maxLength={props.node.maxLength}
       label={labelOf(props)}
       textStyle={textStyle(props.node)}
+      onKeyPress={letters()}
     />
   );
 }
@@ -352,6 +357,7 @@ function Content(props: NodeProps) {
           tabStop={props.node.isTabStop}
           textStyle={textStyle(props.node)}
           onFocus={focus.onFocus}
+          onOpen={() => props.node.hearsOpening && Installer.opens(id)}
           onChange={(index) => Installer.select(id, index)}
         />
       );
@@ -449,7 +455,8 @@ function Node(props: NodeProps) {
     <View
       class={`absolute ${isPanel && props.node.hasBorder ? "border border-border" : ""}`}
       focusable={false}
-      onPress={press(props.node)}
+      {...mouse(props.node, press(props.node))}
+      {...listKeys(props.node)}
       style={{
         left: props.node.x,
         top: props.node.y,

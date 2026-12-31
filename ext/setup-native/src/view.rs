@@ -283,6 +283,14 @@ pub struct ViewNode {
     pub lines: Lines,
     /// Whether a label, a picture or a panel hears of clicks.
     pub is_clickable: bool,
+    /// Whether a script listens to its keys.
+    pub hears_keys: bool,
+    /// Whether a script listens to the letters that are typed into it.
+    pub hears_letters: bool,
+    /// Whether a script listens to the mouse above it.
+    pub hears_mouse: bool,
+    /// Whether a script listens to its list that opens.
+    pub hears_opening: bool,
 }
 
 /// Some letters with the same look.
@@ -570,6 +578,10 @@ impl ViewNode {
                 Shape::Spacer => Lines::None,
             },
             is_clickable: control.look.is_clickable,
+            hears_keys: control.look.hears.keys,
+            hears_letters: control.look.hears.letters,
+            hears_mouse: control.look.hears.mouse,
+            hears_opening: control.look.hears.opening,
         };
         if control.kind == setup_forms::Kind::BitmapButton {
             node.is_default = control.look.button.is_default;

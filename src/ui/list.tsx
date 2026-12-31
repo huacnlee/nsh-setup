@@ -193,7 +193,12 @@ export function ListBox(props: {
               focusable={index() === (props.index ?? 0)}
               disabled={props.disabled}
               onFocus={props.onFocus}
-              onPress={(e) => (e.clickCount === 2 ? props.onDoubleClick() : choose(index()))}
+              onPress={(e) => {
+                if (e.clickCount === 2) props.onDoubleClick();
+                else choose(index());
+                // The row takes the keyboard only once it is the selected one.
+                setTimeout(() => refs.get(index())?.focus(), 0);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown") move(index() + 1);
                 if (e.key === "ArrowUp") move(index() - 1);

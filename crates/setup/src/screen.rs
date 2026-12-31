@@ -17,7 +17,7 @@ use std::{
 use nsh_base::parts;
 use nsh_platform_windows::{AppOptions, AppSource, Bundle, run_app, set_ui_sets};
 use setup_engine::forms::Screen;
-use setup_forms::{Input, Tree};
+use setup_forms::{Input, Kind, Tree};
 use setup_native::{Appearance, Remote};
 use setup_win::system;
 
@@ -67,6 +67,10 @@ impl Screen for Windows {
 
     fn set_theme(&mut self, theme: &str) {
         self.remote.set_theme(theme);
+    }
+
+    fn tells(&self, kind: Kind, event: &str) -> bool {
+        setup_native::tells(kind, event)
     }
 }
 

@@ -26,6 +26,8 @@ export function Field(props: {
   onFocus?: () => void;
   onChange: (value: string) => void;
   onSelectionChange?: (e: { start: number; end: number }) => void;
+  /** Before letters change the text. */
+  onKeyPress?: (e: { key: string }) => void;
   onSubmit?: () => void;
 }) {
   return (
@@ -50,6 +52,7 @@ export function Field(props: {
           onFocus={props.onFocus}
           onChange={(e) => props.onChange(e.value)}
           onSelectionChange={props.onSelectionChange}
+          onKeyPress={props.onKeyPress}
           onSubmit={() => props.onSubmit?.()}
           class={`size-full px-2 py-0 ${props.readOnly ? "bg-card" : ""}`}
           style={props.textStyle}
@@ -71,6 +74,7 @@ export function Field(props: {
         onFocus={props.onFocus}
         onChange={(e) => props.onChange(e.value)}
         onSelectionChange={props.onSelectionChange}
+        onKeyPress={props.onKeyPress}
         class={`size-full min-h-0 px-3 py-2 ${props.readOnly && props.hasBorder !== false ? "rounded-(--radius-card) border-transparent bg-card" : ""}`}
         style={props.textStyle}
       />

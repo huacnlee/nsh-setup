@@ -151,9 +151,12 @@ ext/setup-native/  the bridge
 
 ### Windows and classes of `[Code]`
 
-- Handlers for keys, the mouse, drag and drop and `OnDropDown`, the `BorderStyle` of tool windows and windows without a
+- `OnKeyDown` and `OnKeyUp` of fields for text and of forms, drag and drop, the `BorderStyle` of tool windows and windows without a
   border, `WantTabs` outside of `TNewCheckListBox`, `TCustomLinkLabel.Create`, and the `Owner` of `WizardForm` and
   `UninstallProgressForm` are errors that name them.
+- Lists have `OnKeyDown`, `OnKeyUp` and `OnKeyPress`, and fields for text have `OnKeyPress`. A key that has another number
+  on each keyboard, such as a bracket, is not heard. A list has moved its selection by the time that it tells of an arrow.
+- `TLabel` has the events of the mouse. Those of the right and the middle button come when the button comes up.
 - Properties that only change the look, and that our controls do not have, such as `Flat`, are kept without an effect.
   The log names each of them once.
 - `except` catches the use of an object that is `nil`. In the original that error goes past it. The use of an object

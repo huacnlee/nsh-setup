@@ -41,11 +41,11 @@ fn search_order() {
         .file("sub/x.iss", "sub")
         .file("sub/a.iss", "#include \"x.iss\"\n");
     t.file("only.iss", "root")
-        .file("SUB/deep/up.iss", "#include \"..\\x.iss\"");
+        .file("sub/deep/up.iss", "#include \"..\\x.iss\"");
     // The directory of the file being included comes first
     assert_eq!(t.lines("#include \"sub\\a.iss\""), ["sub"]);
     assert_eq!(t.lines("#include \"sub/a.iss\""), ["sub"]);
-    assert_eq!(t.lines("#include \".\\sub\\deep\\up.iss\""), ["sub"]);
+    assert_eq!(t.lines("#include \".\\SUB\\Deep\\up.iss\""), ["sub"]);
     assert_eq!(t.lines("#include \"compiler:only.iss\""), ["root"]);
     // <> only searches the include path
     let src = format!("#pragma include '{}\\inc'\n#include <x.iss>", t.path());

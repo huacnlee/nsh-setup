@@ -1,0 +1,233 @@
+---
+import '../styles/global.css';
+import { Image } from 'astro:assets';
+import Code from '../components/Code.astro';
+import Mark from '../components/Mark.astro';
+import Parameters from '../components/Parameters.astro';
+import Text from '../components/Text.astro';
+import welcomeLight from '../assets/welcome-light.webp';
+import welcomeDark from '../assets/welcome-dark.webp';
+import componentsLight from '../assets/components-light.webp';
+import componentsDark from '../assets/components-dark.webp';
+import { checksums, ci, compile, compilers, copy, downloads, nshPackage, released, releases, repo, script, silent, type Language } from '../lib/copy';
+interface Props { language: Language }
+const { language } = Astro.props;
+const t = copy[language];
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const asset = (path: string) => `${base}/${path}`;
+const absolute = (path: string) => new URL(asset(path), Astro.site);
+const home = language === 'en' ? '' : 'zh-CN/';
+const file = (path: string) => `${repo}/blob/main/${path}`;
+const buildGuide = file('CONTRIBUTING.md#build');
+const sections = [
+  ['wizard', t.wizardNav], ['switch', t.switchNav], ['first', t.firstNav], ['machines', t.machinesNav],
+  ['native-shell', t.nshNav], ['differences', t.differencesNav], ['get', t.getNav],
+];
+const modes = [
+  { name: t.light, pictures: [[welcomeLight, t.welcomeAlt], [componentsLight, t.componentsAlt]] as const },
+  { name: t.dark, pictures: [[welcomeDark, t.welcomeAlt], [componentsDark, t.componentsAlt]] as const },
+];
+---
+<!doctype html>
+<html lang={language} data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>nsh-setup: {t.title}</title>
+    <meta name="description" content={t.description} />
+    <meta name="theme-color" content="#2C5FD3" />
+    <link rel="canonical" href={absolute(home)} />
+    <link rel="alternate" hreflang="en" href={absolute('')} />
+    <link rel="alternate" hreflang="zh-CN" href={absolute('zh-CN/')} />
+    <link rel="alternate" hreflang="x-default" href={absolute('')} />
+    <link rel="icon" type="image/svg+xml" href={asset('icon.svg')} />
+    <link rel="apple-touch-icon" href={asset('icon.png')} />
+    <meta property="og:title" content={`nsh-setup: ${t.title}`} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={absolute(home)} />
+    <meta property="og:image" content={absolute('og.png')} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      let mode;
+      try { mode = localStorage.getItem('nsh-setup-mode'); } catch {}
+      document.documentElement.dataset.theme = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.skip}</a>
+
+    <header class="panel">
+      <a class="brand" href={asset(home)} aria-label={t.home}><Mark /><span>nsh-setup</span></a>
+      <nav class="sections" aria-label={t.nav}>
+        <ul>{sections.map(([id, name]) => <li><a href={`#${id}`}>{name}</a></li>)}</ul>
+      </nav>
+      <div class="controls" role="group" aria-label={t.site}>
+        <a href={asset('')} lang="en" hreflang="en" aria-current={language === 'en' ? 'page' : undefined}>English</a>
+        <a href={asset('zh-CN/')} lang="zh-CN" hreflang="zh-CN" aria-current={language === 'zh-CN' ? 'page' : undefined}>中文</a>
+        <button id="theme-toggle" type="button" aria-label={t.theme} title={t.theme} aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="window">
+      <main id="main" tabindex="-1">
+        <div class="hero">
+          <h1>{t.headline.map((part, i) => <>{i > 0 && language === 'en' && ' '}<span>{part}</span></>)}</h1>
+          <p class="lead"><Text text={t.lead} /></p>
+
+          <div class="swap">
+            <dl>
+              <div class="old"><dt>{t.before}</dt><dd><code><span class="program">{compilers.inno}</span> <Parameters /></code></dd></div>
+              <div class="new"><dt>{t.after}</dt><dd><code id="swap"><span class="program">{compilers.nsh}</span> <Parameters /></code></dd></div>
+            </dl>
+            <div class="swap-foot"><p>{t.same}</p><button type="button" class="button small" data-copy="swap">{t.copy}</button></div>
+          </div>
+
+          <p class="warning" role="note">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 1.8 20.5h20.4Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M12 9.5v5m0 2.6v.4" stroke="var(--page)" stroke-width="2.2" stroke-linecap="round" /></svg>
+            <span><strong>{t.warning}</strong> <Text text={released ? t.warningReleased : t.warningUnreleased} /></span>
+          </p>
+        </div>
+
+        <div class="buttons">
+          <a class="button" href={repo}>{t.github}</a>
+          {released ? <a class="button primary" href="#get">{t.download}</a> : <a class="button primary" href={buildGuide}>{t.build}</a>}
+        </div>
+
+        <section id="wizard" aria-labelledby="wizard-title">
+          <h2 id="wizard-title">{t.wizardTitle}</h2>
+          <p><Text text={t.wizardBody} /></p>
+          <div class="modes">
+            {modes.map(({ name, pictures }) => (
+              <figure>
+                <figcaption>{name}</figcaption>
+                {pictures.map(([src, alt]) => <Image {src} {alt} widths={[480, 800, 1188]} sizes="(min-width: 1240px) 440px, (min-width: 700px) 45vw, 92vw" />)}
+              </figure>
+            ))}
+          </div>
+          <p class="note">{t.wizardNote}</p>
+        </section>
+
+        <section id="switch" aria-labelledby="switch-title">
+          <h2 id="switch-title">{t.switchTitle}</h2>
+          <dl class="keeps">{t.keeps.map(([name, body]) => <div><dt>{name}</dt><dd><Text text={body} /></dd></div>)}</dl>
+          <Code {language} id="silent" label={t.silentLabel} code={silent} wrap />
+        </section>
+
+        <section id="first" aria-labelledby="first-title">
+          <h2 id="first-title">{t.firstTitle}</h2>
+          <p><Text text={t.firstBody} /></p>
+          <Code {language} id="script" label="my-app.iss" code={script} script />
+          <p><Text text={t.firstCompile} /></p>
+          <Code {language} id="compile" label={t.firstCompileLabel} code={compile} wrap />
+          <p><Text text={t.firstHelp} /></p>
+        </section>
+
+        <section id="machines" aria-labelledby="machines-title">
+          <h2 id="machines-title">{t.machinesTitle}</h2>
+          <p><Text text={t.machinesBody} /></p>
+          <Code {language} id="ci" label={t.machinesLabel} code={ci} />
+          <ul class="facts">{t.machines.map(fact => <li><Text text={fact} /></li>)}</ul>
+        </section>
+
+        <section id="native-shell" aria-labelledby="native-shell-title">
+          <h2 id="native-shell-title">{t.nshTitle}</h2>
+          <p><Text text={t.nshBody} /></p>
+          <Code {language} id="nsh-package" label={t.nshLabel} code={nshPackage} wrap />
+        </section>
+
+        <section id="differences" aria-labelledby="differences-title">
+          <h2 id="differences-title">{t.differencesTitle}</h2>
+          <p><Text text={t.differencesBody} /></p>
+          <table>
+            <thead><tr>{t.differencesHead.map(head => <th scope="col">{head}</th>)}</tr></thead>
+            <tbody>{t.differences.map(([subject, inno, nsh]) => <tr><th scope="row"><Text text={subject} /></th><td>{inno}</td><td>{nsh}</td></tr>)}</tbody>
+          </table>
+          <p><Text text={t.differencesArchitecture} /></p>
+          <p><Text text={t.differencesMore} /></p>
+        </section>
+
+        <section id="get" aria-labelledby="get-title">
+          <h2 id="get-title">{t.getTitle}</h2>
+          {released ? (
+            <p><Text text={t.downloadBody} /></p>
+            <ul class="downloads">{downloads.map(({ system, processor, file }) => (
+              <li><span><strong>{system}</strong> {processor}</span><a class="button primary" href={`${releases}/latest/download/${file}`} aria-label={`${t.download} ${file}`}>{t.download}</a></li>
+            ))}</ul>
+            <p><a href={`${releases}/latest/download/${checksums}`}>{t.checksums}</a> <a class="next" href={releases}>{t.allReleases}</a></p>
+          ) : (
+            <p><Text text={t.sourceBody} /></p>
+            <p class="action"><a class="button primary" href={buildGuide}>{t.build}</a></p>
+          )}
+        </section>
+      </main>
+
+      <footer>
+        <ul>
+          <li><a href={repo}>GitHub</a></li>
+          <li><a href={file('docs/design.md')}>{t.docs}</a></li>
+          <li><a href={file('CONTRIBUTING.md')}>{t.contribute}</a></li>
+          <li><a href={`${repo}/issues`}>{t.issues}</a></li>
+          <li><a href={file('LICENSE')}>{t.license}</a></li>
+        </ul>
+        <p><Text text={t.footer} /> <Text text={t.pascal} /></p>
+      </footer>
+    </div>
+    <p id="status" class="sr-only" role="status" data-copied={t.copied} data-error={t.copyFailed}></p>
+
+    <script>
+      const root = document.documentElement;
+
+      // Theme: that of the system until the visitor chooses one.
+      const toggle = document.getElementById('theme-toggle')!;
+      const stored = () => { try { return localStorage.getItem('nsh-setup-mode'); } catch { return null; } };
+      const apply = (dark: boolean) => {
+        root.dataset.theme = dark ? 'dark' : 'light';
+        toggle.setAttribute('aria-pressed', String(dark));
+      };
+      apply(root.dataset.theme === 'dark');
+      toggle.addEventListener('click', () => {
+        const dark = root.dataset.theme !== 'dark';
+        try { localStorage.setItem('nsh-setup-mode', dark ? 'dark' : 'light'); } catch {}
+        apply(dark);
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => { if (!stored()) apply(event.matches); });
+
+      // Copy buttons.
+      const status = document.getElementById('status')!;
+      document.querySelectorAll<HTMLButtonElement>('button[data-copy]').forEach(button => {
+        const idle = button.textContent!;
+        let reset = 0;
+        button.addEventListener('click', async () => {
+          clearTimeout(reset);
+          try {
+            await navigator.clipboard.writeText(document.getElementById(button.dataset.copy!)!.textContent!);
+            button.textContent = status.textContent = status.dataset.copied!;
+            button.classList.add('copied');
+          } catch {
+            button.textContent = status.textContent = status.dataset.error!;
+          }
+          reset = window.setTimeout(() => {
+            button.textContent = idle;
+            status.textContent = '';
+            button.classList.remove('copied');
+          }, 2400);
+        });
+      });
+
+      // The panel marks the section that is being read.
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('.sections a')];
+      const sections = links.map(link => document.querySelector<HTMLElement>(link.hash)!);
+      const mark = () => {
+        const atEnd = innerHeight + scrollY >= root.scrollHeight - 2;
+        const current = atEnd ? sections.length - 1 : sections.findLastIndex(section => section.getBoundingClientRect().top < innerHeight / 3);
+        links.forEach((link, i) => i === current ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current'));
+      };
+      addEventListener('scroll', mark, { passive: true });
+      addEventListener('resize', mark);
+      mark();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+---
+// The compiler's parameters, which break only between one and the next.
+import { parameters } from '../lib/copy';
+---
+<span class="parameters">{parameters.split(' ').map((parameter, i) => <>{i > 0 && ' '}<span>{parameter}</span></>)}</span>

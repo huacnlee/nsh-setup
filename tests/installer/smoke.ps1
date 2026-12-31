@@ -100,7 +100,10 @@ Uninstall
 
 Write-Host '== global assembly cache'
 $library = "$Output\NshSetupSmoke.dll"
-[IO.File]::WriteAllBytes("$Output\key.snk", [Security.Cryptography.RSACryptoServiceProvider]::new(2048).ExportCspBlob($true))
+$blob = [Security.Cryptography.RSACryptoServiceProvider]::new(2048).ExportCspBlob($true)
+# The compiler wants a key for signatures (0x2400), and not one for the exchange of keys (0xa400).
+$blob[5] = 0x24
+[IO.File]::WriteAllBytes("$Output\key.snk", $blob)
 Set-Content "$Output\smoke.cs" 'public class Smoke {}'
 & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:library "/keyfile:$Output\key.snk" "/out:$library" "$Output\smoke.cs"
 Assert ($LASTEXITCODE -eq 0) 'the assembly compiles'

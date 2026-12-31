@@ -8,8 +8,12 @@
 
 #[cfg(windows)]
 mod screen;
+#[cfg(all(windows, feature = "testing"))]
+mod scripted;
 #[cfg(windows)]
 mod start;
+#[cfg(all(windows, feature = "testing"))]
+mod steps;
 
 #[cfg(windows)]
 fn main() {

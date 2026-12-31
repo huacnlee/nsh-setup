@@ -16,6 +16,8 @@ pub enum Target {
     Current,
     /// One with as many bits as Windows.
     Native,
+    /// A 32-bit program.
+    Bit32,
     /// A 32-bit program, for which `System32` is preferred to `SysWOW64`.
     Bit32PreferSystem32,
 }
@@ -63,7 +65,7 @@ impl Redirection {
                 path = new;
             }
         };
-        let target_is_64bit = target != Target::Bit32PreferSystem32;
+        let target_is_64bit = matches!(target, Target::Current | Target::Native);
         if is_64bit {
             if !target_is_64bit {
                 replace(&self.system32, &self.sys_native);
@@ -108,13 +110,16 @@ mod tests {
             r"C:\Windows\Sysnative",
         )
         .unwrap();
-        use Target::{Bit32PreferSystem32, Current, Native};
+        use Target::{Bit32, Bit32PreferSystem32, Current, Native};
         for (is_64bit, path, target, out) in [
             (true, r"System32\a", Current, r"System32\a"),
             (true, r"Sysnative\a", Current, r"System32\a"),
             (true, r"SysWOW64\a", Current, r"SysWOW64\a"),
             (true, r"System32\a", Bit32PreferSystem32, r"Sysnative\a"),
             (true, r"SysWOW64\a", Bit32PreferSystem32, r"System32\a"),
+            (true, r"System32\a", Bit32, r"Sysnative\a"),
+            (false, r"System32\a", Bit32, r"SysWOW64\a"),
+            (false, r"Sysnative\a", Bit32, r"Sysnative\a"),
             (false, r"System32\a", Current, r"SysWOW64\a"),
             (false, r"system32", Native, "SysWOW64"),
             (false, r"System32\a", Bit32PreferSystem32, r"System32\a"),

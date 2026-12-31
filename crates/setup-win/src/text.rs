@@ -44,3 +44,28 @@ pub(crate) unsafe fn from_pointer(text: *const u16) -> Vec<u16> {
         slice::from_raw_parts(text, length).to_vec()
     }
 }
+
+/// Compares two texts in the order of the user's language.
+#[cfg(windows)]
+pub fn compare(a: &str, b: &str, is_case_sensitive: bool) -> std::cmp::Ordering {
+    use windows_sys::Win32::Globalization::{
+        CSTR_EQUAL, CompareStringW, LOCALE_USER_DEFAULT, NORM_IGNORECASE,
+    };
+    let (a, b) = (wide(a), wide(b));
+    let flags = match is_case_sensitive {
+        true => 0,
+        false => NORM_IGNORECASE,
+    };
+    // SAFETY: the texts are as long as said.
+    let result = unsafe {
+        CompareStringW(
+            LOCALE_USER_DEFAULT,
+            flags,
+            a.as_ptr(),
+            a.len() as i32,
+            b.as_ptr(),
+            b.len() as i32,
+        )
+    };
+    result.cmp(&CSTR_EQUAL)
+}

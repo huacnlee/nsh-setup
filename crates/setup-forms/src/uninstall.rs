@@ -49,6 +49,8 @@ impl UninstallForm {
             *can_close = false;
         }
         title.clone_into(&mut tree[form].text);
+        // Where it is until it is shown, which scripts can read.
+        (tree[form].bounds.left, tree[form].bounds.top) = (191, 139);
         tree[this.outer_notebook].data = Data::Notebook(Some(this.inner_page));
         tree[this.inner_notebook].data = Data::Notebook(Some(this.installing_page));
         tree.set_weight(this.page_name_label, Weight::Bold);
@@ -65,7 +67,9 @@ impl UninstallForm {
             tree[this.bevel].is_visible = false;
         }
         let beveled = texts.text("BeveledLabel");
-        if !beveled.is_empty() {
+        if beveled.is_empty() {
+            tree.set_label(this.beveled_label, "*", metrics);
+        } else {
             tree.set_label(this.beveled_label, &format!(" {beveled} "), metrics);
             let mut bounds = tree[this.beveled_label].bounds;
             bounds.top = tree[this.bevel].bounds.top - (bounds.height - 1) / 2;

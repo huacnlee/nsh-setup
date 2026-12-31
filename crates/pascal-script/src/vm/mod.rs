@@ -130,6 +130,11 @@ impl Vm {
         &self.rt.program
     }
 
+    /// The program, for hosts that need it while the script runs.
+    pub fn shared_program(&self) -> Rc<Program> {
+        self.rt.program.clone()
+    }
+
     /// The procedures of the script with their numbers. The first one is the main
     /// block, `!MAIN`.
     pub fn procs(&self) -> impl Iterator<Item = (ProcId, &Proc)> {

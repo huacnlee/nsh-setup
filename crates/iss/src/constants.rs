@@ -184,7 +184,7 @@ pub fn check(text: &str, allowed: Allowed, visitor: &mut dyn Visitor) -> Result<
 fn check_one(constant: &str, allowed: Allowed, visitor: &mut dyn Visitor) -> Result<(), String> {
     if let Some(new) = renamed(constant) {
         visitor.renamed(constant, new);
-        return Ok(());
+        return check_one(new, allowed, visitor);
     }
     if constant == "\\" || GENERAL.contains(&constant) {
         return Ok(());
@@ -408,7 +408,10 @@ mod tests {
             run("{cm:Hello,{username},b}").1,
             ["user username", "cm Hello"]
         );
-        assert_eq!(run("{sendto}").1, ["renamed sendto usersendto"]);
+        assert_eq!(
+            run("{sendto}").1,
+            ["renamed sendto usersendto", "user usersendto"]
+        );
     }
 
     #[test]

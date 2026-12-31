@@ -113,6 +113,11 @@ impl Compiler<'_> {
         let code_page = str_to_int(value).and_then(|value| u16::try_from(value).ok());
         match code_page.filter(|page| *page == 0 || encoding::is_supported(*page)) {
             Some(code_page) => self.language_codes[index].code_page = code_page,
+            None if code_page.is_some_and(encoding::is_windows_only) => {
+                return Err(
+                    format!("LanguageCodePage={value} is only supported on Windows").into(),
+                );
+            }
             None => abort!(ENTRY_INVALID2, "LangOptions", name),
         }
         Ok(())
@@ -422,7 +427,7 @@ fn lines(name: &str) -> Section<'_> {
     }
 }
 
-fn language_name<'a>(values: &'a Values) -> Result<&'a str> {
+fn language_name(values: &Values) -> Result<&str> {
     let name = values.get("Name");
     if !is_valid_ident(name, false, false) {
         abort!(LANGUAGES_OR_IS_SIG_KEYS_BAD_NAME, "Name");

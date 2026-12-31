@@ -529,6 +529,11 @@ impl<'h> Engine<'h> {
                 .is_ok_and(|i| !i.is_dir)
     }
 
+    /// Whether the search for an include file ends at a name. As in `SearchPath` of Windows, this can be a directory.
+    fn is_found(&self, name: &str) -> bool {
+        self.host.file_info(name).is_ok()
+    }
+
     /// Reads an include file by the compiler's rules. The same file is only read once.
     fn load_file(&mut self, pp: usize, name: &str) -> Result<Rc<Vec<String>>> {
         let name = self.host.expand_path(name);
@@ -543,7 +548,7 @@ impl<'h> Engine<'h> {
         let lines = self
             .host
             .read(&name)
-            .map_err(|e| e.to_string())
+            .map_err(|e| crate::system_message(&e))
             .and_then(|data| {
                 let lines = split_lines(&decode_script(&data, self.host));
                 match lines.iter().position(|l| l.contains('\0')) {
@@ -609,6 +614,14 @@ impl<'h> Engine<'h> {
         for f in o.include_files.iter().filter(|f| !f.is_empty()) {
             self.reset_current(0);
             self.include_file(0, f, false, false)?;
+        }
+        if o.has_open_include_files {
+            return Err(Exc::Preproc {
+                msg: "Preprocess function failed with code 1".into(),
+                file: String::new(),
+                line: 0,
+                col: 0,
+            });
         }
 
         self.queue_lines(0, lines)?;
@@ -1329,9 +1342,9 @@ impl<'h> Engine<'h> {
             dirs.iter()
                 .filter(|d| !d.is_empty())
                 .map(|d| self.host.expand_path(&path::combine(d, &name)))
-                .find(|f| self.file_exists(f))
+                .find(|f| self.is_found(f))
         };
-        let Some(full) = full.filter(|f| self.file_exists(f)) else {
+        let Some(full) = full.filter(|f| self.is_found(f)) else {
             return Err(self.error(pp, &msg!(FILE_NOT_FOUND, name)));
         };
         if self.pps[pp]

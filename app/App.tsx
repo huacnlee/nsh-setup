@@ -9,6 +9,7 @@ import { forms, watchInstaller } from "./src/state/windows";
 function App() {
   watchInstaller();
   const parentOf = (form: Form) => {
+    if (!form.isModal) return undefined;
     const before = forms().findIndex((other) => other.id === form.id) - 1;
     const parent = forms()[before];
     return parent && windowId(parent.id);

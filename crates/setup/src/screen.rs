@@ -75,6 +75,14 @@ pub(crate) fn run(work: impl FnOnce(Box<dyn Screen>) -> i32 + Send + 'static) ->
     let engine = thread::Builder::new()
         .stack_size(STACK_SIZE)
         .spawn(move || {
+            #[cfg(feature = "testing")]
+            if let Some(steps) = crate::steps::Steps::from_environment() {
+                std::process::exit(work(Box::new(steps)));
+            }
+            #[cfg(feature = "testing")]
+            if let Some(windows) = crate::scripted::Windows::new() {
+                std::process::exit(work(Box::new(windows)));
+            }
             let code = work(Box::new(Windows {
                 remote,
                 start,
@@ -97,7 +105,21 @@ pub(crate) fn run(work: impl FnOnce(Box<dyn Screen>) -> i32 + Send + 'static) ->
     }
 }
 
+/// Writes what NSH logs to the file that `NSH_SETUP_TRACE` names.
+#[cfg(feature = "testing")]
+fn trace() {
+    let file =
+        std::env::var_os("NSH_SETUP_TRACE").and_then(|path| std::fs::File::create(path).ok());
+    if let Some(file) = file {
+        env_logger::Builder::from_default_env()
+            .target(env_logger::Target::Pipe(Box::new(file)))
+            .init();
+    }
+}
+
 fn show() -> ExitCode {
+    #[cfg(feature = "testing")]
+    trace();
     // The controls that `app/src/ui` is made of.
     let controls = [parts::core, parts::select, parts::tree];
     set_ui_sets(vec![

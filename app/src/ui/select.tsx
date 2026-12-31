@@ -8,6 +8,11 @@ const open = signal(0);
 /** Whether a list is open, which takes the keys of its window. */
 export const isListOpen = () => open() > 0;
 
+/** Counts a list that opened or closed. */
+export function trackList(isOpen: boolean) {
+  open.update((count) => Math.max(0, count + (isOpen ? 1 : -1)));
+}
+
 /** A choice from a list that opens. */
 export function Select(props: {
   items: string[];
@@ -32,7 +37,7 @@ export function Select(props: {
       disabled={props.disabled}
       accessibilityLabel={props.label}
       onFocusIn={props.onFocus}
-      onOpenChange={(e) => open.update((count) => Math.max(0, count + (e.open ? 1 : -1)))}
+      onOpenChange={(e) => trackList(e.open)}
       onChange={(e) => e.value !== null && props.onChange(Number(e.value))}
       offset={4}
       cover={false}

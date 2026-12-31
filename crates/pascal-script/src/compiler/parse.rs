@@ -317,7 +317,7 @@ impl Compiler {
             Expr::Bin(op, a, b) => {
                 let a = self.eval(*a)?;
                 let b = self.eval(*b)?;
-                self.const_bin(&a, &b, op, Position::default())?
+                self.const_bin(&a, &b, op, self.pos())?
             }
         })
     }
@@ -424,13 +424,18 @@ impl Compiler {
                 types: true,
                 ..Names::default()
             };
+            if self.is_duplicate(&upper, types) {
+                return self.fail(Error::DuplicateIdentifier(member));
+            }
             let others = Names {
                 procs: true,
                 vars: true,
                 consts: true,
                 ..Names::default()
             };
-            if self.is_duplicate(&upper, types) || self.is_duplicate(&upper, others) {
+            if self.is_duplicate(&upper, others) {
+                // The original finds this one while it registers the constant, and loses the place.
+                self.is_unplaced = true;
                 return self.fail(Error::DuplicateIdentifier(member));
             }
             self.env.push_const(&member, Value::int(ty, count as i64));

@@ -37,18 +37,13 @@ pub(crate) fn parse(spec: &str) -> Result<DllImport, &'static str> {
     let (dll, flags) = match rest.strip_prefix('"') {
         Some(quoted) => match quoted.split_once('"') {
             Some((dll, flags)) => (dll, flags.strip_prefix(' ').unwrap_or(flags)),
+            // Without the second quote, the original takes no name, and all of this for flags.
+            None if quoted.contains(' ') => ("", quoted),
             None => (quoted, ""),
         },
         None => rest.split_once(' ').unwrap_or((rest, "")),
     };
     let (conv, flags) = flags.split_once(' ').unwrap_or((flags, ""));
-    let conv = match conv.to_ascii_uppercase().as_str() {
-        "STDCALL" | "" => CallConv::Stdcall,
-        "CDECL" => CallConv::Cdecl,
-        "REGISTER" => CallConv::Register,
-        "PASCAL" => CallConv::Pascal,
-        _ => return Err("Invalid Calling Convention"),
-    };
     let (mut delay_load, mut altered_search_path) = (false, false);
     let mut rest = flags;
     while !rest.is_empty() {
@@ -60,6 +55,13 @@ pub(crate) fn parse(spec: &str) -> Result<DllImport, &'static str> {
         }
         rest = next;
     }
+    let conv = match conv.to_ascii_uppercase().as_str() {
+        "STDCALL" | "" => CallConv::Stdcall,
+        "CDECL" => CallConv::Cdecl,
+        "REGISTER" => CallConv::Register,
+        "PASCAL" => CallConv::Pascal,
+        _ => return Err("Invalid Calling Convention"),
+    };
 
     let (scope, dll) = if let Some(dll) = dll.strip_prefix("setup:") {
         (DllScope::SetupOnly, dll)

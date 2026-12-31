@@ -9,6 +9,9 @@ pub mod app;
 #[cfg(windows)]
 pub mod applications;
 #[cfg(windows)]
+pub mod archive;
+pub mod archive_formats;
+#[cfg(windows)]
 mod browse;
 #[cfg(windows)]
 pub mod code;
@@ -17,9 +20,14 @@ pub mod command_line;
 pub mod conditions;
 #[cfg(windows)]
 pub mod constants;
+pub mod delphi;
 #[cfg(windows)]
 pub mod dotnet;
+#[cfg(windows)]
+pub mod download;
 pub mod error;
+#[cfg(windows)]
+mod events;
 #[cfg(windows)]
 pub mod extract;
 #[cfg(windows)]
@@ -30,6 +38,7 @@ pub mod forms;
 pub mod install;
 #[cfg(windows)]
 pub mod log;
+pub mod memo_lines;
 pub mod messages;
 pub mod path;
 pub mod redirect;
@@ -39,8 +48,10 @@ pub mod register_servers;
 pub mod run;
 #[cfg(windows)]
 pub mod setup;
+pub mod string_list;
 #[cfg(windows)]
 pub mod system;
+pub mod throttle;
 #[cfg(windows)]
 pub mod ui;
 #[cfg(windows)]
@@ -49,6 +60,7 @@ pub mod undo;
 pub mod uninstall;
 pub mod uninstall_log;
 pub mod uninstall_messages;
+pub mod url;
 #[cfg(windows)]
 pub mod wizard;
 

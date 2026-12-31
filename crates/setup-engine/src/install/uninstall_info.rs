@@ -15,7 +15,7 @@ use setup_win::{
     system::Time,
 };
 
-use super::{Installation, UninstallerFile, dirs::MakeDir, file::add_period};
+use super::{Installation, UninstallerFile, dirs::MakeDir};
 use crate::{
     Error, Result, VERSION,
     app::{bits, yes_no},
@@ -30,7 +30,7 @@ pub fn key_base_name(app_id: &str) -> String {
     // Old versions of Windows ignored long names.
     if app_id.encode_utf16().count() > 57 && app_id.bytes().all(|byte| byte <= 126) {
         let checksum = crc32fast::hash(app_id.as_bytes());
-        return format!("{}~{checksum:08x}", &app_id[..48]);
+        return format!("{}~{checksum:08X}", &app_id[..48]);
     }
     app_id.to_owned()
 }
@@ -175,7 +175,7 @@ impl Installation<'_, '_> {
                 continue;
             }
             let messages = self.cx.messages.clone();
-            let failed = add_period(self.cx.windows_error("MoveFileEx", code).text());
+            let failed = self.cx.windows_error("MoveFileEx", code).sentence();
             let operation = messages.get("ErrorReplacingExistingFile");
             let question = Question {
                 instruction: messages.get("RetryCancelSelectAction"),
@@ -189,6 +189,7 @@ impl Installation<'_, '_> {
                 ],
                 verification: "",
                 right_to_left: false,
+                shield: Answer::FAILED,
             };
             if self.cx.ask(&question, Some(Answer::CANCEL)).0 != Answer::RETRY {
                 return Err(Error::Abort);

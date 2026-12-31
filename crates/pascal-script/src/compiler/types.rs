@@ -173,6 +173,8 @@ pub(crate) struct Env {
     pub classes: Vec<ClassDef>,
     pub interfaces: Vec<InterfaceDef>,
     pub vars: Vec<ImportedVar>,
+    /// The first type that the host has added.
+    pub first_registered: Option<String>,
     /// The names of the attributes with one field, a string.
     pub attributes: Vec<String>,
     pub bool_type: TypeId,

@@ -9,11 +9,14 @@ use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
     Foundation::{HANDLE, HWND, WAIT_OBJECT_0},
     UI::WindowsAndMessaging::{
-        DispatchMessageW, GetForegroundWindow, GetWindowThreadProcessId, MSG,
-        MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, PostMessageW, QS_ALLINPUT,
-        SendNotifyMessageW, TranslateMessage,
+        BringWindowToTop, DispatchMessageW, FindWindowW, GetForegroundWindow,
+        GetWindowThreadProcessId, IsIconic, MSG, MsgWaitForMultipleObjects, PM_REMOVE,
+        PeekMessageW, PostMessageW, QS_ALLINPUT, RegisterWindowMessageW, SW_RESTORE, SendMessageW,
+        SendNotifyMessageW, SetForegroundWindow, ShowWindow, TranslateMessage,
     },
 };
+
+use crate::text::wide_zero;
 
 /// A window, by the 32 bits of its handle that count in any process.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -34,6 +37,60 @@ impl Window {
     pub fn post(self, message: u32, wparam: usize, lparam: isize) -> bool {
         // SAFETY: the message carries no pointers.
         unsafe { PostMessageW(self.handle(), message, wparam, lparam) != 0 }
+    }
+}
+
+/// Finds a window by the name of its class, its title, or both.
+pub fn find_window(class: Option<&str>, title: Option<&str>) -> isize {
+    let class = class.map(wide_zero);
+    let title = title.map(wide_zero);
+    let pointer = |text: &Option<Vec<u16>>| text.as_ref().map_or(null(), |text| text.as_ptr());
+    // SAFETY: the texts end with a zero.
+    unsafe { FindWindowW(pointer(&class), pointer(&title)) as isize }
+}
+
+/// The number of a message that programs agree on by its name.
+pub fn register(name: &str) -> u32 {
+    // SAFETY: the text ends with a zero.
+    unsafe { RegisterWindowMessageW(wide_zero(name).as_ptr()) }
+}
+
+/// Sends a message to any window, and waits for the answer.
+///
+/// # Safety
+/// Pointers in the message must be valid.
+pub unsafe fn send(window: isize, message: u32, wparam: usize, lparam: isize) -> isize {
+    // SAFETY: as the caller says.
+    unsafe { SendMessageW(window as HWND, message, wparam, lparam) }
+}
+
+/// Puts a message into the queue of any window.
+///
+/// # Safety
+/// Pointers in the message must be valid.
+pub unsafe fn post(window: isize, message: u32, wparam: usize, lparam: isize) -> bool {
+    // SAFETY: as the caller says.
+    unsafe { PostMessageW(window as HWND, message, wparam, lparam) != 0 }
+}
+
+/// Sends a message to any window without waiting for an answer.
+///
+/// # Safety
+/// Pointers in the message must be valid.
+pub unsafe fn notify(window: isize, message: u32, wparam: usize, lparam: isize) -> bool {
+    // SAFETY: as the caller says.
+    unsafe { SendNotifyMessageW(window as HWND, message, wparam, lparam) != 0 }
+}
+
+/// Shows a window that is minimized, and puts it in front.
+pub fn bring_to_front(window: Window) {
+    // SAFETY: Windows checks the handle.
+    unsafe {
+        if IsIconic(window.handle()) != 0 {
+            ShowWindow(window.handle(), SW_RESTORE);
+        }
+        BringWindowToTop(window.handle());
+        SetForegroundWindow(window.handle());
     }
 }
 

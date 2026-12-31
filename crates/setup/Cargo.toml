@@ -8,7 +8,13 @@ license.workspace = true
 name = "Setup"
 path = "src/main.rs"
 
+[features]
+# For tests: writes what NSH logs to the file in NSH_SETUP_TRACE, and does what the files in NSH_SETUP_STEPS or
+# NSH_SETUP_INPUTS say in the place of a user.
+testing = ["dep:env_logger"]
+
 [target.'cfg(windows)'.dependencies]
+env_logger = { version = "0.11", default-features = false, optional = true }
 nsh-base = { version = "0.12.0", default-features = false }
 nsh-platform-windows = { version = "0.12.0", default-features = false, features = ["js"] }
 setup-engine.workspace = true

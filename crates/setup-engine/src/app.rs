@@ -25,6 +25,7 @@ use crate::{
     Error, Result,
     applications::Applications,
     command_line::{Mode, SetupParameters},
+    download::Login,
     forms::SharedForms,
     log::Log,
     messages::Messages,
@@ -139,6 +140,8 @@ pub struct App {
     pub uninstall_exe: String,
     /// The `DestName` and `Source` of the file whose functions of the script run.
     pub current_file: (String, String),
+    /// What the script has open.
+    pub code: crate::code::State,
     /// Whether Windows has to be restarted.
     pub needs_restart: bool,
     /// Whether to restart it at the end.
@@ -147,6 +150,12 @@ pub struct App {
     pub created_icon: bool,
     /// Files to delete at the end.
     pub delete_files: Vec<String>,
+    /// What is known about archives.
+    pub archives: crate::archive::Archives,
+    /// The user for downloads of the script.
+    pub download_login: Login,
+    /// Whether the window reacts while something is downloaded or extracted for the script.
+    pub processes_messages: bool,
     /// Directories to remove at the end.
     pub delete_dirs: Vec<String>,
     /// Whether the user cancelled while files were installed.
@@ -247,10 +256,14 @@ impl App {
             sizes: Sizes::default(),
             uninstall_exe: String::new(),
             current_file: Default::default(),
+            code: Default::default(),
             needs_restart: false,
             restarts_windows: false,
             created_icon: false,
             delete_files: Vec::new(),
+            archives: Default::default(),
+            download_login: Login::default(),
+            processes_messages: false,
             delete_dirs: Vec::new(),
             cancelled: false,
             exit_code: 0,
@@ -352,7 +365,7 @@ impl App {
             ));
             return (default, false);
         }
-        self.log(format!("Message box ({buttons}):\r\n{text}"));
+        self.log_message_box(question.buttons, text);
         let title = self.title().to_owned();
         let question = Question {
             caption: match question.caption {
@@ -377,6 +390,14 @@ impl App {
         (answer, checked)
     }
 
+    /// Logs that a message box is shown.
+    pub fn log_message_box(&mut self, buttons: Buttons, text: &str) {
+        self.log(format!(
+            "Message box ({}):\r\n{text}",
+            buttons_name(buttons)
+        ));
+    }
+
     /// Shows a plain message box.
     pub fn message_box(
         &mut self,
@@ -395,6 +416,7 @@ impl App {
             labels: &[],
             verification: "",
             right_to_left: false,
+            shield: Answer::FAILED,
         };
         self.ask(&question, default).0
     }
@@ -414,7 +436,7 @@ impl App {
     /// Shows an error that does not stop anything.
     pub fn show_error(&mut self, error: &Error) {
         if let Error::Message(text) = error {
-            self.show_error_text(text);
+            self.show_error_text(&crate::delphi::add_period(text));
         }
     }
 
@@ -422,7 +444,7 @@ impl App {
     pub fn show_final_error(&mut self, error: &Error) {
         match error {
             Error::Abort => self.log("Caught EAbort exception."),
-            Error::Message(text) => self.show_error_text(text),
+            Error::Message(text) => self.show_error_text(&crate::delphi::add_period(text)),
         }
     }
 
@@ -439,6 +461,7 @@ impl App {
             labels: &labels,
             verification: "",
             right_to_left: false,
+            shield: Answer::FAILED,
         };
         match self.ask(&question, Some(Answer::ABORT)).0 {
             Answer::RETRY => Ok(false),
@@ -508,6 +531,7 @@ impl App {
                 }
             },
         };
+        self.archives.unload_library();
         if !deleter.delete(&directory) {
             self.log(format!("Failed to remove temporary directory: {directory}"));
         }

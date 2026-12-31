@@ -382,10 +382,7 @@ impl Host for StdHost<'_> {
     fn open(&self, p: &str) -> io::Result<Box<dyn ReadSeek>> {
         let native = path::to_native(p)?;
         if native.is_dir() {
-            return Err(io::Error::new(
-                io::ErrorKind::IsADirectory,
-                "Is a directory",
-            ));
+            return Err(io::ErrorKind::IsADirectory.into());
         }
         Ok(Box::new(io::BufReader::new(std::fs::File::open(native)?)))
     }

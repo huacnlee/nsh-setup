@@ -42,7 +42,7 @@ use crate::{
     messages::{Messages, format},
     path,
     system::System,
-    ui::{Event, Question, ask_with_box},
+    ui::{Question, ask_with_box},
     wizard::{Step, Tree},
 };
 
@@ -89,6 +89,7 @@ pub(crate) fn show_early_error(caption: &str, text: &str) {
         labels: &[],
         verification: "",
         right_to_left: false,
+        shield: Answer::FAILED,
     };
     ask_with_box(&question, setup_win::dialogs::front_window());
 }
@@ -161,7 +162,7 @@ pub(crate) fn command_tail() -> String {
 }
 
 /// The digest of the renames that Windows does at its next start.
-fn pending_renames() -> [u8; 32] {
+pub(crate) fn pending_renames() -> [u8; 32] {
     let mut hash = Sha256::new();
     let key = r"SYSTEM\CurrentControlSet\Control\Session Manager";
     if let Ok(key) = Key::open(View::Default, Root::LOCAL_MACHINE, key, Access::Read) {
@@ -324,6 +325,7 @@ impl Installer {
         self.cx().choose_language(matched)?;
         self.check_system(privileges)?;
         self.app.create_temp_dir()?;
+        self.app.load_archive_library()?;
         let mut cx = self.cx();
         cx.start_applications();
         self.start_script()?;
@@ -420,6 +422,7 @@ impl Installer {
         }
         self.vm = None;
         let app = &mut self.app;
+        app.close_script();
         for file in std::mem::take(&mut app.delete_files) {
             let _ = files::delete(&file);
         }
@@ -572,6 +575,7 @@ impl App {
             labels: &[messages.get(first), messages.get(second)],
             verification: "",
             right_to_left: false,
+            shield: Answer::FAILED,
         };
         match self.ask(&question, None).0 {
             Answer::YES => Ok(!prefers_user),
@@ -852,9 +856,7 @@ impl Cx<'_> {
     fn measure_external_files(&mut self) {
         let setup = self.setup.clone();
         for (index, file) in setup.files.iter().enumerate() {
-            let skipped = FileOptions::EXTERNAL_SIZE_PRESET
-                | FileOptions::DOWNLOAD
-                | FileOptions::EXTRACT_ARCHIVE;
+            let skipped = FileOptions::EXTERNAL_SIZE_PRESET | FileOptions::DOWNLOAD;
             if file.location.is_some() || file.options.intersects(skipped) {
                 continue;
             }
@@ -871,7 +873,17 @@ impl Cx<'_> {
                 let recurses = file
                     .options
                     .contains(FileOptions::RECURSE_SUB_DIRS_EXTERNAL);
-                let size = external_size(&source, "", &excludes(file), recurses);
+                let excludes = excludes(file);
+                let size = match file.options.contains(FileOptions::EXTRACT_ARCHIVE) {
+                    // What is wrong with an archive shows when it is extracted.
+                    true => self
+                        .expand(&file.extract_archive_password)
+                        .and_then(|password| {
+                            self.archive_size(&source, &password, recurses, &excludes)
+                        })
+                        .unwrap_or_default(),
+                    false => external_size(&source, "", &excludes, recurses),
+                };
                 Rc::make_mut(&mut self.app.setup).files[index].external_size = size;
             }
         }
@@ -881,72 +893,11 @@ impl Cx<'_> {
     fn run_wizard(&mut self) -> Result<()> {
         if self.mode == Mode::Normal {
             self.open_first_page()?;
-            self.wizard.is_visible = true;
-            self.publish();
+            self.show_wizard(true);
         } else {
             self.go_through_pages()?;
         }
-        while !self.wizard.is_done {
-            let event = self.ui.wait_event();
-            if let Err(error) = self.handle(event) {
-                self.show_error(&error);
-            }
-        }
-        Ok(())
-    }
-
-    /// Does what the user wants.
-    fn handle(&mut self, event: Event) -> Result<()> {
-        let toggles = |list: &mut crate::check_list::CheckList, index: usize| {
-            if list.items.get(index).is_some_and(|item| item.is_enabled) {
-                list.toggle(index);
-            }
-        };
-        match event {
-            Event::Next => return self.next(),
-            Event::Back => return self.back(),
-            Event::Cancel => return self.cancel(),
-            Event::LicenseAccepted(accepted) => {
-                self.wizard.is_license_accepted = accepted;
-                self.update_buttons();
-            }
-            Event::Password(text) => self.wizard.password = text,
-            Event::UserName(text) => {
-                self.wizard.user_name = text;
-                self.check_serial();
-            }
-            Event::UserOrganization(text) => {
-                self.wizard.user_organization = text;
-                self.check_serial();
-            }
-            Event::UserSerial(text) => {
-                self.wizard.user_serial = text;
-                self.check_serial();
-            }
-            Event::Dir(text) => self.wizard.dir = text,
-            Event::Group(text) => self.wizard.group = text,
-            Event::BrowseDir => {
-                let options = self.setup.header.options;
-                self.browse_dir(options.contains(HeaderOptions::APPEND_DEFAULT_DIR_NAME));
-            }
-            Event::BrowseGroup => {
-                let options = self.setup.header.options;
-                self.browse_group(options.contains(HeaderOptions::APPEND_DEFAULT_GROUP_NAME));
-            }
-            Event::NoIcons(checked) => self.wizard.no_icons = checked,
-            Event::Type(index) => self.change_type(index)?,
-            Event::Component(index) => {
-                let items = &self.wizard.components.items;
-                if items.get(index).is_some_and(|item| item.is_enabled) {
-                    self.toggle_component(index)?;
-                }
-            }
-            Event::Task(index) => toggles(&mut self.wizard.tasks, index),
-            Event::Run(index) => toggles(&mut self.wizard.run_list, index),
-            Event::Preparing(accepts) => self.wizard.preparing.accepts = accepts,
-            Event::Restart(restarts) => self.wizard.restarts = restarts,
-        }
-        self.publish();
+        self.run_events();
         Ok(())
     }
 
@@ -1032,10 +983,7 @@ impl Cx<'_> {
         choice.tasks = tasks;
         choice.deselected_tasks = deselected_tasks;
         self.save_choice();
-        if self.mode == Mode::Silent {
-            self.wizard.is_visible = true;
-        }
-        self.publish();
+        self.show_wizard(self.wizard.is_visible || self.mode == Mode::Silent);
 
         self.set_step(Step::Install, true)?;
         let changes_environment = self.evaluate_directive(&header.changes_environment)?;
@@ -1056,8 +1004,7 @@ impl Cx<'_> {
             system::refresh_environment();
         }
         if self.mode != Mode::Normal {
-            self.wizard.is_visible = false;
-            self.publish();
+            self.show_wizard(false);
         }
         let answer = yes_no(self.needs_restart);
         self.log(format!("Need to restart Windows? {answer}"));
@@ -1092,10 +1039,7 @@ impl Cx<'_> {
         let before = checks.then(pending_renames);
         let was_visible = self.wizard.is_visible;
         let result = self.run_each_program(&setup, was_visible);
-        if self.wizard.is_visible != was_visible {
-            self.wizard.is_visible = was_visible;
-            self.publish();
-        }
+        self.show_wizard(was_visible);
         if before.is_some_and(|before| before != pending_renames()) {
             self.needs_restart = true;
         }
@@ -1119,10 +1063,7 @@ impl Cx<'_> {
             };
             self.set_status(&status);
             let shows = was_visible && !entry.options.contains(RunOptions::HIDE_WIZARD);
-            if self.wizard.is_visible != shows {
-                self.wizard.is_visible = shows;
-                self.publish();
-            }
+            self.show_wizard(shows);
             self.before(&entry.conditions);
             self.run_program(entry);
             self.after(&entry.conditions);
@@ -1156,8 +1097,7 @@ impl Cx<'_> {
     /// Does what the last button does. `from_preparing` is whether the installation could not start.
     pub(crate) fn finish(&mut self, from_preparing: bool) {
         const PREPARE_FAILED_NEEDS_RESTART: i32 = 8;
-        self.wizard.is_visible = false;
-        self.publish();
+        self.show_wizard(false);
         if !from_preparing && !self.needs_restart {
             self.run_chosen_programs();
         } else {

@@ -117,7 +117,10 @@ impl Builtin<'_> {
             self.out.included_files.push(full.clone());
         }
         let failed = |m: String| error(file, line, msg!(ERROR_OPENING_INCLUDE_FILE, full, m));
-        let data = self.host.read(&full).map_err(|e| failed(e.to_string()))?;
+        let data = self
+            .host
+            .read(&full)
+            .map_err(|e| failed(crate::system_message(&e)))?;
         let lines = split_lines(&decode_script(&data, self.host));
         if let Some(i) = lines.iter().position(|l| l.contains('\0')) {
             return Err(failed(msg!(ILLEGAL_NULL_CHAR, i + 1)));

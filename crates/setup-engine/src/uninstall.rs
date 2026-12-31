@@ -247,6 +247,7 @@ impl Process {
             .map(|script| vm = script)
             .and_then(|()| self.uninstall(app, &mut vm, &mut log, file));
         drop(vm);
+        app.close_script();
         app.remove_temp_dir();
         if restarts? {
             app.log("Restarting Windows.");
@@ -274,7 +275,7 @@ impl Process {
         if let Err(error) = &result {
             cx.show_final_error(error);
         }
-        cx.show_uninstall_form(false);
+        cx.free_uninstall_form();
         if let Err(error) = cx.run_event("DeinitializeUninstall", &[]) {
             cx.log("DeinitializeUninstall raised an exception.");
             cx.show_error(&error);
@@ -317,13 +318,14 @@ impl Process {
 
         let ui = cx.ui.clone();
         cx.create_uninstall_form(&name);
+        cx.create_wizard_objects()?;
         cx.run_event("InitializeUninstallProgressForm", &[])
             .inspect_err(|_| {
                 cx.app
                     .log("InitializeUninstallProgressForm raised an exception (fatal).");
             })?;
         if cx.mode != Mode::VerySilent {
-            cx.show_uninstall_form(true);
+            cx.show_uninstall_form()?;
         }
         cx.set_uninstall_step(Step::Uninstall, true)?;
 
@@ -366,7 +368,7 @@ impl Process {
                 messages::sleep(10);
             }
         }
-        cx.show_uninstall_form(false);
+        cx.free_uninstall_form();
         cx.set_uninstall_step(Step::PostUninstall, false)?;
 
         let mut restarts = false;

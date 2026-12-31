@@ -15,7 +15,7 @@ use windows_sys::Win32::{
 };
 
 /// The number of an error.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Code(pub u32);
 
 /// The result of a function of Windows.
@@ -44,7 +44,7 @@ impl Code {
         }
     }
 
-    /// What Windows says about the error.
+    /// What Windows says about the error, without the period at the end.
     pub fn describe(self) -> String {
         let mut text = [0; 1024];
         let flags = FORMAT_MESSAGE_FROM_SYSTEM
@@ -63,7 +63,7 @@ impl Code {
             )
         };
         String::from_utf16_lossy(&text[..length as usize])
-            .trim_end()
+            .trim_end_matches(|character| character <= ' ' || character == '.')
             .to_owned()
     }
 }

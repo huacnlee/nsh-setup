@@ -214,12 +214,15 @@ impl Compiler<'_> {
                 Err(mpsc::RecvTimeoutError::Timeout) => {
                     self.host.progress(Progress::default());
                     // A program that the tool leaves running may keep the pipes open.
-                    if let Some(status) = child.try_wait().map_err(|error| error.to_string())? {
+                    if let Some(status) = child
+                        .try_wait()
+                        .map_err(|error| ispp::system_message(&error))?
+                    {
                         break status;
                     }
                 }
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    break child.wait().map_err(|error| error.to_string())?;
+                    break child.wait().map_err(|error| ispp::system_message(&error))?;
                 }
             }
         };

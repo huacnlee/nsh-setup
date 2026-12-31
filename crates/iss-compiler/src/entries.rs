@@ -896,8 +896,12 @@ impl Compiler<'_> {
                     abort!(PARAM_CONFLICT, "KeyFile", name);
                 }
             }
-            let data = std::fs::read(path::on_disk(&key_file))
-                .map_err(|error| format!("Cannot open file \"{key_file}\". {error}"))?;
+            let data = std::fs::read(path::on_disk(&key_file)).map_err(|error| {
+                format!(
+                    "Cannot open file \"{key_file}\". {}",
+                    ispp::system_message(&error)
+                )
+            })?;
             match PublicKey::parse(issig::decode(&data)) {
                 Some(key) => key,
                 None => abort!(IS_SIG_KEYS_BAD_KEY_FILE),

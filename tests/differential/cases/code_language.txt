@@ -1,0 +1,1213 @@
+The language of [Code].
+== mutated statements
+-- mutate
+[Code]
+procedure Test(const S: String; var N: Integer);
+var
+  I, J: Integer;
+begin
+  for I := 0 to 10 do begin
+    if (I > 3) and not (N = 2) then
+      Continue
+    else if I in [1, 3..5] then
+      Break;
+    N := N + I * 2 - 1;
+  end;
+  while N <> 0 do
+    Dec(N);
+  repeat
+    Log(S + 'a' + #13#10 + IntToStr(N));
+  until N >= 3;
+  case N of
+    1: Exit;
+    2, 3: begin J := 1; Log('x') end;
+  else
+    J := 2;
+  end;
+end;
+== mutated declarations
+-- mutate
+[Code]
+const
+  A = 1;
+  B = 'text' + #9;
+type
+  TKind = (kOne, kTwo);
+  TSet = set of TKind;
+  TRec = record
+    X, Y: Integer;
+    Kind: TKind;
+  end;
+  TList = array of TRec;
+  TFixed = array[0..3] of String;
+  TProc = function(const S: String; N: Integer): Boolean;
+var
+  R: TRec;
+  L: TList;
+  F: TFixed;
+  P: TProc;
+function One(const S: String; N: Integer): Boolean; forward;
+function One(const S: String; N: Integer): Boolean;
+begin
+  Result := N = A;
+end;
+procedure Two;
+begin
+  SetArrayLength(L, 3);
+  L[0].X := R.Y;
+  F[1] := B;
+  P := @One;
+  if P(F[2], 5) then
+    R.Kind := kTwo;
+end;
+== mutated exceptions and classes
+-- mutate
+[Code]
+var
+  Page: TInputOptionWizardPage;
+procedure Click(Sender: TObject);
+begin
+  TNewButton(Sender).Caption := 'a';
+  with Sender as TNewButton do
+    Enabled := not Visible;
+end;
+procedure InitializeWizard;
+var
+  B: TNewButton;
+  V: Variant;
+begin
+  Page := CreateInputOptionPage(wpWelcome, 'a', 'b', 'c', True, False);
+  B := TNewButton.Create(Page);
+  B.Parent := Page.Surface;
+  B.OnClick := @Click;
+  Page.Values[0] := Page.CheckListBox.Items.Count > 1;
+  try
+    V := CreateOleObject('a.b');
+    V.Name(1).Text := V.Other;
+  except
+    MsgBox(GetExceptionMessage, mbError, MB_OK);
+  finally
+    B.Free;
+  end;
+end;
+== mutated externals and attributes
+-- mutate
+[Code]
+#ifdef UNICODE
+#define AW "W"
+#endif
+function Get(Buffer: String; Size: DWORD): DWORD;
+external 'GetTempPath{#AW}@kernel32.dll stdcall delayload setuponly';
+procedure Other(A: Integer); external 'b@files:c.dll cdecl';
+<event('InitializeWizard')>
+procedure Start;
+begin
+  Get('', 0);
+end;
+function NextButtonClick(PageID: Integer): Boolean;
+begin
+  Result := PageID <> 1;
+end;
+label Again;
+== statements
+[Code]
+procedure Test;
+var i, j: Integer; s: String; b: Boolean; c: Char; e: Extended; a: array of Integer; v: Variant; o: TObject; w: Word; y: Byte; l: Int64; u: UInt64; d: Cardinal; f: Single; n: AnsiString; k: Currency; t: TStringList; p: PAnsiChar;
+begin
+  @@
+end;
+-- each
+i := j
+i := 1.5
+i := e
+e := i
+e := 1e400
+e := 1e
+e := 1.
+e := .5
+i := 2147483647
+i := 2147483648
+i := -2147483648
+i := -2147483649
+i := 4294967295
+i := 4294967296
+i := $FFFFFFFF
+i := $100000000
+i := $
+i := %101
+i := &17
+l := 9223372036854775807
+l := 9223372036854775808
+l := -9223372036854775808
+l := 18446744073709551615
+l := 18446744073709551616
+u := 18446744073709551615
+u := -1
+d := 4294967295
+d := -1
+w := 65535
+w := 65536
+w := -1
+y := 255
+y := 256
+y := -1
+s := 'a'
+s := 'ab'
+s := ''
+s := ''''
+s := 'a
+s := 'a''b'
+s := #65
+s := #$41
+s := #65#66
+s := #
+s := #x
+s := #256
+s := #65535
+s := #65536
+s := 'a'#13'b'
+s := "a"
+s := c
+c := s
+c := 'a'
+c := 'ab'
+c := ''
+c := #65
+c := 65
+c := Chr(65)
+c := s[1]
+s[1] := c
+s[1] := 'a'
+s[1] := 'ab'
+s[1] := s
+s[0] := 'a'
+n := s
+s := n
+n[1] := 'a'
+p := n
+p := 'a'
+p := nil
+n := p
+b := True
+b := 1
+b := i
+i := b
+i := Ord(b)
+i := Integer(b)
+b := Boolean(i)
+b := i = j
+b := i = s
+b := s = s
+b := s = c
+b := s < s
+b := b = b
+b := b < b
+b := o = nil
+b := nil = nil
+b := nil = o
+b := o = o
+b := o < o
+b := v = 1
+b := v = s
+b := a = a
+b := a = nil
+b := not i
+b := not b
+i := not i
+i := not e
+i := -s
+i := -b
+i := - - i
+i := +i
+i := + i
+e := -e
+i := i / j
+e := i / j
+i := i div j
+i := i mod j
+i := e div j
+i := i div 0
+i := i mod 0
+i := 1 div 0
+e := 1 / 0
+e := 1.0 / 0.0
+i := i and j
+i := i or j
+i := i xor j
+i := i shl j
+i := i shr j
+b := b and b
+b := b or b
+b := b xor b
+b := b and i
+b := b shl b
+i := e and e
+s := s + s
+s := s + c
+s := s + 1
+s := s + i
+s := 1 + s
+s := s - s
+s := s * 2
+c := c + c
+s := c + c
+s := 'a' + 1
+i := i + s
+i := i + b
+i := i + e
+i := i + c
+i := i + v
+v := i
+v := s
+v := b
+v := o
+v := e
+v := a
+v := l
+v := v + 1
+v := v.a
+v := v.a.b
+v.a := 1
+v.a(1, 'b')
+v.a(1).b := 2
+v.a[1] := 2
+v := v[1]
+v[1] := v
+i := v
+s := v
+b := v
+o := v
+o := nil
+o := i
+i := o
+o := t
+t := o
+t := TStringList(o)
+t := o as TStringList
+o := o as i
+b := o is TStringList
+b := t is TObject
+b := i is TObject
+o := TObject
+o := TStringList.Create
+o := TStringList
+t := TStringList.Create
+t := TStringList.Create(1)
+t := TObject.Create
+t := t.Create
+t.Create
+t.Free
+t.Free()
+t.Free(1)
+t.Add
+t.Add()
+t.Add('a')
+i := t.Add('a')
+s := t.Add('a')
+t[0] := 'a'
+s := t[0]
+t.Strings[0] := 'a'
+t.Strings := 'a'
+t.Count := 1
+t.Nope
+t.Nope := 1
+t.Text := t.Text + 'a'
+t.Text := 1
+t.OnChange := nil
+t.OnChange := @Test
+o.Text := 'a'
+a := a
+a := i
+a := [1, 2]
+a := []
+a := nil
+a[0] := 1
+a[0] := 's'
+a['x'] := 1
+a[0, 1] := 1
+a[0][1] := 1
+a[i] := a[j]
+a[] := 1
+a[0 := 1
+i := a
+SetArrayLength(a, 1)
+SetArrayLength(a)
+SetArrayLength(i, 1)
+i := GetArrayLength(a)
+i := GetArrayLength(i)
+i := Length(a)
+i := Length(s)
+i := Length(i)
+SetLength(s, 3)
+SetLength(a, 3)
+SetLength(i, 3)
+i := Low(a)
+i := High(a)
+i := Low(i)
+i := High(i)
+i := High(Integer)
+i := High(TMsgBoxType)
+i := High(s)
+Inc(i)
+Inc(i, 2)
+Inc(i, 2, 3)
+Inc
+Inc(1)
+Inc(s)
+Inc(e)
+Inc(c)
+Dec(l)
+Dec(y, 3)
+i := Succ(i)
+i := Pred(i)
+c := Succ(c)
+b := Pred(b)
+i := Succ(1)
+i := Succ(s)
+i := Ord(c)
+i := Ord('a')
+i := Ord('ab')
+i := Ord(s)
+i := Ord(i)
+i := Ord(mbError)
+i := Ord(e)
+c := Chr(i)
+c := Chr(s)
+i := SizeOf(i)
+i := SizeOf(Integer)
+i := SizeOf(s)
+i := SizeOf(TRect)
+b := Assigned(o)
+b := Assigned(i)
+b := Assigned(a)
+b := Assigned(1)
+i := Abs(i)
+e := Abs(e)
+i := Round(e)
+i := Trunc(1.5)
+s := Copy(s, 1, 2)
+s := Copy(s, 1)
+s := Copy(a, 1, 2)
+s := IntToStr(i)
+s := IntToStr(s)
+s := IntToStr(e)
+s := IntToStr(b)
+s := IntToStr
+IntToStr(1)
+IntToStr
+Log(1)
+Log('a', 'b')
+Log
+Log()
+Log(s
+Log s
+s := Log('a')
+i
+1
+s
+'a'
+i;
+i = 1
+i == 1
+i =: 1
+i : = 1
+i := 
+:= 1
+i := i j
+i := (i
+i := i)
+i := ()
+i := (i, j)
+i := j :=  1
+i += 1
+;
+;;
+begin end
+begin begin end end
+begin ; end
+if b then
+if b then i := 1
+if b then i := 1 else i := 2
+if b then i := 1; else i := 2
+if b then else
+if i then i := 1
+if 1 then i := 1
+if s then i := 1
+if v then i := 1
+if b i := 1
+if then i := 1
+if True then i := 1
+if False then i := 1 else i := 2
+if not b then i := 1
+if (b) then i := 1
+if b and b or b then i := 1
+if i = 1 and j = 2 then i := 1
+if (i = 1) and (j = 2) then i := 1
+while b do i := 1
+while i do i := 1
+while b i := 1
+while b do
+while True do Break
+while False do i := 1
+repeat i := 1 until b
+repeat until b
+repeat i := 1; until b
+repeat i := 1; until i
+repeat i := 1
+repeat i := 1; j := 2 until b;
+for i := 1 to 2 do j := 1
+for i := 1 downto 2 do j := 1
+for i := 1 do j := 1
+for i := 1 to do j := 1
+for i := 1 to 2 j := 1
+for i = 1 to 2 do j := 1
+for i := 's' to 2 do j := 1
+for i := 1 to 's' do j := 1
+for i := 1 to e do j := 1
+for e := 1 to 2 do j := 1
+for s := 1 to 2 do j := 1
+for c := 'a' to 'z' do j := 1
+for b := False to True do j := 1
+for l := 1 to 2 do j := 1
+for a[0] := 1 to 2 do j := 1
+for 1 := 1 to 2 do j := 1
+for i in a do j := 1
+for var x := 1 to 2 do j := 1
+for i := 1 to 2 do i := 3
+for i := 1 to 2 do
+case i of 1: j := 1 end
+case i of 1: j := 1; end
+case i of 1: j := 1; 1: j := 2; end
+case i of 1, 2: j := 1; end
+case i of 1..5: j := 1; end
+case i of 1, 3..5: j := 1; else j := 2 end
+case i of 1: j := 1; else end
+case i of 1: j := 1 else j := 2; j := 3; end
+case i of end
+case i of else j := 1 end
+case i of j: j := 1; end
+case i of 's': j := 1; end
+case s of 'a': j := 1; 'bc': j := 2; end
+case c of 'a': j := 1; 'b'..'d': j := 2; end
+case b of True: j := 1; end
+case e of 1.5: j := 1; end
+case o of nil: j := 1; end
+case v of 1: j := 1; end
+case i of 1 j := 1; end
+case i 1: j := 1; end
+case i of 1: j := 1;
+Break
+Continue
+Exit
+Exit()
+Exit(1)
+exit; i := 1
+goto x
+label x
+x: i := 1
+try i := 1 except end
+try i := 1 except i := 2 end
+try i := 1 finally i := 2 end
+try i := 1 except i := 2 finally i := 3 end
+try i := 1 finally i := 2 except i := 3 end
+try except except end
+try i := 1 end
+try i := 1
+try except on E: Exception do i := 1 end
+except
+finally
+until
+else
+then
+end
+do i := 1
+raise
+raise o
+RaiseException('a')
+RaiseException(1)
+i := ExceptionType
+s := GetExceptionMessage
+with t do Add('a')
+with t do Count := 1
+with t, o do Add('a')
+with i do j := 1
+with do j := 1
+with t j := 1
+with TStringList.Create do Free
+with TStringList.Create do try Add('a') finally Free end
+inherited
+inherited Test
+Test
+Test()
+Test(1)
+Test := 1
+Result := 1
+Self := nil
+i := @i
+o := @o
+i^ := 1
+i := i^
+asm end
+var z: Integer
+const z = 1
+i := if b then 1 else 2
+i := Integer(s)
+i := Integer(e)
+i := Integer(c)
+i := Integer(o)
+i := Integer(mbError)
+i := Integer
+s := String(i)
+s := String(c)
+s := String(n)
+n := AnsiString(s)
+e := Extended(i)
+o := TObject(i)
+y := Byte(i)
+i := Nope(i)
+Nope
+Nope(1)
+Nope.a
+i := i.a
+i := s.a
+i := Integer.a
+i := TMsgBoxType(1)
+i := MaxInt + 1
+i := MaxInt * 2
+i := 1 + 2 * 3
+i := (1 + 2) * 3
+i := 1 shl 31
+i := 1 shl 32
+l := 1 shl 40
+k := 1.5
+k := i
+f := e
+f := 1.5
+e := k * f
+i := UInt64(1)
+i := l
+l := i
+l := i * l
+l := u
+u := l
+u := i
+d := i
+i := d
+i := w
+w := i
+b := d > i
+b := l > u
+b := i in [1, 2]
+b := i in [1..2]
+b := i in []
+b := i in [s]
+b := i in i
+b := c in ['a'..'z', '_']
+b := c in ['ab']
+b := i in [300]
+b := mbError in [mbError]
+i := FmtMessage('a', ['b'])
+s := FmtMessage('a', ['b'])
+s := FmtMessage('a', [1])
+s := FmtMessage('a', [])
+s := FmtMessage('a', s)
+s := Format('%d %s', [1, 'a'])
+s := Format('%d %s', [i, s, c, b, e, l, o])
+s := Format('%d', 1)
+s := Format('%d', [])
+s := Format('%d')
+MsgBox('a', mbError, MB_OK)
+MsgBox('a', 1, MB_OK)
+MsgBox('a', mbError, 'x')
+i := MsgBox('a', mbError, MB_OK or MB_YESNO)
+WizardForm.Nope := 1
+WizardForm.Caption := 'a'
+wizardform.caption := 1
+WizardForm := nil
+MaxInt := 1
+True := False
+i := wpWelcome
+wpWelcome := i
+s := {comment} 'a'
+s := (* comment *) 'a'
+s := 'a' // comment
+{ s := 'a'
+(* s := 'a'
+{ a { b } c } s := 'a'
+i := 1 // }
+s := 'ä€𝄞'
+c := 'ä'
+c := '€'
+c := '𝄞'
+ä := 1
+i := ä
+i := 1!
+i := 1 ? 2
+i := 1 % 2
+i := 1 & 2
+i := 1 | 2
+i := ~1
+\i := 1
+i := 1 }
+i := 1 *)
+i := '1'
+i := 0x10
+i := 1_000
+i := 1a
+i := 1 .. 2
+i := [1]
+b := i <> j <> b
+b := i >= j
+b := i => j
+b := i != j
+b := i >< j
+I := J
+BEGIN I := 1 END
+&i := 1
+== declarations
+[Code]
+@@
+-- each
+
+;
+x
+begin end.
+begin end;
+begin
+end.
+var
+var x
+var x:
+var x: Integer
+var x: Integer;
+var x: Integer; x: String;
+var x, x: Integer;
+var x, y;
+var x: Nope;
+var x: 1;
+var x: Integer = 1;
+var X: Integer; var x: String;
+var Integer: String;
+var Log: String;
+var Test: Integer; procedure Test; begin end;
+var begin: Integer;
+var 1x: Integer;
+var x y: Integer;
+var x: Integer; y: String; procedure T; begin x := y end;
+var x: array[1..2] of Integer;
+var x: array[2..1] of Integer;
+var x: array[1..1] of Integer; procedure T; begin x[2] := 1 end;
+var x: array[1..2, 3..4] of Integer; procedure T; begin x[1, 3] := 1 end;
+var x: array[1..2, 3..4] of Integer; procedure T; begin x[1][3] := 1 end;
+var x: array[1..2] of array of String; procedure T; begin x[1][3] := 1 end;
+var x: array[Boolean] of Integer;
+var x: array[5] of Integer;
+var x: array['a'..'b'] of Integer;
+var x: array[0..100000000] of Integer;
+var x: array[-1..1] of Integer; procedure T; begin x[-1] := 1; x[-2] := 1 end;
+var x: array of const;
+var x: array Integer;
+var x: array[1..2 of Integer;
+var x: record a: Integer; end; procedure T; begin x.a := 1; x.b := 1 end;
+var x: record a: Integer end;
+var x: record end;
+var x: record a: Integer; a: String; end;
+var x: record a: record b: String; end; end; procedure T; begin x.a.b := 'a' end;
+var x: record a: Integer;
+var x: (a, b); procedure T; begin x := b; x := 1; end;
+var x: (a, a);
+var x: (a = 1, b);
+var x: (a = 5, b = 3, c); procedure T; begin Log(IntToStr(1 div (Ord(c) - 4))) end;
+var x: ();
+var x: (Log);
+var x: (a, b
+var x: set of (a, b); procedure T; begin x := [a]; x := x + [b]; x := x * x; x := x - [a]; if a in x then Include(x, b); Exclude(x, a) end;
+var x: set of Integer;
+var x: set of Byte; procedure T; begin x := [1, 2] end;
+var x: set of Char;
+var x: set of Boolean; procedure T; begin x := [True] end;
+var x: set (a);
+var x: set of String;
+var x: ^Integer;
+var x: procedure; procedure T; begin x := @T; x := T; x end;
+var x: procedure(a: Integer) of object; procedure T(a: Integer); begin x := @T; x(1) end;
+var x: procedure(a: Integer); procedure T; begin x := @T end;
+var x: function: Integer; procedure T; begin x := @T end;
+var x: function: Integer; function T: Integer; begin x := @T; Result := x; Result := x() end;
+var x: function;
+var x: 1..5; procedure T; begin x := 9 end;
+var x: String[10];
+var x: file;
+var x: class; 
+var x: TNope;
+const
+const a
+const a =
+const a = ;
+const a = 1
+const a = 1;
+const a = 1; a = 2;
+const a = 1; procedure T; begin a := 2 end;
+const a: Integer = 1;
+const a = b;
+const a = 'x' + 'y'; b = a + 'z';
+const a = 1 + 'x';
+const a = 1.5 * 2;
+const a = 1 / 2;
+const a = 1 div 0;
+const a = 1 mod 0;
+const a = 1 / 0;
+const a = 7 mod 4; b = a = 3; type c = array[3..a] of Byte; d = array[a..3] of Byte;
+const a = -7 mod 4; b = a = -3; type c = array[-3..a] of Byte; d = array[a..-3] of Byte;
+const a = -7 div 2; b = a = -3; type c = array[-3..a] of Byte; d = array[a..-3] of Byte;
+const a = 1 shl 3; b = a = 8; type c = array[8..a] of Byte; d = array[a..8] of Byte;
+const a = 5 and 6 or 8 xor 1; b = a = 13; type c = array[13..a] of Byte; d = array[a..13] of Byte;
+const a = not 5; b = a = -6; type c = array[-6..a] of Byte; d = array[a..-6] of Byte;
+const a = -5; b = a = -5; type c = array[-5..a] of Byte; d = array[a..-5] of Byte;
+const a = 2147483647 + 1; b = a = -2147483648; type c = array[-2147483648..a] of Byte; d = array[a..-2147483648] of Byte;
+const a = 2147483647 + 1; b = a = 2147483648; type c = array[2147483648..a] of Byte; d = array[a..2147483648] of Byte;
+const a = 4294967295; b = a = -1; type c = array[-1..a] of Byte; d = array[a..-1] of Byte;
+const a = $FFFFFFFF; b = a = -1; type c = array[-1..a] of Byte; d = array[a..-1] of Byte;
+const a = 1 = 1; b = 1 < 2; c = a and b; d = not a;
+const a = 'a' = 'b'; b = 'a' < 'b';
+const a = 1 < 'b';
+const a = True; b = False; c = a or b; d = a xor b; e = a = b;
+const a = nil;
+const a = [1, 2];
+const a = Length('abc');
+const a = Ord('a'); b = a = 97; type c = array[97..a] of Byte; d = array[a..97] of Byte;
+const a = Chr(65);
+const a = mbError; b = Ord(a) = 2; type c = array[2..Ord(a)] of Byte; d = array[Ord(a)..2] of Byte;
+const a = MB_OK or MB_YESNO;
+const a = #65; b = #65#66; c = a + b;
+const a = 'a'; procedure T; var c: Char; begin c := a end;
+const a = 1 b = 2;
+const Log = 1;
+const a = (1 + 2) * 3; b = a = 9; type c = array[9..a] of Byte; d = array[a..9] of Byte;
+const a = (1 + 2;
+const a = 1 +;
+const a = MaxInt + 1;
+type
+type a
+type a = 
+type a = Integer
+type a = Integer;
+type a = Integer; a = String;
+type a = b;
+type a = Integer; var x: a; procedure T; begin x := 1; x := 's' end;
+type Integer = String;
+type a = array of a;
+type a = record b: a; end;
+type a = class end;
+type a = interface(IUnknown) '{11111111-1111-1111-1111-111111111111}' procedure P; safecall; end;
+type a = interface(IUnknown) '{11111111-1111-1111-1111-111111111111}' procedure P(x: Integer); safecall; end; procedure T; var i: a; begin i.P(1); i.P; i.Q; i := nil end;
+type a = interface(IUnknown) 'x' procedure P; end;
+type a = interface(INope) '{11111111-1111-1111-1111-111111111111}' end;
+type a = interface '{11111111-1111-1111-1111-111111111111}' end;
+type a = interface(IUnknown) '{11111111-1111-1111-1111-111111111111}' function Dummy: Integer; end;
+type a = interface(IUnknown) '{11111111-1111-1111-1111-111111111111}' function P: HResult; stdcall; end;
+type a = record b: Integer; end; function T: a; begin Result.b := 1 end; procedure U; begin T.b := 1; Log(IntToStr(T.b)) end;
+type a = record b: Integer; end; procedure T(x: a); begin x.b := 1 end; procedure U(const x: a); begin x.b := 1; T(x) end;
+type a = record b: Integer; end; c = record b: Integer; end; procedure T(x: a; y: c); begin x := y end;
+type a = array of Integer; c = array of Integer; procedure T(x: a; y: c); begin x := y end;
+type a = array[0..1] of Integer; c = array[0..1] of Integer; procedure T(x: a; y: c); begin x := y end;
+type a = array[0..1] of Integer; procedure T(x: a); begin x[0] := x[2] end;
+type a = procedure; procedure T(x: a); begin x; x(); if x = nil then; if Assigned(x) then x end;
+type a = packed record b: Byte; end;
+procedure
+procedure T
+procedure T;
+procedure T; begin
+procedure T; begin end
+procedure T; begin end;
+procedure T; begin end.
+procedure T; begin end; procedure T; begin end;
+procedure T; begin end; function t: Integer; begin end;
+procedure T(); begin end;
+procedure T(a); begin end;
+procedure T(a: Integer); begin end;
+procedure T(a: Integer;); begin end;
+procedure T(a: Integer; a: String); begin end;
+procedure T(a, b: Integer); begin a := b end;
+procedure T(var a; const b); begin end;
+procedure T(var a); begin end; procedure U; var x: Integer; begin T(x) end;
+procedure T(const a: Integer); begin a := 1 end;
+procedure T(out a: Integer); begin a := 1 end;
+procedure T(a: Integer = 1); begin end;
+procedure T(a: array of Integer); begin a[0] := 1 end; procedure U; begin T([1, 2]); T([]); T(['a']); end;
+procedure T(a: array of const); begin end;
+procedure T(var a: array of Integer); begin end; procedure U; var x: array of Integer; begin T(x) end;
+procedure T(a: array[0..1] of Integer); begin end;
+procedure T(a: record b: Integer; end); begin end;
+procedure T(a: Nope); begin end;
+procedure T(a Integer); begin end;
+procedure T: Integer; begin end;
+procedure T begin end;
+procedure 1T; begin end;
+procedure begin; begin end;
+procedure Log; begin end;
+procedure Integer; begin end;
+procedure T; var; begin end;
+procedure T; var a: Integer; begin end;
+procedure T; var a: Integer; begin a := 1 end;
+procedure T; var a, b: Integer; begin a := b end;
+procedure T; var T: Integer; begin T := 1 end;
+procedure T(a: Integer); var a: Integer; begin end;
+procedure T; var a: Integer; var b: Integer; begin end;
+procedure T; const a = 1; begin end;
+procedure T; type a = Integer; begin end;
+procedure T; label a; begin a: goto a end;
+procedure T; label a; begin goto a end;
+procedure T; label a; begin end;
+procedure T; label a, b; begin a: b: goto a; goto b end;
+procedure T; begin goto a end;
+procedure T; label a; begin begin a: end; goto a end;
+procedure T; label a; begin while True do begin a: end; goto a end;
+procedure T; label a; begin try a: finally end; goto a end;
+procedure T; label a; begin goto a; try a: finally end end;
+procedure T; label a; begin try goto a finally end; a: end;
+procedure T; label a, a; begin a: end;
+procedure T; label a; begin a: a: end;
+procedure T; procedure U; begin end; begin end;
+procedure T; begin while True do begin Break; Continue end; Break end;
+procedure T; forward;
+procedure T; forward; procedure T; begin end;
+procedure T; forward; procedure T(a: Integer); begin end;
+procedure T; forward; function T: Integer; begin end;
+procedure T(a: Integer); forward; procedure T(b: Integer); begin end;
+procedure T(a: Integer); forward; procedure T; begin end;
+procedure T(a: Integer); forward; procedure T(a: String); begin end;
+procedure T(a: Integer); forward; procedure T(var a: Integer); begin end;
+procedure T; forward; forward;
+procedure T; forward; procedure T; forward;
+procedure T; begin U end; procedure U; begin end;
+procedure T; overload; begin end;
+procedure T; stdcall; begin end;
+procedure T; begin Log('a') Log('b') end;
+procedure T; begin Log('a'); end
+procedure T; begin if True then end;
+function
+function T
+function T;
+function T: Integer
+function T: Integer;
+function T: Integer; begin end;
+function T: Integer; begin Result := 1 end;
+function T: Integer; begin T := 1 end;
+function T: Integer; begin Result := T end;
+function T: Integer; begin Result := T() end;
+function T: Integer; begin Exit(1) end;
+function T: Integer; begin Exit end;
+function T; begin end;
+function T: ; begin end;
+function T: Nope; begin end;
+function T: array of Integer; begin end;
+function T: Integer; var Result: Integer; begin end;
+function T(Result: Integer): Integer; begin end;
+function T: String; begin Result := Result + 'a' end;
+function T: String; begin if Result = '' then end;
+function T: String; begin Result[1] := 'a' end;
+function T(a: Integer): Integer; begin Result := a end; procedure U; begin T(1); Log(IntToStr(T(2))); T('a'); end;
+function T(a: Integer): Integer; begin Result := a end; procedure U; begin T end;
+function T(a: Integer): Integer; begin Result := a end; procedure U; begin T(1, 2) end;
+function T(a: String): Integer; begin end; procedure U; begin T('a'); T(#65); T(1) end;
+constructor T; begin end;
+unit a; interface implementation end.
+program a; begin end.
+program a; procedure T; begin end; begin end.
+uses Windows;
+uses System;
+uses
+interface
+implementation
+initialization end.
+label a;
+property a: Integer;
+threadvar a: Integer;
+resourcestring a = 'b';
+external 'a@b.dll';
+exports T;
+procedure T; begin end; begin T end.
+procedure T; begin end; var x: Integer; const c = 1; type y = Integer; procedure U; begin end;
+{ comment } procedure T; begin end; { end
+(* comment *) procedure T; begin end; (* end
+// comment
+{$I x.iss}
+{$DEFINE X}
+{$IFDEF X}
+procedure T; begin {$IFDEF X} Log('a') {$ENDIF} end;
+/* c */
+== externals
+[Code]
+function T(a: Integer): Integer; external @@;
+-- each
+'a@b.dll'
+'a@b.dll stdcall'
+'a@b.dll cdecl'
+'a@b.dll register'
+'a@b.dll pascal'
+'a@b.dll safecall'
+'a@b.dll fastcall'
+'a@b.dll STDCALL'
+'a@b.dll nope'
+'a@b.dll stdcall nope'
+'a@b.dll stdcall delayload'
+'a@b.dll stdcall loadwithalteredsearchpath'
+'a@b.dll stdcall delayload loadwithalteredsearchpath'
+'a@b.dll delayload'
+'a@b.dll stdcall setuponly'
+'a@b.dll stdcall uninstallonly'
+'a@b.dll stdcall setuponly uninstallonly'
+'a@b.dll setuponly stdcall'
+'a@b.dll setuponly'
+'a@files:b.dll stdcall'
+'a@files:b.dll'
+'a@files:b.dll,c.dll stdcall setuponly'
+'a@files:b.dll stdcall uninstallonly'
+'a@files: stdcall'
+'a@{app}\b.dll stdcall uninstallonly'
+'a@{nope}\b.dll stdcall'
+'a@setup:b.dll stdcall'
+'a@uninstall:b.dll stdcall'
+'a@uninstall:files:b.dll stdcall'
+'a@"b c.dll" stdcall'
+'a@"b c.dll stdcall'
+'a@b c.dll stdcall'
+'a@'
+'@b.dll'
+'@'
+'a'
+''
+'a@b.dll  stdcall'
+' a@b.dll stdcall '
+'a@b.dll stdcall' + 'x'
+''''
+a@b.dll
+1
+'a@b.dll stdcall'; stdcall
+'a@b.dll stdcall'; begin end
+'a@b.dll stdcall' name 'x'
+'com x'
+'intf:x'
+'class:x'
+'dll:x'
+'dll:b.dll'#0'a'#0#0
+'nope:x'
+'a@b.dll,c.dll stdcall'
+'a:b@c.dll stdcall'
+'a@b@c.dll stdcall'
+== external types
+[Code]
+type TRec = record a: Integer; end; TSet = set of (sA, sB); TProc = procedure(x: Integer);
+procedure T(@@); external 'a@b.dll stdcall';
+-- each
+a: String
+var a: String
+a: AnsiString
+a: PAnsiChar
+a: Char
+a: AnsiChar
+a: Boolean
+a: BOOL
+a: Int64
+a: Extended
+a: Currency
+a: Single
+a: Variant
+var a: Variant
+a: TRec
+var a: TRec
+const a: TRec
+a: TSet
+var a: TSet
+a: TProc
+a: TObject
+a: IUnknown
+var a: IUnknown
+a: array of Integer
+a: TArrayOfInteger
+var a: TArrayOfString
+var a
+a: TGUID
+a: NativeInt
+a: Longint; b: String; c: Word
+== event functions
+[Code]
+%% begin end;
+-- across
+procedure @@;
+procedure @@(a: Integer);
+function @@: Boolean;
+function @@(a: Integer): Boolean;
+function @@(a: String): Boolean;
+function @@: Integer;
+function @@: String;
+procedure @@(var a: Integer);
+procedure @@(a: Integer; var b, c: Boolean);
+procedure @@(a, b: Integer);
+procedure @@(a: TSetupStep);
+procedure @@(a: TUninstallStep);
+function @@(var a: Boolean): String;
+function @@(a, b, c, d, e, f, g, h: String): String;
+var @@: Integer; procedure T;
+<event('@@')> procedure T;
+<event('@@')> procedure T(a: Integer);
+<event('@@')> function T: Boolean;
+<event('@@')> function T(a: Integer): Boolean;
+-- each
+AllowCancel
+BackButtonClick
+CancelButtonClick
+CheckPassword
+CheckSerial
+CurInstallProgressChanged
+CurPageChanged
+CurStepChanged
+CurUninstallStepChanged
+DeinitializeSetup
+DeinitializeUninstall
+GetCustomSetupExitCode
+InitializeSetup
+InitializeUninstall
+InitializeUninstallProgressForm
+InitializeWizard
+NeedRestart
+NextButtonClick
+PrepareToInstall
+RegisterExtraCloseApplicationsResources
+RegisterPreviousData
+ShouldSkipPage
+SkipCurPage
+UninstallNeedRestart
+UpdateReadyMemo
+== attributes
+[Code]
+@@
+-- each
+<event('InitializeWizard')> procedure A; begin end; <event('InitializeWizard')> procedure B; begin end;
+<event('InitializeWizard')> <event('DeinitializeSetup')> procedure A; begin end;
+<event('InitializeWizard'), event('DeinitializeSetup')> procedure A; begin end;
+<EVENT('initializewizard')> procedure A; begin end;
+<event("InitializeWizard")> procedure A; begin end;
+<event(InitializeWizard)> procedure A; begin end;
+<event(1)> procedure A; begin end;
+<event> procedure A; begin end;
+<event()> procedure A; begin end;
+<event('')> procedure A; begin end;
+<event('Nope')> procedure A; begin end;
+<event('InitializeWizard', 'x')> procedure A; begin end;
+<event('InitializeWizard')> procedure InitializeWizard; begin end;
+<event('InitializeWizard')> procedure NextButtonClick; begin end;
+<event('InitializeWizard')>
+<event('InitializeWizard')> var a: Integer;
+<event('InitializeWizard')> type a = Integer;
+type <event('InitializeWizard')> a = Integer;
+<event('InitializeWizard')> const a = 1;
+<event('InitializeWizard')> procedure A; external 'a@b.dll';
+<event('InitializeWizard')> procedure A; forward;
+<event('InitializeWizard')> procedure A; forward; procedure A; begin end;
+procedure A; forward; <event('InitializeWizard')> procedure A; begin end;
+<event('InitializeWizard') procedure A; begin end;
+<nope('InitializeWizard')> procedure A; begin end;
+<'x'> procedure A; begin end;
+<> procedure A; begin end;
+[event('InitializeWizard')] procedure A; begin end;
+== functions for the script
+[Files]
+Source: x; DestDir: @@
+[Code]
+%%
+-- file x
+x
+-- each
+{code:F}
+{code:F|a}
+{code:f|{app}}
+"{app}"; Check: F
+"{app}"; Check: F()
+"{app}"; Check: F('a')
+"{app}"; Check: F(1)
+"{app}"; Check: F(1, 'a', True)
+"{app}"; Check: not F and G
+"{app}"; Check: F or (G and not F)
+"{app}"; Check: F(
+"{app}"; Check: F G
+"{app}"; Check: nope.F
+"{app}"; Check: IsWin64
+"{app}"; Check: Log('a')
+"{app}"; Check: FileExists('a')
+"{app}"; Check: FileExists(1)
+"{app}"; BeforeInstall: F
+"{app}"; BeforeInstall: F('a')
+"{app}"; BeforeInstall: Log('a')
+"{app}"; AfterInstall: F(1)
+"{app}"; AfterInstall: F and G
+"{app}"; AfterInstall: MsgBox('a', mbError, 0)
+"{app}"; AfterInstall: InitializeWizard
+"{app}"; Check: InitializeSetup
+-- across
+
+procedure F; begin end;
+procedure F(a: String); begin end;
+procedure F(a: Integer); begin end;
+function F: Boolean; begin end; function G: Boolean; begin end;
+function F(a: String): Boolean; begin end;
+function F(a: Integer): Boolean; begin end;
+function F(a: Integer; b: String; c: Boolean): Boolean; begin end;
+function F(a: String): String; begin end;
+function F(var a: String): String; begin end;
+function F: Integer; begin end;
+function F: Boolean; external 'a@b.dll';
+function InitializeSetup: Boolean; begin end; procedure InitializeWizard; begin end;
+== hints and warnings
+[Code]
+@@
+-- each
+procedure T; begin end;
+function T: Integer; begin end;
+function T: Integer; begin Log('a') end;
+function T(a: Integer): Integer; begin Result := 1 end;
+procedure T(a: Integer); begin end;
+procedure InitializeWizard; var a, b, c: Integer; begin b := 1; Log(IntToStr(c)) end;
+var a, b: Integer; procedure InitializeWizard; begin b := 1 end;
+procedure InitializeWizard; begin if 1 = 1 then Log('a'); if True and False then Log('b'); while 1 = 2 do Log('c') end;
+procedure InitializeWizard; var b: Boolean; begin if b = True then Log('a'); if not (b = False) then Log('b') end;
+procedure InitializeWizard; var a: Integer; begin if a = a then Log('a'); a := a end;
+procedure InitializeWizard; var a: TWinControl; begin a := TWinControl.Create(nil) end;
+procedure InitializeWizard; var a: TStrings; begin a := TStrings.Create end;
+procedure InitializeWizard; begin IsAdminLoggedOn; IsX64; isx64; FileCopy('a', 'b', True) end;
+procedure InitializeWizard; begin Result end;
+const a = 1; type b = Integer; procedure InitializeWizard; begin end;
+function A: Integer; begin Result := 1 end; function B: Integer; begin Result := A end;
+function T: Integer; external 'a@b.dll'; procedure InitializeWizard; begin end;
+== more than one section
+[Code]
+procedure A; begin end;
+[Files]
+[Code]
+procedure B; begin A; @@ end;
+-- each
+x
+Log('a')
+Log(1)
+\n\n  Log(1)
+[Files]
+\n[Files]
+\n [a]
+\n;x
+\n{#1}
+== lines in included files
+#include "c.iss"
+[Code]
+procedure B; begin A; Nope end;
+-- file c.iss
+[Code]
+procedure A;
+var x: Integer;
+begin
+  @@
+end;
+-- each
+Log('a')
+Log(1)
+x

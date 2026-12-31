@@ -64,11 +64,11 @@ impl Installation<'_, '_> {
                 return Ok(());
             };
             self.cx
-                .log(format!("Registration failed:\r\n{}", error.text()));
+                .log(format!("Registration failed:\r\n{}", error.sentence()));
             if *no_error {
                 return Ok(());
             }
-            let text = self.cx.messages.format(message, &[error.text()]);
+            let text = self.cx.messages.format(message, &[&error.sentence()]);
             if self.cx.ignore_file(path, &text, LABELS)? {
                 return Ok(());
             }

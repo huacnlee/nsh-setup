@@ -8,19 +8,68 @@ use encoding_rs::Encoding;
 
 const BOM: &[u8] = b"\xef\xbb\xbf";
 
-/// Whether text can be read from a code page.
+#[cfg(windows)]
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    safe fn GetACP() -> u32;
+    safe fn IsValidCodePage(code_page: u32) -> i32;
+    fn MultiByteToWideChar(
+        code_page: u32,
+        flags: u32,
+        text: *const u8,
+        len: i32,
+        wide: *mut u16,
+        wide_len: i32,
+    ) -> i32;
+}
+
+/// Whether text can be read from a code page. Other systems than Windows only know the common ones.
 pub(crate) fn is_supported(code_page: u16) -> bool {
+    #[cfg(windows)]
+    if IsValidCodePage(code_page.into()) != 0 {
+        return true;
+    }
     codepage::to_encoding(code_page).is_some()
+}
+
+/// Whether Windows has a code page that this system cannot read.
+pub(crate) fn is_windows_only(code_page: u16) -> bool {
+    matches!(code_page, 437 | 708 | 720 | 737 | 775 | 850..=870 | 1026 | 1047 | 1140..=1149 | 1361 | 10001..=10082)
+        && !is_supported(code_page)
+}
+
+/// Decodes text with the code pages of Windows.
+#[cfg(windows)]
+fn decode_with_system(data: &[u8], code_page: u16) -> Option<String> {
+    const MB_ERR_INVALID_CHARS: u32 = 8;
+    if data.is_empty() {
+        return Some(String::new());
+    }
+    let len = i32::try_from(data.len()).ok()?;
+    let convert = |wide: &mut [u16]| {
+        // SAFETY: Both buffers have the lengths that are passed. A length of 0 asks for the one that is needed.
+        unsafe {
+            MultiByteToWideChar(
+                code_page.into(),
+                MB_ERR_INVALID_CHARS,
+                data.as_ptr(),
+                len,
+                wide.as_mut_ptr(),
+                wide.len() as i32,
+            )
+        }
+    };
+    let mut wide = vec![0; usize::try_from(convert(&mut [])).ok()?];
+    if convert(&mut wide) == 0 {
+        return None;
+    }
+    String::from_utf16(&wide).ok()
 }
 
 /// The code page for programs that do not use Unicode.
 fn system_code_page() -> u16 {
     #[cfg(windows)]
     {
-        #[link(name = "kernel32")]
-        unsafe extern "system" {
-            safe fn GetACP() -> u32;
-        }
         u16::try_from(GetACP()).unwrap_or(1252)
     }
     #[cfg(not(windows))]
@@ -36,7 +85,12 @@ pub(crate) fn decode(data: &[u8], code_page: u16) -> Option<String> {
     } else {
         code_page
     };
-    let encoding: &Encoding = codepage::to_encoding(code_page)?;
+    let Some(encoding): Option<&Encoding> = codepage::to_encoding(code_page) else {
+        #[cfg(windows)]
+        return decode_with_system(data, code_page);
+        #[cfg(not(windows))]
+        return None;
+    };
     encoding
         .decode_without_bom_handling_and_without_replacement(data)
         .map(Into::into)

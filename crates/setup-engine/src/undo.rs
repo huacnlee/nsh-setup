@@ -335,7 +335,7 @@ impl Undo<'_> {
             self.app.log(format!("Uninstalling from GAC: {assembly}"));
             if let Err(error) = self.app.uninstall_assembly(&assembly) {
                 self.app
-                    .log(format!("Uninstallation failed:\r\n{}", error.text()));
+                    .log(format!("Uninstallation failed:\r\n{}", error.sentence()));
             }
         }
         Ok(true)
@@ -346,7 +346,7 @@ impl Undo<'_> {
             Ok(()) => self.app.log("Unregistration successful."),
             Err(error) => self
                 .app
-                .log(format!("Unregistration failed:\r\n{}", error.text())),
+                .log(format!("Unregistration failed:\r\n{}", error.sentence())),
         }
         result.is_ok()
     }
@@ -418,7 +418,7 @@ impl Undo<'_> {
         ));
         if let Err(error) = self.app.replace_on_restart(filename, None) {
             self.app
-                .log(format!("Exception message:\r\n{}", error.text()));
+                .log(format!("Exception message:\r\n{}", error.sentence()));
             return false;
         }
         self.needs_restart = true;
@@ -470,7 +470,7 @@ impl Undo<'_> {
 
     fn undo(&mut self, record: &Record) -> Result<()> {
         let Some(kind) = Kind::from_number(record.kind) else {
-            let kind = format!("${:x}", record.kind);
+            let kind = format!("${:X}", record.kind);
             return Err(self.app.messages.error("UninstallUnknownEntry", &[&kind]));
         };
         match kind {

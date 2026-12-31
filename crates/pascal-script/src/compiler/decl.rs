@@ -116,6 +116,10 @@ impl Compiler {
             if name != "SYSTEM" {
                 return self.fail(Error::UnknownIdentifier(String::new()));
             }
+            if let Some(name) = self.env.first_registered.clone() {
+                // The original registers everything of Inno Setup again here, which fails.
+                return self.fail(Error::DuplicateIdentifier(name));
+            }
             seen.push(name);
             self.next();
             if self.accept(Token::Semicolon) {
@@ -383,7 +387,8 @@ impl Compiler {
 
     /// `ProcessFunction`.
     fn function(&mut self, attr: Option<Attribute>) -> Option<()> {
-        let is_function = self.is(Token::Function);
+        // After an attribute, everything else counts as `function`.
+        let is_function = !self.is(Token::Procedure);
         self.next();
         if !self.is(Token::Identifier) {
             return self.fail(Error::IdentifierExpected);
@@ -495,7 +500,9 @@ impl Compiler {
             source: Source::Dll(import),
             hint: None,
         };
-        self.env.push_proc(&name, proc);
+        let reg = self.env.push_proc(&name, proc);
+        // It is imported even if nothing calls it.
+        self.import_registered(reg);
         if let Some(a) = attr {
             let text = format!(
                 "\"{}\" attribute cannot be used on external function or procedure",

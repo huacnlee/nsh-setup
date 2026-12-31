@@ -1,0 +1,17 @@
+[package]
+name = "differential"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+iss.workspace = true
+iss-compiler.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+iscmplr.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
+
+[lints]
+workspace = true

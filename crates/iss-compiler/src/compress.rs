@@ -179,7 +179,7 @@ pub(crate) fn time_stamp_text(time_stamp: u64, in_utc: bool) -> String {
 }
 
 fn failed(error: io::Error) -> Failure {
-    error.to_string().into()
+    ispp::system_message(&error).into()
 }
 
 /// Between chunks, or in one.

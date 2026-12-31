@@ -19,7 +19,10 @@ use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use futures_util::StreamExt;
 use nsh_core::prelude::*;
 use setup_forms::{Data, Input, Tree, rich_text};
-pub use view::{Appearance, Form, Kind, Mark, ParagraphView, RowView, RunView, ViewNode, Windows};
+pub use view::{
+    Appearance, Case, Form, Kind, Lines, Mark, ParagraphView, RowView, RunView, Side, Tone,
+    ViewNode, Windows,
+};
 
 #[derive(Default)]
 struct Shared {
@@ -27,6 +30,7 @@ struct Shared {
     inputs: Option<mpsc::Sender<Input>>,
     images: HashMap<u32, String>,
     documents: HashMap<u32, Vec<ParagraphView>>,
+    dpi: u32,
 }
 
 static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
@@ -78,6 +82,9 @@ impl Remote {
         appearance: Appearance,
         decode: rich_text::Decode<'_>,
     ) {
+        if let Some(shared) = shared().as_mut() {
+            shared.dpi = dpi;
+        }
         self.send_documents(tree, decode);
         let windows = Windows::new(tree, dpi, appearance);
         if self.shown.as_ref() != Some(&windows) {
@@ -105,8 +112,7 @@ impl Remote {
                     continue;
                 }
                 let paragraphs = match rtf {
-                    Some(rtf) if rich_text::is_rtf(rtf) => rich_text::read_rtf(rtf, decode),
-                    Some(text) => rich_text::read_text(&String::from_utf8_lossy(text)),
+                    Some(document) => rich_text::read_document(document, decode),
                     None => rich_text::read_text(&control.text),
                 };
                 if let Some(shared) = shared().as_mut() {
@@ -152,6 +158,13 @@ fn send(input: Input) {
         // The installer no longer listens while it ends.
         let _ = sender.send(input);
     }
+}
+
+/// Points as the pixels that the installer counts in.
+#[allow(clippy::cast_possible_truncation, reason = "no screen is that large")]
+fn pixels(points: f64) -> i32 {
+    let dpi = shared().as_ref().map_or(96, |shared| shared.dpi.max(1));
+    (points * f64::from(dpi) / 96.0).round() as i32
 }
 
 #[module]
@@ -235,6 +248,34 @@ impl Installer {
     /// A control got the keyboard.
     pub fn focused(id: u32) {
         send(Input::Focus(setup_forms::Id(id)));
+    }
+
+    /// The user selected letters: the place of the first one, and how many.
+    pub fn select_text(id: u32, start: u32, length: u32) {
+        send(Input::Selection(
+            setup_forms::Id(id),
+            start as usize,
+            length as usize,
+        ));
+    }
+
+    /// A window came to the front, or something else did.
+    pub fn activate(form: u32, is_active: bool) {
+        send(Input::Activate(setup_forms::Id(form), is_active));
+    }
+
+    /// The user moved a window, to a place on the screen in points.
+    pub fn move_to(form: u32, x: f64, y: f64) {
+        send(Input::Move(setup_forms::Id(form), pixels(x), pixels(y)));
+    }
+
+    /// The user gave a window another size inside, in points.
+    pub fn resize(form: u32, width: f64, height: f64) {
+        send(Input::Resize(
+            setup_forms::Id(form),
+            pixels(width),
+            pixels(height),
+        ));
     }
 
     /// The user pressed the close button of a window.

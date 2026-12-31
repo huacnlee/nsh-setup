@@ -84,7 +84,7 @@ impl Resources {
                 }
                 (Id::Number(RT_GROUP_ICON), name) => {
                     let mut group = data.to_vec();
-                    for entry in group[6..].chunks_exact_mut(14) {
+                    for entry in group[6..].as_chunks_mut::<14>().0 {
                         let number = first + u16::from_le_bytes([entry[12], entry[13]]);
                         entry[12..].copy_from_slice(&number.to_le_bytes());
                     }
@@ -105,7 +105,13 @@ impl Resources {
 
     /// Adds the version of the program. The compiler replaces the rest of what it says.
     #[must_use]
-    pub fn version(mut self, version: [u16; 4]) -> Self {
+    pub fn version(self, version: [u16; 4]) -> Self {
+        self.version_with_texts(version, &[])
+    }
+
+    /// Adds the version of the program, and texts such as its `ProductName`.
+    #[must_use]
+    pub fn version_with_texts(mut self, version: [u16; 4], texts: &[(&str, &str)]) -> Self {
         let mut fixed = Vec::new();
         fixed.extend([0xfeef_04bd_u32, 0x0001_0000]);
         let [major, minor, build, revision] = version.map(u32::from);
@@ -122,18 +128,31 @@ impl Resources {
             0,
             0,
         ]);
-        let mut data = Vec::new();
-        // The length, the length of the value, and that it is not text.
-        for number in [92_u16, 52, 0] {
-            data.extend(number.to_le_bytes());
+        let fixed: Vec<u8> = fixed.into_iter().flat_map(u32::to_le_bytes).collect();
+        let mut children = Vec::new();
+        if !texts.is_empty() {
+            let texts: Vec<Vec<u8>> = texts
+                .iter()
+                .map(|(name, text)| {
+                    let units: Vec<u16> = text.encode_utf16().chain([0]).collect();
+                    let bytes: Vec<u8> = units.iter().copied().flat_map(u16::to_le_bytes).collect();
+                    version_block(name, units.len() as u16, true, &bytes, &[])
+                })
+                .collect();
+            // American English, in Unicode.
+            let table = version_block("040904b0", 0, true, &[], &texts);
+            children.push(version_block("StringFileInfo", 0, true, &[], &[table]));
+            let translation =
+                version_block("Translation", 4, false, &[0x09, 0x04, 0xb0, 0x04], &[]);
+            children.push(version_block("VarFileInfo", 0, true, &[], &[translation]));
         }
-        data.extend(
-            "VS_VERSION_INFO\0"
-                .encode_utf16()
-                .flat_map(u16::to_le_bytes),
+        let data = version_block(
+            "VS_VERSION_INFO",
+            fixed.len() as u16,
+            false,
+            &fixed,
+            &children,
         );
-        data.resize(40, 0);
-        data.extend(fixed.into_iter().flat_map(u32::to_le_bytes));
         self.add(&Id::Number(RT_VERSION), &Id::Number(1), 0, &data);
         self
     }
@@ -156,15 +175,51 @@ impl Resources {
     ///
     /// Panics outside of a build script.
     pub fn link(self) {
+        self.link_into("bins");
+    }
+
+    /// Links the resources into the DLL of the package whose build script calls this, when the target is Windows.
+    ///
+    /// # Panics
+    ///
+    /// Panics outside of a build script.
+    pub fn link_library(self) {
+        self.link_into("cdylib");
+    }
+
+    fn link_into(self, kind: &str) {
         if env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") {
             return;
         }
         let file = PathBuf::from(env::var("OUT_DIR").expect("a build script")).join("program.res");
         fs::write(&file, self.out).expect("the output directory is writable");
-        println!("cargo::rustc-link-arg-bins={}", file.display());
-        println!("cargo::rustc-link-arg-bins=/MANIFEST:NO");
+        println!("cargo::rustc-link-arg-{kind}={}", file.display());
+        println!("cargo::rustc-link-arg-{kind}=/MANIFEST:NO");
         println!("cargo::rerun-if-changed=build.rs");
     }
+}
+
+/// Builds a block of version information: its lengths, its name, its value, and the blocks in it.
+fn version_block(
+    name: &str,
+    value_len: u16,
+    is_text: bool,
+    value: &[u8],
+    children: &[Vec<u8>],
+) -> Vec<u8> {
+    let mut data = vec![0; 2];
+    data.extend(value_len.to_le_bytes());
+    data.extend(u16::from(is_text).to_le_bytes());
+    data.extend(name.encode_utf16().chain([0]).flat_map(u16::to_le_bytes));
+    data.resize(data.len().next_multiple_of(4), 0);
+    data.extend(value);
+    for child in children {
+        data.resize(data.len().next_multiple_of(4), 0);
+        data.extend(child);
+    }
+    let len = data.len() as u16;
+    data[..2].copy_from_slice(&len.to_le_bytes());
+    data
 }
 
 /// Reads a `.res` file that comes with this package.

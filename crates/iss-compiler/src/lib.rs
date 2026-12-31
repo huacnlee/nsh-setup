@@ -4,7 +4,6 @@
 
 //! Compiles Inno Setup scripts into installers.
 
-mod color;
 mod compile;
 mod compiler;
 mod compress;
@@ -23,7 +22,7 @@ mod setup_section;
 mod sign;
 
 pub use compile::{Options, Outcome, compile};
-pub use compiler::{Host, Progress};
+pub use compiler::{Host, IncludedFile, Progress};
 pub use encoding::decode_script_file;
 pub use error::{CompileError, Position};
 pub use settings::SignTool;

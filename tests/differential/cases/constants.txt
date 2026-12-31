@@ -1,0 +1,241 @@
+Constants, in a parameter that allows them.
+
+== names
+[INI]
+Filename: "a"; Section: "s"; Key: "k"; String: "{@@}"
+-- each
+src
+srcexe
+tmp
+app
+win
+sys
+sd
+groupname
+commonfonts
+commonpf
+commonpf32
+commonpf64
+commoncf
+commoncf32
+commoncf64
+autopf
+autopf32
+autopf64
+autocf
+autocf32
+autocf64
+computername
+dao
+cmd
+wizardhwnd
+sysuserinfoname
+sysuserinfoorg
+userinfoname
+userinfoorg
+userinfoserial
+uninstallexe
+language
+syswow64
+sysnative
+log
+dotnet11
+dotnet20
+dotnet2032
+dotnet2064
+dotnet40
+dotnet4032
+dotnet4064
+username
+userdesktop
+userstartmenu
+userprograms
+userstartup
+userappdata
+userdocs
+usertemplates
+userfavorites
+usersendto
+userfonts
+localappdata
+userpf
+usercf
+usersavedgames
+group
+commondesktop
+commonstartmenu
+commonprograms
+commonstartup
+commonappdata
+commondocs
+commontemplates
+autodesktop
+autostartmenu
+autoprograms
+autostartup
+autoappdata
+autodocs
+autotemplates
+autofavorites
+autofonts
+olddata
+break
+pf
+pf32
+pf64
+cf
+cf32
+cf64
+fonts
+sendto
+hwnd
+fontsdir
+desktop
+startmenu
+programs
+startup
+appdata
+docs
+templates
+favorites
+commonfavorites
+userinfo
+localappdatalow
+savedgames
+sysuserinfo
+userprofile
+usercachedir
+
+== forms
+[INI]
+Filename: "a"; Section: "s"; Key: "k"; String: "@@"
+-- each
+{}
+{
+}
+{{
+{{}
+{{}}
+{\\}
+{ app}
+{app }
+{APP}
+{App}
+{x
+a{app
+{app}}
+{{app}
+{%}
+{%X}
+{%X|}
+{%X|d}
+{%{app}|{win}}
+{%X%2}
+{%X%25}
+{%%2cX|%7c}
+{%X|{bogus}}
+{reg:HKLM\\a,b}
+{reg:HKLM\\a}
+{reg:HKLM\\a,b|c}
+{reg:HKLM\\a,|c}
+{reg:HKLM64\\a,b}
+{reg:HKLM32\\a,b}
+{reg:HKLM16\\a,b}
+{reg:HKX\\a,b}
+{reg:hkcu\\a,b}
+{reg:HKA\\a,b}
+{reg:HKPD\\a,b}
+{reg:\\a,b}
+{reg:}
+{reg:HKLM}
+{reg:HKCR\\a,b,c}
+{reg:HKU\\{{x},{cm:y}|{app}}
+{reg:HKLM\\a%zz,b}
+{Reg:HKLM\\a,b}
+{ini:f,s,k}
+{ini:f,s}
+{ini:f}
+{ini:}
+{ini:,s,k}
+{ini:f,s,k|d}
+{ini:f,,}
+{ini:{app}\\x.ini,s,k|{app}}
+{ini:f,s,k,l}
+{param:x}
+{param:}
+{param:x|d}
+{param:x|{app}}
+{param:x|{bogus}}
+{param:x%2}
+{code:}
+{code:F}
+{code:F|x}
+{code:F|{app}}
+{code:1F}
+{code:F%2}
+{code:F G}
+{drive:}
+{drive:c:\\x}
+{drive:{app}}
+{drive:{x}}
+{drive:%2}
+{cm:}
+{cm:x}
+{cm:NameAndVersion}
+{cm:NameAndVersion,a,b}
+{cm:nameandversion,a}
+{cm:LaunchProgram,%2}
+{cm:x,1,2,3,4,5,6,7,8,9}
+{cm:x,1,2,3,4,5,6,7,8,9,10}
+{cm:x,{bogus}}
+{language}{groupname}
+{app}\\{app}\\{x}
+
+== places
+%%
+[Code]
+function F(P: String): String; begin end;
+-- each
+{olddata}
+{break}
+{pf}
+{x}
+{code:F}
+{app}
+{group}
+{username}
+-- across
+[Dirs]\nName: "@@"
+[Files]\nSource: "@@"; DestDir: x; Flags: external
+[Files]\nSource: "nope"; DestDir: "@@"; Flags: external
+[Files]\nSource: "nope"; DestDir: x; DestName: "@@"; Flags: external
+[Registry]\nRoot: HKCU; Subkey: "@@"
+[Registry]\nRoot: HKCU; Subkey: a; ValueType: string; ValueName: "@@"
+[Registry]\nRoot: HKCU; Subkey: a; ValueType: string; ValueData: "@@"
+[Registry]\nRoot: HKCU; Subkey: a; ValueType: multisz; ValueData: "@@"
+[Registry]\nRoot: HKCU; Subkey: a; ValueType: dword; ValueData: "@@"
+[Registry]\nRoot: HKCU; Subkey: a; ValueType: binary; ValueData: "@@"
+[Icons]\nName: "x\\@@"; Filename: a
+[Icons]\nName: "x\\a"; Filename: "@@"
+[Icons]\nName: "x\\a"; Filename: a; HotKey: "@@"
+[Icons]\nName: "x\\a"; Filename: a; AppUserModelID: "@@"
+[Icons]\nName: "x\\a"; Filename: a; Comment: "@@"
+[Run]\nFilename: "@@"
+[Run]\nFilename: a; Parameters: "@@"
+[Run]\nFilename: a; Description: "@@"; Flags: postinstall
+[Run]\nFilename: a; StatusMsg: "@@"
+[Run]\nFilename: a; Verb: "@@"; Flags: shellexec
+[UninstallRun]\nFilename: a; RunOnceId: "@@"
+[UninstallDelete]\nType: files; Name: "@@"
+[Tasks]\nName: a; Description: "@@"
+[Types]\nName: a; Description: "@@"
+[Components]\nName: a; Description: "@@"
+[Languages]\nName: a; MessagesFile: "@@"
+[Messages]\nButtonOK=@@
+[CustomMessages]\nx=@@
+DefaultGroupName=@@
+AppPublisher=@@
+AppMutex=@@
+UninstallDisplayIcon=@@
+Uninstallable=@@
+SetupMutex=@@

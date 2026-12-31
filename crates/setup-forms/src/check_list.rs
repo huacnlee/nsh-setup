@@ -39,6 +39,16 @@ pub enum Operation {
     CheckWithChildren,
 }
 
+/// How letters look.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[allow(missing_docs, reason = "the names say it")]
+pub struct TextStyle {
+    pub is_bold: bool,
+    pub is_italic: bool,
+    pub is_underlined: bool,
+    pub is_struck_out: bool,
+}
+
 /// An item of a list.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Item {
@@ -60,6 +70,12 @@ pub struct Item {
     pub follows_parent: bool,
     /// The number of the entry it stands for.
     pub entry: Option<usize>,
+    /// The number of the object that a script gave it.
+    pub object: u64,
+    /// How its text looks.
+    pub style: TextStyle,
+    /// How the text behind it looks.
+    pub sub_style: TextStyle,
 }
 
 /// The tree, as a list of items in their order.

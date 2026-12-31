@@ -24,7 +24,7 @@ use crate::{
 };
 
 mod dirs;
-mod file;
+pub(crate) mod file;
 mod icons;
 mod ini;
 mod register;
@@ -548,7 +548,9 @@ impl Installation<'_, '_> {
     fn ignore(&mut self, error: &Error) -> Result<bool> {
         match error {
             Error::Abort => Err(Error::Abort),
-            Error::Message(text) => self.cx.ignore_or_retry(text, RETRY_IGNORE_CANCEL),
+            Error::Message(_) => self
+                .cx
+                .ignore_or_retry(&error.sentence(), RETRY_IGNORE_CANCEL),
         }
     }
 

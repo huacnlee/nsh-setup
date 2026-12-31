@@ -148,6 +148,11 @@ impl Error {
         Self::new(ErrorCode::CannotImport, name)
     }
 
+    /// The error for a procedure that is not there.
+    pub fn could_not_call() -> Self {
+        Self::new(ErrorCode::CouldNotCallProc, "")
+    }
+
     /// Adds something of the host's.
     pub fn with_payload(mut self, payload: Rc<dyn Any>) -> Self {
         self.payload = Some(payload);
@@ -158,7 +163,8 @@ impl Error {
         Self::new(ErrorCode::Custom, message)
     }
 
-    pub(crate) fn mismatch() -> Self {
+    /// The error for a value of a type that does not fit.
+    pub fn mismatch() -> Self {
         Self::new(ErrorCode::TypeMismatch, "")
     }
 
@@ -184,7 +190,7 @@ impl Error {
         match self.code {
             // The original raises the exception itself again.
             ErrorCode::Exception | ErrorCode::MathError | ErrorCode::DivideByZero
-                if !self.param.is_empty() =>
+                if !self.param.is_empty() || self.payload.is_some() =>
             {
                 self.param.clone()
             }

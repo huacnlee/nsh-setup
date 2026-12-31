@@ -2,7 +2,8 @@
 
 use nsh_core::prelude::*;
 use setup_forms::{
-    Control, Data, Id, ProgressState, Tree, Weight, check_list, rich_text, split_mnemonic,
+    Alignment, Control, Data, Id, LetterCase, ProgressState, Shape, Tree, Weight, check_list,
+    rich_text, split_mnemonic,
 };
 
 /// Whether the windows are light or dark.
@@ -24,6 +25,8 @@ pub enum Kind {
     Label,
     Link,
     Button,
+    /// A picture that is a button.
+    PictureButton,
     CheckBox,
     Radio,
     Edit,
@@ -47,6 +50,49 @@ pub enum Mark {
     Off,
     On,
     Mixed,
+}
+
+/// Where a text starts.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, PropEnum)]
+#[allow(missing_docs, reason = "the names say it")]
+pub enum Side {
+    #[default]
+    Left,
+    Right,
+    Center,
+}
+
+/// The colors of Windows for texts that the theme has too.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, PropEnum)]
+#[allow(missing_docs, reason = "the names say it")]
+pub enum Tone {
+    #[default]
+    Normal,
+    Gray,
+    Link,
+}
+
+/// The case of what is typed.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, PropEnum)]
+#[allow(missing_docs, reason = "the names say it")]
+pub enum Case {
+    #[default]
+    Any,
+    Upper,
+    Lower,
+}
+
+/// The lines that a bevel draws.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, PropEnum)]
+#[allow(missing_docs, reason = "the names say it")]
+pub enum Lines {
+    Box,
+    #[default]
+    Top,
+    Bottom,
+    Left,
+    Right,
+    None,
 }
 
 /// All windows.
@@ -73,8 +119,16 @@ pub struct Form {
     pub can_close: bool,
     /// Whether it can be put away.
     pub can_minimize: bool,
-    /// Whether it lies over another one that has to wait.
+    /// Whether it looks like a dialog.
     pub is_dialog: bool,
+    /// Whether the windows before it wait for it.
+    pub is_modal: bool,
+    /// Whether the user can change its size.
+    pub is_resizable: bool,
+    /// Where it starts on the screen, or nothing for the middle.
+    pub x: Option<f64>,
+    /// Where it starts on the screen, or nothing for the middle.
+    pub y: Option<f64>,
     /// The control that the program gave the keyboard to.
     pub active: Option<u32>,
     /// Counts how often it did that.
@@ -151,10 +205,14 @@ pub struct ViewNode {
     pub is_italic: bool,
     /// Whether its letters are underlined.
     pub is_underlined: bool,
+    /// Whether its letters are struck out.
+    pub is_struck_out: bool,
     /// The font, where it is not that of the window.
     pub font_family: Option<String>,
     /// The color of its letters, where a script or the author chose one.
     pub text_color: Option<String>,
+    /// The color of Windows that its letters have.
+    pub text_tone: Tone,
     /// The color below it, where a script or the author chose one.
     pub background: Option<String>,
     /// Whether the Tab key goes to it.
@@ -195,6 +253,8 @@ pub struct ViewNode {
     pub image: Option<u32>,
     /// Whether the picture fills its place.
     pub stretches: bool,
+    /// Whether the picture is in the middle of its place.
+    pub is_centered: bool,
     /// How much of the picture can be seen, up to 1.
     pub opacity: f64,
     /// How far the work is, from 0 to 100.
@@ -205,6 +265,22 @@ pub struct ViewNode {
     pub is_paused: bool,
     /// Whether a progress bar only shows that there is work.
     pub is_marquee: bool,
+    /// The mouse pointer above it, by its name in CSS, where a script chose one.
+    pub cursor: Option<String>,
+    /// Where its text starts.
+    pub alignment: Side,
+    /// The case of what is typed.
+    pub letter_case: Case,
+    /// The place of the first selected letter.
+    pub selection_start: u32,
+    /// How many letters are selected.
+    pub selection_length: u32,
+    /// Counts how often the program selected letters.
+    pub selection_revision: u32,
+    /// The lines that a bevel draws.
+    pub lines: Lines,
+    /// Whether a label, a picture or a panel hears of clicks.
+    pub is_clickable: bool,
 }
 
 /// Some letters with the same look.
@@ -292,6 +368,9 @@ impl Form {
             can_minimize,
             can_close,
             is_dialog,
+            is_modal,
+            is_resizable,
+            place,
             active,
             activations,
             ref back_image,
@@ -310,6 +389,10 @@ impl Form {
             can_close,
             can_minimize,
             is_dialog,
+            is_modal,
+            is_resizable,
+            x: place.map(|(left, _)| f64::from(left) / scale),
+            y: place.map(|(_, top)| f64::from(top) / scale),
             active: active.map(|id| id.0),
             activations,
             background: control.color.and_then(color),
@@ -336,6 +419,42 @@ fn add_children(tree: &Tree, id: Id, parent: Option<u32>, scale: f64, nodes: &mu
     }
 }
 
+/// The place of a letter once lines end with one character.
+fn without_returns(text: &str, end: usize) -> usize {
+    let units = text.encode_utf16().take(end);
+    end - units.filter(|unit| *unit == u16::from(b'\r')).count()
+}
+
+fn count(count: usize) -> u32 {
+    u32::try_from(count).unwrap_or(u32::MAX)
+}
+
+/// The name of a mouse pointer in CSS, from its number in Delphi.
+fn cursor(number: i32) -> Option<&'static str> {
+    Some(match number {
+        -1 => "none",
+        -2 => "default",
+        -3 => "crosshair",
+        -4 => "text",
+        -6 => "nesw-resize",
+        -7 => "ns-resize",
+        -8 => "nwse-resize",
+        -9 => "ew-resize",
+        -10 => "n-resize",
+        -11 => "wait",
+        -12 => "grabbing",
+        -13 | -18 => "not-allowed",
+        -14 => "row-resize",
+        -15 => "col-resize",
+        -16 => "copy",
+        -19 => "progress",
+        -20 => "help",
+        -21 => "pointer",
+        -5 | -22 => "move",
+        _ => return None,
+    })
+}
+
 fn index(index: Option<usize>) -> Option<u32> {
     index.and_then(|index| u32::try_from(index).ok())
 }
@@ -355,6 +474,20 @@ impl ViewNode {
             true => split_mnemonic(&control.text),
             false => (control.text.clone(), None),
         };
+        // A line ends with one character here, and with two in the installer.
+        let selection = &control.look.selection;
+        let has_ends = matches!(
+            control.kind,
+            setup_forms::Kind::Memo | setup_forms::Kind::StaticText | setup_forms::Kind::LinkLabel
+        );
+        let (text, start, end) = match has_ends && text.contains("\r\n") {
+            true => (
+                text.replace("\r\n", "\n"),
+                without_returns(&text, selection.start),
+                without_returns(&text, selection.start + selection.length),
+            ),
+            false => (text, selection.start, selection.start + selection.length),
+        };
         let mut node = Self {
             id: id.0,
             parent,
@@ -373,8 +506,15 @@ impl ViewNode {
             is_bold: font.weight == Weight::Bold,
             is_italic: font.is_italic,
             is_underlined: font.is_underlined,
+            is_struck_out: font.is_struck_out,
             font_family: (font.name != window_font.name).then(|| font.name.clone()),
             text_color: color(font.color),
+            // The numbers of COLOR_GRAYTEXT and COLOR_HOTLIGHT.
+            text_tone: match (font.color < 0, font.color & 0xFF_FFFF) {
+                (true, 17) => Tone::Gray,
+                (true, 26) => Tone::Link,
+                _ => Tone::Normal,
+            },
             background: control.color.and_then(color),
             is_tab_stop: control.is_tab_stop,
             wraps: true,
@@ -391,16 +531,45 @@ impl ViewNode {
             index: None,
             selected: None,
             shows_lines: false,
-            has_border: true,
+            has_border: !control.look.is_borderless
+                && (control.kind != setup_forms::Kind::Panel || control.look.has_edge),
             row_height: 0.0,
             image: None,
             stretches: false,
+            is_centered: false,
             opacity: 1.0,
             progress: 0.0,
             is_error: false,
             is_paused: false,
             is_marquee: false,
+            cursor: cursor(control.look.cursor).map(str::to_owned),
+            alignment: match control.look.alignment {
+                Alignment::Left => Side::Left,
+                Alignment::Right => Side::Right,
+                Alignment::Center => Side::Center,
+            },
+            letter_case: match control.look.letter_case {
+                LetterCase::Any => Case::Any,
+                LetterCase::Upper => Case::Upper,
+                LetterCase::Lower => Case::Lower,
+            },
+            selection_start: count(start),
+            selection_length: count(end - start),
+            selection_revision: control.look.selection.revision,
+            lines: match control.look.shape {
+                Shape::Box | Shape::Frame => Lines::Box,
+                Shape::TopLine => Lines::Top,
+                Shape::BottomLine => Lines::Bottom,
+                Shape::LeftLine => Lines::Left,
+                Shape::RightLine => Lines::Right,
+                Shape::Spacer => Lines::None,
+            },
+            is_clickable: control.look.is_clickable,
         };
+        if control.kind == setup_forms::Kind::BitmapButton {
+            node.is_default = control.look.button.is_default;
+            node.is_cancel = control.look.button.is_cancel;
+        }
         node.set_data(&control.data, scale);
         node
     }
@@ -456,6 +625,8 @@ impl ViewNode {
                 });
                 self.rows = rows.collect();
                 self.index = index(list.index);
+                self.max_length = list.max_length;
+                self.revision = list.revision;
                 if list.selects_many {
                     let selected = list.selected.iter().copied();
                     self.selected = Some(selected.filter_map(|item| index(Some(item))).collect());
@@ -477,6 +648,7 @@ impl ViewNode {
             Data::Image(image) => {
                 self.image = image.image;
                 self.stretches = image.stretches;
+                self.is_centered = image.is_centered;
                 self.opacity = f64::from(image.opacity) / 255.0;
                 self.background = image.back_color.and_then(color);
             }
@@ -545,6 +717,7 @@ fn kind_of(control: &Control) -> Kind {
         setup_forms::Kind::StaticText => Kind::Label,
         setup_forms::Kind::LinkLabel => Kind::Link,
         setup_forms::Kind::Button => Kind::Button,
+        setup_forms::Kind::BitmapButton => Kind::PictureButton,
         setup_forms::Kind::CheckBox => Kind::CheckBox,
         setup_forms::Kind::RadioButton => Kind::Radio,
         setup_forms::Kind::Edit => Kind::Edit,

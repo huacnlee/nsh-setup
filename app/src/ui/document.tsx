@@ -21,6 +21,7 @@ export interface Paragraph {
 export function Document(props: {
   paragraphs: Paragraph[];
   label?: string;
+  hasBorder?: boolean;
   textStyle?: TextStyle;
   testID?: string;
   ref?: (node: ViewRef) => void;
@@ -32,7 +33,9 @@ export function Document(props: {
     Math.max(Number(props.textStyle?.fontSize ?? 12), ...paragraph.runs.map((run) => run.size ?? 0)) * 1.35;
   return (
     <View
-      class={`flex-1 overflow-hidden rounded-(--radius) border border-input bg-field-read-only transition-colors ${instant}`}
+      class={`flex-1 overflow-hidden bg-field-read-only transition-colors ${instant} ${
+        props.hasBorder === false ? "" : "rounded-(--radius) border border-input"
+      }`}
     >
       <Scroll
         ref={props.ref}

@@ -16,6 +16,7 @@ pub mod builtins;
 pub mod bytecode;
 #[cfg(feature = "compiler")]
 pub mod compiler;
+pub mod inno_classes;
 #[cfg(feature = "compiler")]
 pub mod inno_decls;
 pub mod text;

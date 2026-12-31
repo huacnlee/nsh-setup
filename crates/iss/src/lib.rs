@@ -7,6 +7,7 @@
 //! The compiler and the installer share these: how text and constants are scanned, how `Check`, `Components` and
 //! similar expressions are evaluated, how numbers and Windows versions are written, and the texts of messages.
 
+pub mod color;
 pub mod constants;
 pub mod expression;
 pub mod format;

@@ -84,6 +84,30 @@ fn collect_external(
     Ok(())
 }
 
+/// Collects the files that an entry extracts from an archive.
+fn collect_archive(
+    cx: &mut Cx<'_>,
+    file: &File,
+    is_64bit: bool,
+    source: &str,
+    out: &mut Vec<String>,
+) -> Result<()> {
+    let dest = cx.expand(&file.dest_name)?;
+    let dest = cx.redirect(is_64bit, &dest)?;
+    let password = cx.expand(&file.extract_archive_password)?;
+    let recurses = file
+        .options
+        .contains(FileOptions::RECURSE_SUB_DIRS_EXTERNAL);
+    let excludes = excludes(file);
+    let mut search = cx.search_archive(source, &dest, &password, recurses, false)?;
+    while let Some(found) = search.next_found()? {
+        if !found.item.is_dir && !iss::text::is_excluded(&found.name, &excludes) {
+            out.push(format!("{dest}{}", found.name));
+        }
+    }
+    Ok(())
+}
+
 /// The files that Windows renames or deletes when it starts, in lower case.
 fn pending_files() -> Vec<String> {
     let key = r"SYSTEM\CurrentControlSet\Control\Session Manager";
@@ -151,10 +175,15 @@ impl Cx<'_> {
                 continue;
             }
             let source = self.external_source(file)?;
-            // Archives show their problems when they are extracted.
-            if !source.is_empty() && !file.options.contains(FileOptions::EXTRACT_ARCHIVE) {
-                let source = self.redirect(is_64bit, &source)?;
+            if source.is_empty() {
+                continue;
+            }
+            let source = self.redirect(is_64bit, &source)?;
+            if !file.options.contains(FileOptions::EXTRACT_ARCHIVE) {
                 collect_external(self, file, is_64bit, &source, "", &mut out)?;
+            } else if files::file_exists(&source) {
+                // What is wrong with an archive shows when it is extracted.
+                let _ = collect_archive(self, file, is_64bit, &source, &mut out);
             }
         }
         for entry in &setup.install_delete {

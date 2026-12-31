@@ -274,7 +274,7 @@ impl App {
             0 => Ok(()),
             code => Err(self
                 .messages
-                .error("ErrorRegSvr32Failed", &[&format!("0x{code:x}")])),
+                .error("ErrorRegSvr32Failed", &[&format!("0x{code:X}")])),
         }
     }
 

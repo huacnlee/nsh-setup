@@ -324,9 +324,10 @@ impl Vm {
                 places.push((i, place));
             }
         }
-        let object = |args: &[Value]| match args.first() {
+        // The original has another error for the properties of nil than for its methods.
+        let object = |args: &[Value], error: fn() -> Error| match args.first() {
             Some(Value::Object(o)) if !o.is_nil() => Ok(*o),
-            _ => Err(Error::null_pointer()),
+            _ => Err(error()),
         };
         let result = match import {
             Import::Builtin(_) => None,
@@ -336,15 +337,15 @@ impl Vm {
                 Some(Value::Object(host.construct(self, class, p, &mut args)?))
             }
             Import::Method { class, .. } => {
-                let object = object(&args)?;
+                let object = object(&args, Error::null_pointer)?;
                 host.call_method(self, object, class, p, &mut args[1..])?
             }
             Import::PropertyGet { class, name } => {
-                let object = object(&args)?;
+                let object = object(&args, Error::could_not_call)?;
                 Some(host.get_property(self, object, class, name, &args[1..])?)
             }
             Import::PropertySet { class, name } => {
-                let object = object(&args)?;
+                let object = object(&args, Error::could_not_call)?;
                 let value = args.pop().ok_or_else(Error::stack)?;
                 let index = args.get(1..).ok_or_else(Error::stack)?;
                 host.set_property(self, object, class, name, index, value)?;

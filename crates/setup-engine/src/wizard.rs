@@ -6,6 +6,9 @@
 //!
 //! This is all of the wizard but its look. A silent installation goes through the same pages without showing them.
 
+mod archives;
+
+use pascal_script::vm::{ObjectRef, Value};
 use setup_format::{
     crypto::EncryptionUse,
     model::{
@@ -63,6 +66,10 @@ pub struct Page {
     pub always_skip: bool,
     /// Whether it has no buttons.
     pub no_buttons: bool,
+    /// The control of a page that the script added.
+    pub control: Option<setup_forms::Id>,
+    /// The object that the script knows it as.
+    pub object: ObjectRef,
 }
 
 /// How far the installation is, as scripts know it.
@@ -121,12 +128,21 @@ pub struct Previous {
     user_serial: String,
 }
 
+impl Wizard {
+    /// Where an earlier installation is, or an empty text.
+    pub(crate) fn previous_dir(&self) -> &str {
+        &self.previous.dir
+    }
+}
+
 /// The state of the wizard.
 #[derive(Clone, Debug, Default)]
 #[allow(missing_docs, reason = "most fields are the control of their name")]
 pub struct Wizard {
     /// All pages in their order.
     pub pages: Vec<Page>,
+    /// The page that shows the download of archives.
+    pub archives_page: Option<pascal_script::vm::ObjectRef>,
     /// The page that is shown.
     pub current: PageId,
     /// The title of the window.
@@ -514,7 +530,20 @@ impl Cx<'_> {
         };
         self.wizard.no_icons = options.contains(HeaderOptions::ALLOW_NO_ICONS)
             && (self.parameters.no_icons || previous.no_icons);
+        let wizard = &mut self.wizard;
+        for button in [
+            &mut wizard.back_button,
+            &mut wizard.next_button,
+            &mut wizard.cancel_button,
+        ] {
+            *button = Button {
+                caption: "*".to_owned(),
+                is_visible: true,
+                is_enabled: true,
+            };
+        }
         self.create_wizard_form();
+        self.create_wizard_objects()?;
         Ok(())
     }
 
@@ -545,6 +574,7 @@ impl Cx<'_> {
         };
 
         self.wizard.components.requires_radio_selection = true;
+        self.wizard.tasks.requires_radio_selection = true;
         for (index, entry) in setup.components.iter().enumerate() {
             let is_exclusive = entry.options.contains(ComponentOptions::EXCLUSIVE);
             let caption = self.expand(&entry.description)?;
@@ -889,9 +919,8 @@ impl Cx<'_> {
         self.update_component_sizes()
     }
 
-    /// Does what a click on a component does.
-    pub fn toggle_component(&mut self, index: usize) -> Result<()> {
-        self.wizard.components.toggle(index);
+    /// Selects the setup type that belongs to the checked components, after one of them was clicked.
+    pub fn update_type(&mut self) -> Result<()> {
         if self.selected_components().0 == self.wizard.initial_components {
             self.wizard.type_index = self.wizard.initial_type;
         } else if let Some(custom) = self.custom_type() {
@@ -966,6 +995,9 @@ impl Cx<'_> {
                 let texts: Vec<String> =
                     texts.into_iter().filter(|text| !text.is_empty()).collect();
                 self.wizard.ready_memo = texts.join("\r\n\r\n");
+                if !texts.is_empty() {
+                    self.wizard.ready_memo.push_str("\r\n");
+                }
             }
         }
         let label = match self.wizard.ready_memo.is_empty() {
@@ -973,6 +1005,9 @@ impl Cx<'_> {
             false => "ReadyLabel2a",
         };
         self.wizard.ready_label = self.messages.get(label).to_owned();
+        let mut forms = self.ui.change();
+        forms.shown.ready_label = None;
+        forms.shown.shows_ready_memo = None;
         Ok(())
     }
 
@@ -1036,11 +1071,15 @@ impl Cx<'_> {
         if skips {
             return true;
         }
-        self.run_boolean_event("ShouldSkipPage", &[id.0.into()], true, false)
-            .unwrap_or_else(|error| {
-                self.show_error(&error);
-                false
-            })
+        self.asks_to_skip(id).unwrap_or_else(|error| {
+            self.show_error(&error);
+            false
+        })
+    }
+
+    fn asks_to_skip(&mut self, id: PageId) -> Result<bool> {
+        Ok(self.ask_page(id, "onshouldskippage")?.unwrap_or_default()
+            || self.run_boolean_event("ShouldSkipPage", &[id.0.into()], true, false)?)
     }
 
     fn previous_page(&mut self) -> Option<PageId> {
@@ -1060,6 +1099,7 @@ impl Cx<'_> {
     /// Decides which buttons the current page has.
     pub fn update_buttons(&mut self) {
         let id = self.wizard.current;
+        self.ui.change().shown.buttons = Default::default();
         if self.wizard.page(id).is_some_and(|page| page.no_buttons) {
             self.wizard.back_button.is_visible = false;
             self.wizard.next_button.is_visible = false;
@@ -1069,6 +1109,8 @@ impl Cx<'_> {
         let is_installing = id == PageId::INSTALLING;
         let has_previous = !is_installing && self.previous_page().is_some();
         let can_cancel = self.can_cancel_installation();
+        // Asking the script about the pages may have brought both sides together.
+        self.ui.change().shown.buttons = Default::default();
         let wizard = &mut self.wizard;
         let preparing = &wizard.preparing;
         let waits_for_restart = id == PageId::PREPARING && preparing.needs_restart;
@@ -1098,6 +1140,7 @@ impl Cx<'_> {
     /// Shows a page.
     pub fn show_page(&mut self, id: PageId) {
         self.wizard.current = id;
+        self.ui.change().shown.page = None;
         self.update_buttons();
         let next = match id {
             PageId::READY => "ButtonInstall",
@@ -1110,6 +1153,12 @@ impl Cx<'_> {
         self.wizard.cancel_button.caption = self.messages.get("ButtonCancel").to_owned();
         if id == PageId::USER_INFO {
             self.check_serial();
+        }
+        self.sync_wizard_form();
+        if let Some((sender, proc)) = self.page_handler(id, "onactivate")
+            && let Err(error) = self.call_handler(proc, &mut [Value::Object(sender)])
+        {
+            self.show_error(&error);
         }
         if let Err(error) = self.run_event("CurPageChanged", &[id.0.into()]) {
             self.show_error(&error);
@@ -1144,6 +1193,7 @@ impl Cx<'_> {
             true
         };
         self.wizard.next_button.is_enabled = is_ok;
+        self.ui.change().shown.buttons[1].is_enabled = None;
     }
 
     /// Checks a password, and keeps the key that belongs to it.
@@ -1163,8 +1213,11 @@ impl Cx<'_> {
 
     fn leave_password_page(&mut self) -> Result<bool> {
         let start = std::time::Instant::now();
-        let password = std::mem::take(&mut self.wizard.password);
+        let password = self.wizard.password.clone();
         let is_ok = self.check_password(&password)?;
+        if is_ok || self.wizard.is_visible {
+            self.wizard.password.clear();
+        }
         if !is_ok {
             // Trying many passwords must take a while.
             let rest = 750_u64.saturating_sub(start.elapsed().as_millis() as u64);
@@ -1383,7 +1436,9 @@ impl Cx<'_> {
         self.choice.tasks = tasks;
         let mut failure = String::new();
         let mut needs_restart = false;
-        if !self.is_previous_install_completed()? {
+        if let Err(error) = self.download_archives() {
+            failure = error.sentence();
+        } else if !self.is_previous_install_completed()? {
             failure = self.message("PreviousInstallNotCompleted");
             needs_restart = true;
         } else if self.has_event("PrepareToInstall") {
@@ -1393,7 +1448,9 @@ impl Cx<'_> {
             self.wizard.cancel_button.is_enabled = false;
             self.show_silent_window();
             let mut arguments = [false.into()];
+            self.processes_messages = true;
             let result = self.run_string_event("PrepareToInstall", &mut arguments, "");
+            self.processes_messages = false;
             self.update_buttons();
             failure = result?;
             needs_restart = !failure.is_empty() && arguments[0].as_bool().unwrap_or_default();
@@ -1412,10 +1469,7 @@ impl Cx<'_> {
 
     /// Shows the window of a silent installation, which only has the progress.
     fn show_silent_window(&mut self) {
-        if self.mode == Mode::Silent {
-            self.wizard.is_visible = true;
-        }
-        self.publish();
+        self.show_wizard(self.wizard.is_visible || self.mode == Mode::Silent);
     }
 
     /// Goes through the page that prepares the installation. Returns whether to stop on it.
@@ -1466,12 +1520,15 @@ impl Cx<'_> {
             _ => true,
         };
         if !may_leave
+            || !self.leave_custom_page(current)?
+            || !self.ask_page(current, "onnextbuttonclick")?.unwrap_or(true)
             || !self.run_boolean_event("NextButtonClick", &[current.0.into()], false, true)?
         {
             self.publish();
             return Ok(());
         }
-        let mut id = current;
+        // The script may have shown another page.
+        let mut id = self.wizard.current;
         let mut index = self.wizard.index(id).unwrap_or_default();
         loop {
             let root = |text: &str| path::remove_backslash_unless_root(text).to_owned();
@@ -1493,7 +1550,18 @@ impl Cx<'_> {
                 _ => {}
             }
             index += 1;
-            id = self.wizard.pages[index].id;
+            let pages = &self.wizard.pages;
+            id = match pages.get(index) {
+                Some(page) => page.id,
+                None => {
+                    return Err(crate::string_list::index_error(
+                        "TList",
+                        index as i64,
+                        pages.len(),
+                    )
+                    .into());
+                }
+            };
             match id {
                 PageId::SELECT_TASKS => self.create_tasks()?,
                 PageId::READY => self.update_ready_page()?,
@@ -1520,6 +1588,7 @@ impl Cx<'_> {
     pub fn back(&mut self) -> Result<()> {
         let current = self.wizard.current;
         if current != PageId::INSTALLING
+            && self.ask_page(current, "onbackbuttonclick")?.unwrap_or(true)
             && self.run_boolean_event("BackButtonClick", &[current.0.into()], false, true)?
             && let Some(previous) = self.previous_page()
         {
@@ -1530,8 +1599,16 @@ impl Cx<'_> {
 
     /// Asks the script and the user whether to stop. `confirms` is whether the user is asked at all.
     pub fn confirm_cancel(&mut self, confirms: bool) -> Result<bool> {
-        let id = self.wizard.current.0.into();
-        let mut arguments = [id, true.into(), confirms.into()];
+        let id = self.wizard.current;
+        let mut arguments = [Value::None, true.into(), confirms.into()];
+        if let Some((sender, proc)) = self.page_handler(id, "oncancelbuttonclick") {
+            arguments[0] = Value::Object(sender);
+            self.call_handler(proc, &mut arguments)?;
+            if !arguments[1].as_bool().unwrap_or(true) {
+                return Ok(false);
+            }
+        }
+        arguments[0] = id.0.into();
         self.run_event_mut("CancelButtonClick", &mut arguments)?;
         let [_, cancels, confirms] = &arguments;
         if !cancels.as_bool().unwrap_or(true) {
@@ -1565,6 +1642,15 @@ impl Cx<'_> {
         Ok(())
     }
 
+    /// Presses the Next button, whose handler a script may have changed.
+    fn click_next(&mut self) -> Result<()> {
+        let button = self.ui.get().wizard.as_ref().map(|form| form.next_button);
+        match button {
+            Some(button) => self.fire(button, "onclick"),
+            None => self.next(),
+        }
+    }
+
     /// Goes to the first page that is shown.
     pub fn open_first_page(&mut self) -> Result<()> {
         self.show_page(PageId::WELCOME);
@@ -1578,7 +1664,7 @@ impl Cx<'_> {
             if before == PageId::READY {
                 break;
             }
-            self.next()?;
+            self.click_next()?;
             if self.wizard.current == before {
                 break;
             }
@@ -1608,7 +1694,7 @@ impl Cx<'_> {
             }
             let next = &self.wizard.next_button;
             if next.is_visible && next.is_enabled {
-                match self.next() {
+                match self.click_next() {
                     // What happens after the installation must not end the program.
                     Err(error) if self.wizard.step > Step::Install => self.show_error(&error),
                     result => result?,
@@ -1622,8 +1708,7 @@ impl Cx<'_> {
                 return Err(Error::Abort);
             }
             self.log("Failed to proceed to next wizard page; showing wizard.");
-            self.wizard.is_visible = true;
-            self.publish();
+            self.show_wizard(true);
             break;
         }
         Ok(())
@@ -1741,7 +1826,7 @@ fn split(list: &CheckList, name: impl Fn(usize) -> String) -> (Vec<String>, Vec<
 }
 
 /// Removes the marks of keyboard shortcuts.
-fn without_accelerator(text: &str) -> String {
+pub(crate) fn without_accelerator(text: &str) -> String {
     let mut out = String::new();
     let mut characters = text.chars().peekable();
     while let Some(c) = characters.next() {

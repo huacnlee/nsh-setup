@@ -381,9 +381,48 @@ pub fn combine_safely(dir_with_slash: &str, file: &str) -> Option<String> {
     (is_valid && expand(&path).as_ref() == Some(&path)).then_some(path)
 }
 
+/// Shortens the name of a file until it fits, by leaving out folders from the left.
+pub fn minimize(path: &str, mut fits: impl FnMut(&str) -> bool) -> String {
+    const LEFT_OUT: &str = r"...\";
+    let (all, name) = (dir_with_slash(path), name(path));
+    let mut length = drive(all).len();
+    if all[length..].starts_with(is_slash) {
+        length += 1;
+    }
+    let (mut drive, dir) = all.split_at(length);
+    let mut dir = dir.to_owned();
+    let mut result = path.to_owned();
+    while (!dir.is_empty() || !drive.is_empty()) && !fits(&result) {
+        if !dir.is_empty() {
+            let rest = dir.strip_prefix(LEFT_OUT).unwrap_or(&dir);
+            dir = match rest.find(is_slash) {
+                Some(at) => format!("{LEFT_OUT}{}", &rest[at + 1..]),
+                None => String::new(),
+            };
+        }
+        if dir.is_empty() && !drive.is_empty() {
+            drive = "";
+            LEFT_OUT.clone_into(&mut dir);
+        }
+        result = format!("{drive}{dir}{name}");
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn minimizes_names() {
+        let cut = |length| minimize(r"C:\folder\two\three.txt", |text| text.len() <= length);
+        assert_eq!(cut(99), r"C:\folder\two\three.txt");
+        assert_eq!(cut(20), r"C:\...\two\three.txt");
+        assert_eq!(cut(17), r"C:\...\three.txt");
+        assert_eq!(cut(13), r"...\three.txt");
+        assert_eq!(cut(3), "three.txt");
+        assert_eq!(minimize("https://a/b", |_| false), "b");
+    }
 
     #[test]
     fn takes_paths_apart() {

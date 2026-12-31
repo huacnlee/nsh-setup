@@ -150,6 +150,9 @@ impl Registry {
         if self.env.has_type(&name.to_ascii_uppercase()) {
             return Self::duplicate(name);
         }
+        self.env
+            .first_registered
+            .get_or_insert_with(|| name.to_owned());
         self.read(declaration, |c| {
             c.read_type(name)?;
             c.accept(Token::Semicolon);

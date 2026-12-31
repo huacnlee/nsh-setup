@@ -413,12 +413,15 @@ fn compiler_options_by_name() {
         ("ISPP:Options", "cE"),
         ("ISPP:ParserOptions", "b1"),
         ("ISPP:Definitions", "A\u{1}B"),
-        ("ISPP:IncludeFiles", "a.iss"),
         ("ispp:Options", "c"),
         ("ISPP:Nope", ""),
     ] {
         assert!(!o.set(name, value), "{name}");
     }
     assert!(o.set("ISPP:Definitions", "") && o.definitions.is_empty());
+    // A list of files without its end is only an error after the built-in definitions.
+    assert!(o.set("ISPP:IncludeFiles", "a.iss"));
+    let error = preprocess("", &o, &mut StdHost::new()).unwrap_err();
+    assert_eq!(error.message, "Preprocess function failed with code 1");
     assert!(o.set("ISPP:VerboseLevel", "x") && o.verbose_level == 0);
 }

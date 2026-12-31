@@ -1,0 +1,1161 @@
+Every directive of [Setup]. Text before the first case is not read.
+
+== every directive, common values
+@@=%%
+-- each
+
+-- across
+
+yes
+no
+1
+0
+auto
+-1
+bogus
+{app}
+{bogus}
+"quoted"
+
+== AllowNoIcons
+AllowNoIcons=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== DiskSpanning
+DiskSpanning=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== Output
+Output=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== Uninstallable
+Uninstallable=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== CloseApplications
+CloseApplications=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== DirExistsWarning
+DirExistsWarning=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== Encryption
+Encryption=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== UsePreviousTasks
+UsePreviousTasks=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== CreateUninstallRegKey
+CreateUninstallRegKey=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== ChangesAssociations
+ChangesAssociations=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== TimeStampsInUTC
+TimeStampsInUTC=@@
+-- each
+true
+false
+YES
+False
+ yes 
+y
+2
+on
+yes no
+force
+full
+not yes
+yes and no
+yes or
+(yes)
+IsAdmin
+{code:x}
+
+== numbers
+@@=%%
+-- each
+CompressionThreads
+DiskClusterSize
+DiskSliceSize
+ExtraDiskSpaceRequired
+LZMAAlgorithm
+LZMABlockSize
+LZMADictionarySize
+LZMANumBlockThreads
+LZMANumFastBytes
+ReserveBytes
+SignToolMinimumTimeBetween
+SignToolRetryCount
+SignToolRetryDelay
+SlicesPerDisk
+TimeStampRounding
+UninstallDisplaySize
+WizardImageOpacity
+WizardBackImageOpacity
+WizardSizePercent
+ZstdNumThreads
+MinVersion
+OnlyBelowVersion
+VersionInfoVersion
+-- across
+2
+9
+16
+60
+61
+64
+65
+256
+257
+1023
+1024
+32768
+32769
+262143
+262144
+262145
+2147483647
+2147483648
+4294967296
+9223372036800000000
+9223372036800000001
+9223372036854775807
+9223372036854775808
+$10
+0x10
+x10
+$
++5
+--5
+1.5
+ 7
+7 
+1e3
+1,000
+%101
+max
+none
+
+== Compression
+Compression=@@
+-- each
+none
+zip
+bzip
+lzma
+lzma2
+zstd
+LZMA2/Max
+zip/1
+zip/9
+zip/0
+zip/10
+bzip/1
+bzip/10
+lzma/fast
+lzma/normal
+lzma/max
+lzma/ultra
+lzma/ultra64
+lzma/x
+lzma2/fast
+lzma2/ultra64
+lzma2/
+zstd/1
+zstd/20
+zstd/21
+zstd/22
+zstd/23
+zstd/0
+zstd/ultra
+zstd/ultra64
+/x
+lzma3
+deflate
+
+== InternalCompressLevel
+InternalCompressLevel=@@
+-- each
+none
+0
+1
+fast
+normal
+max
+ultra
+ultra64
+NONE
+x
+
+== ArchiveExtraction
+ArchiveExtraction=@@
+-- each
+auto
+basic
+enhanced/nopassword
+enhanced
+full
+Enhanced
+x
+
+== ArchitecturesAllowed
+ArchitecturesAllowed=@@
+-- each
+
+x64
+x86
+arm64
+ia64
+x64compatible
+x64os
+x86compatible
+x86os
+arm32compatible
+win64
+x64compatible and not arm64
+x64 arm64
+x64,arm64
+not
+(x64os
+x64os)
+x64os or or arm64
+x86 x64 arm64
+X64OS
+not not x64os
+x64os and (arm64 or x86os)
+x64os & arm64
+x64os()
+a.b
+
+== ArchitecturesInstallIn64BitMode
+ArchitecturesInstallIn64BitMode=@@
+-- each
+
+x64
+x64compatible
+x86
+arm64
+win64
+not x86os
+x64 ia64
+bogus
+
+== WizardStyle
+WizardStyle=@@
+-- each
+classic
+modern
+modern dark
+modern dynamic
+classic dark
+modern classic
+light dark
+modern light
+modern dynamic windows11
+modern dark polar
+slate stellar
+modern zircon hidebevels includetitlebar
+modern excludelightbuttons
+modern dark excludelightcontrols excludelightbuttons
+hidebevels hidebevels
+ modern  dark 
+MODERN
+modern,dark
+
+== WizardSizePercent
+WizardSizePercent=@@
+-- each
+100
+99
+100,100
+150
+151
+120,
+120,150
+,120
+120,120,120
+100,151
+120, 150
+
+== PrivilegesRequired
+PrivilegesRequired=@@
+-- each
+admin
+lowest
+none
+poweruser
+ADMIN
+
+== PrivilegesRequiredOverridesAllowed
+PrivilegesRequiredOverridesAllowed=@@
+-- each
+
+commandline
+dialog
+commandline dialog
+dialog dialog
+commandline,dialog
+x
+
+== DisablePrecompiledFileVerifications
+DisablePrecompiledFileVerifications=@@
+-- each
+
+setup
+setupcustomstyle
+setupldr
+is7z
+isbunzip
+isunzlib
+islzma
+isunzstd
+setup setupldr
+islzma_exe
+x
+
+== EncryptionKeyDerivation
+EncryptionKeyDerivation=@@
+-- each
+pbkdf2
+PBKDF2
+pbkdf2/1
+pbkdf2/0
+pbkdf2/220000
+pbkdf2/
+pbkdf2/x
+pbkdf2/-1
+pbkdf2/2147483648
+scrypt
+
+== LanguageDetectionMethod
+LanguageDetectionMethod=@@
+-- each
+uilanguage
+locale
+none
+UILanguage
+x
+
+== LZMAMatchFinder
+LZMAMatchFinder=@@
+-- each
+BT
+HC
+bt
+hc
+BT4
+0
+
+== LZMAUseSeparateProcess
+LZMAUseSeparateProcess=@@
+-- each
+x86
+yes
+no
+X86
+x64
+
+== SetupArchitecture
+SetupArchitecture=@@
+-- each
+x86
+x64
+X64
+arm64
+x64compatible
+
+== UninstallLogMode
+UninstallLogMode=@@
+-- each
+append
+new
+overwrite
+NEW
+x
+
+== WizardImageAlphaFormat
+WizardImageAlphaFormat=@@
+-- each
+none
+defined
+premultiplied
+DEFINED
+x
+
+== TouchDate
+TouchDate=@@
+-- each
+current
+none
+2000-01-01
+1980-01-01
+1979-12-31
+2107-12-31
+2108-01-01
+2001-02-30
+2000-02-29
+2000-2-9
+2000-13-01
+2000-00-10
+2000-01-32
+20000101
+2000/01/01
+2000-01-01x
+CURRENT
+2099-04-32
+
+== TouchTime
+TouchTime=@@
+-- each
+current
+none
+00:00
+23:59
+24:00
+12:60
+12:30:59
+12:30:60
+1:2
+1:2:3
+12
+12:
+12:30:
+12:30:00:00
+x
+
+== MinVersion
+MinVersion=@@
+-- each
+0
+6.1
+6.0
+6.1sp1
+6.1sp01
+6.1.7601
+6.1.7600sp1
+6.1.7601sp1
+10.0
+10
+10.0.19041
+10.0.99999
+10.0.65536
+5.1
+4.0,5.0
+0,6.1
+4.1,6.1
+0,0
+6.2
+6.3
+11.0
+6
+6.
+.1
+6.1.
+6.1 sp1
+6.1sp
+6.1sp256
+256.0
+6.256
+-1
+a
+6.1,
+0,
+0,6.1,1
+
+== OnlyBelowVersion
+OnlyBelowVersion=@@
+-- each
+0
+6.1
+6.0
+6.1sp1
+6.1sp01
+6.1.7601
+6.1.7600sp1
+6.1.7601sp1
+10.0
+10
+10.0.19041
+10.0.99999
+10.0.65536
+5.1
+4.0,5.0
+0,6.1
+4.1,6.1
+0,0
+6.2
+6.3
+11.0
+6
+6.
+.1
+6.1.
+6.1 sp1
+6.1sp
+6.1sp256
+256.0
+6.256
+-1
+a
+6.1,
+0,
+0,6.1,1
+
+== VersionInfoVersion
+VersionInfoVersion=@@
+-- each
+1
+1.2
+1.2.3
+1.2.3.4
+1.2.3.4.5
+65535.65535.65535.65535
+65536
+1.
+.1
+1.2.
+a
+1.a
+1..2
+1.2.3.65536
+-1
+1 .2
+01.002
+
+== VersionInfoProductVersion
+VersionInfoProductVersion=@@
+-- each
+1
+1.2
+1.2.3
+1.2.3.4
+1.2.3.4.5
+65535.65535.65535.65535
+65536
+1.
+.1
+1.2.
+a
+1.a
+1..2
+1.2.3.65536
+-1
+1 .2
+01.002
+
+== VersionInfoVersion from AppVersion
+-- raw
+[Setup]
+AppName=a
+DefaultDirName={app}
+AppVersion=@@
+-- each
+1
+1.2
+1.2.3
+1.2.3.4
+1.2.3.4.5
+65535.65535.65535.65535
+65536
+1.
+.1
+1.2.
+a
+1.a
+1..2
+1.2.3.65536
+-1
+1 .2
+01.002
+
+1.2 beta
+v1.2
+{app}
+1.{x}
+
+== colors
+@@=%%
+-- each
+WizardImageBackColor
+WizardSmallImageBackColor
+WizardBackColor
+WizardBackColorDynamicDark
+WizardImageBackColorDynamicDark
+BackColor
+-- across
+clRed
+clred
+red
+$FF
+$0000FF
+#FF0000
+#ff0000
+#ff000
+#ff00000
+$1000000
+$FFFFFF
+$
+#
+0
+255
+16777215
+16777216
+clNone
+clDefault
+clWindow
+clBtnFace
+clBlack
+clTeal
+clMoneyGreen
+clWebOrange
+none
+x
+
+== AppId
+AppId=@@
+-- each
+{{A}
+{A}
+a\b
+x{code:F}
+{cm:x}
+a
+%n
+012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+
+== AppId with constants
+AppId={code:F}
+@@
+-- each
+UsePreviousLanguage=no
+UsePreviousLanguage=no\nPrivilegesRequiredOverridesAllowed=dialog
+UsePreviousLanguage=no\nUsePreviousPrivileges=no\nPrivilegesRequiredOverridesAllowed=dialog
+UsePreviousLanguage=no\n[Code]\nfunction F(P: String): String; begin end;
+
+== AppName with constants
+-- raw
+[Setup]
+AppName=@@
+AppVersion=1
+DefaultDirName=x
+%%
+-- each
+{code:F}
+{cm:NameAndVersion,a,b}
+{{a}
+{a
+
+-- across
+DisableStartupPrompt=no
+DisableStartupPrompt=yes
+UninstallDisplayName=x\nAppId=y
+
+== required directives
+-- raw
+[Setup]
+@@
+-- each
+
+AppName=a
+AppName=a\nAppVersion=1
+AppName=a\nAppVerName=b
+AppVersion=1\nDefaultDirName=x
+AppName=a\nAppVersion=1\nCreateAppDir=no
+AppName=a\nAppVersion=1\nCreateAppDir=no\nDefaultDirName=x
+AppName=a\nAppVerName=\nDefaultDirName=x
+AppName=a\nAppVersion=\nDefaultDirName=x
+AppName=a\nAppVerName=b\nAppVersion=\nDefaultDirName=x
+
+== lines
+@@
+-- each
+Foo
+Foo=
+=x
+= 
+AppComments = x 
+AppComments="x"
+AppComments="x
+AppComments=""
+AppComments="a""b"
+AppComments
+AppName=b
+AppComments=1\nAppComments=2
+appcomments=1\nAPPCOMMENTS=2
+ssAppName=1
+App Name=1
+;c
+  ; c
+// c
+[Setup]\nAppComments=1
+[/Setup]\nAppComments=1
+[/Files]
+[Files
+[]
+[ Setup ]\nAppComments=1
+[setup]\nAppComments=1
+[Bogus]
+[Bogus]\nx=1
+[_ISTool]\nx=1
+[/_ISTool]
+[Setup];x
+[Setup] x
+\tAppComments=1
+[Messages]
+[INI]\n[/INI]\nx
+
+== text outside sections
+-- raw
+@@
+-- each
+
+x
+;x\nx=1
+[/Setup]
+#x
+[Files]
+
+== conflicts
+@@
+-- each
+DontMergeDuplicateFiles=yes\nMergeDuplicateFiles=no
+MergeDuplicateFiles=no\nDontMergeDuplicateFiles=x
+PrivilegesRequired=admin\n[Icons]\nName: {userdesktop}\\a; Filename: b
+PrivilegesRequired=admin\nUsedUserAreasWarning=no\n[Icons]\nName: {userdesktop}\\a; Filename: b
+PrivilegesRequired=lowest\n[Icons]\nName: {userdesktop}\\a; Filename: b
+PrivilegesRequiredOverridesAllowed=dialog\n[Dirs]\nName: {userappdata}\\{username}
+UseSetupLdr=no\nDiskSpanning=yes
+UseSetupLdr=no\nSignedUninstaller=yes
+SignedUninstaller=yes
+SetupArchitecture=x64\nArchitecturesInstallIn64BitMode=
+SetupArchitecture=x64\nArchitecturesAllowed=x86os
+SetupArchitecture=x86\nLZMADictionarySize=1048576
+Compression=zstd/22\nZstdNumThreads=2
+Compression=zstd/21
+Encryption=yes
+Encryption=yes\nPassword=x
+Encryption=full\nPassword=x
+Encryption=full
+Password=x
+MinVersion=6.1sp1\nOnlyBelowVersion=6.1sp1
+MinVersion=10.0\nOnlyBelowVersion=6.2
+SourceDir=x
+SourceDir=x\nOutputDir=y
+WizardStyle=modern\nWizardStyleFile=x.vsf
+WizardStyle=dark\nWizardStyleFile=x.vsf
+WizardStyle=modern dark\nWizardImageFile=x.bmp
+WizardResizable=no\nWizardStyle=classic
+CreateAppDir=no\n[Files]\nSource: a; DestDir: {app}
+CreateAppDir=no\nUninstallFilesDir={app}
+Uninstallable=no\nCreateUninstallRegKey=yes
+OutputBaseFilename=setup
+OutputBaseFilename=
+OutputBaseFilename=a\\b
+OutputBaseFilename=a:b
+OutputBaseFilename=a?b
+OutputManifestFile=a
+OutputManifestFile=
+OutputDir=
+OutputDir=a:b
+WizardImageFile=compiler:WizModernImage-IS.bmp
+WizardSmallImageFile=compiler:WizClassicSmallImage.bmp
+WizardImageFile=compiler:nope.bmp
+WizardImageFile=
+WizardImageFile=x:y.bmp
+WizardSmallImageFile=nope*.bmp
+LicenseFile=nope.txt
+InfoBeforeFile=nope.txt
+InfoAfterFile=compiler:nope.txt
+SetupIconFile=nope.ico
+SetupIconFile=compiler:nope.ico
+
+== patterns
+@@=%%
+-- each
+CloseApplicationsFilter
+CloseApplicationsFilterExcludes
+-- across
+*.exe,*.dll
+*.exe
+,
+a,,b
+ a , b 
+\\a\\*
+"a,b",c
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+== color names
+WizardImageBackColor=%%@@
+-- each
+3ddkshadow
+3dlight
+activeborder
+activecaption
+aliceblue
+antiquewhite
+appworkspace
+aqua
+aquamarine
+azure
+background
+beige
+bisque
+black
+blanchedalmond
+blue
+blueviolet
+bogus
+brown
+btnface
+btnhighlight
+btnshadow
+btntext
+burlywood
+cadetblue
+captiontext
+chartreuse
+chocolate
+coral
+cornflowerblue
+cornsilk
+cream
+crimson
+cyan
+darkblue
+darkcyan
+darkgoldenrod
+darkgray
+darkgreen
+darkgrey
+darkkhaki
+darkmagenta
+darkolivegreen
+darkorange
+darkorchid
+darkred
+darksalmon
+darkseagreen
+darkslateblue
+darkslategray
+darkslategrey
+darkturquoise
+darkviolet
+deeppink
+deepskyblue
+default
+dimgray
+dimgrey
+dkgray
+dodgerblue
+firebrick
+floralwhite
+forestgreen
+fuchsia
+gainsboro
+ghostwhite
+gold
+goldenrod
+gradientactivecaption
+gradientinactivecaption
+gray
+graytext
+green
+greenyellow
+grey
+highlight
+highlighttext
+honeydew
+hotlight
+hotpink
+inactiveborder
+inactivecaption
+inactivecaptiontext
+indianred
+indigo
+infobk
+infotext
+ivory
+khaki
+lavender
+lavenderblush
+lawngreen
+legacyskyblue
+lemonchiffon
+lightblue
+lightcoral
+lightcyan
+lightgoldenrodyellow
+lightgray
+lightgreen
+lightgrey
+lightpink
+lightsalmon
+lightseagreen
+lightskyblue
+lightslategray
+lightslategrey
+lightsteelblue
+lightyellow
+lime
+limegreen
+linen
+ltgray
+magenta
+maroon
+medgray
+mediumaquamarine
+mediumblue
+mediumorchid
+mediumpurple
+mediumseagreen
+mediumslateblue
+mediumspringgreen
+mediumturquoise
+mediumvioletred
+menu
+menubar
+menuhighlight
+menutext
+midnightblue
+mintcream
+mistyrose
+moccasin
+moneygreen
+navajowhite
+navy
+oldlace
+olive
+olivedrab
+orange
+orangered
+orchid
+palegoldenrod
+palegreen
+paleturquoise
+palevioletred
+papayawhip
+peachpuff
+peru
+pink
+plum
+powderblue
+purple
+rebeccapurple
+red
+rosybrown
+royalblue
+saddlebrown
+salmon
+sandybrown
+scrollbar
+seagreen
+seashell
+sienna
+silver
+skyblue
+slateblue
+slategray
+slategrey
+snow
+springgreen
+steelblue
+system
+tan
+teal
+thistle
+tomato
+turquoise
+violet
+wheat
+white
+whitesmoke
+window
+windowframe
+windowtext
+yellow
+yellowgreen
+-- across
+cl
+
+clWeb
+web

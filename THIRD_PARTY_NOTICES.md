@@ -53,9 +53,9 @@ Copyright (C) 2001-2002 Alex Yackimoff
 Copyright (C) 2001-2004 Alex Yackimoff. All Rights Reserved.
 ```
 
-`crates/ispp/src/ISPPBuiltins.iss` and the scripts and license text in `crates/ispp/tests/fixtures` are unaltered copies
-from Inno Setup. So are `files/Default.isl`, the translations in `files/Languages`, whose files name their authors, and the
-icons and images in `crates/setup-resources/assets`.
+`crates/ispp/src/ISPPBuiltins.iss` and the scripts and license texts in `crates/ispp/tests/fixtures` and
+`crates/pascal-script/tests/fixtures` are unaltered copies from Inno Setup. So are `files/Default.isl`, the translations
+in `files/Languages`, whose files name their authors, and the icons and images in `crates/setup-resources/assets`.
 
 ## RemObjects Pascal Script
 
@@ -83,6 +83,13 @@ If you have any questions concerning this license contact info@remobjects.com
 
 Carlo Kok, RemObjects Software
 
+```
+
+Its run-time, from which the virtual machine in `crates/pascal-script` is ported, also has this notice:
+
+```
+RemObjects Pascal Script III
+Copyright (C) 2000-2009 by Carlo Kok (ck@carlo-kok.com)
 ```
 
 ## Lucide

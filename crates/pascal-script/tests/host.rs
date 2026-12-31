@@ -372,7 +372,12 @@ fn class_errors() {
     let mut vm = Vm::new(program("var O: TBase; begin O.Size := 1; end."), &mut host).unwrap();
     assert_eq!(
         vm.run_main(&mut host).unwrap_err().code,
-        ErrorCode::NullPointer
+        ErrorCode::CouldNotCallProc
+    );
+    let mut vm = Vm::new(program("var O: TChild; begin O.Next.Free; end."), &mut host).unwrap();
+    assert_eq!(
+        vm.run_main(&mut host).unwrap_err().code,
+        ErrorCode::CouldNotCallProc
     );
 }
 

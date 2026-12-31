@@ -7,7 +7,7 @@
 use std::{
     collections::{BTreeMap, HashMap},
     rc::Rc,
-    time::Instant,
+    time::{Instant, SystemTime},
 };
 
 use iss::{
@@ -46,6 +46,22 @@ pub trait Host {
     fn progress(&mut self, _progress: Progress) -> bool {
         true
     }
+
+    /// Why the compile should not go on, after one of the others returned `false`. Without a reason, the user stopped
+    /// it. With one, the compile fails with that message, at the line that it had reached.
+    fn failure(&mut self) -> Option<String> {
+        None
+    }
+}
+
+/// A file that the script includes.
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct IncludedFile {
+    /// The full path.
+    pub path: String,
+    /// When it was last changed, as it was read, or `None` if that is not known.
+    pub modified: Option<SystemTime>,
 }
 
 /// How far the compression of files is.
@@ -119,6 +135,8 @@ pub(crate) struct Compiler<'h> {
     pub preprocessed: Option<ispp::Output>,
     pub script: Option<Rc<[Line]>>,
     pub messages_files: Vec<(String, Rc<[Line]>)>,
+    /// The files that the preprocessor read.
+    pub included_files: Vec<IncludedFile>,
     /// Whether the installer has the 64-bit program in place of a 32-bit one that the compiler does not have.
     pub uses_64bit_program: bool,
     /// When a sign tool was last started.
@@ -150,6 +168,7 @@ impl<'h> Compiler<'h> {
             preprocessed: None,
             script: None,
             messages_files: Vec::new(),
+            included_files: Vec::new(),
             last_signed: None,
         };
         compiler.set_default_header();

@@ -25,6 +25,8 @@ pub struct Question<'a> {
     pub verification: &'a str,
     /// Whether the text is written from right to left.
     pub right_to_left: bool,
+    /// The button that shows a shield, or [`Answer::FAILED`] for none.
+    pub shield: Answer,
 }
 
 /// How far the work is.
@@ -34,41 +36,6 @@ pub struct Progress {
     pub position: u32,
     /// What there is to do.
     pub maximum: u32,
-}
-
-/// What the user does with the window of an installer.
-#[derive(Clone, Debug, PartialEq)]
-#[non_exhaustive]
-#[allow(missing_docs, reason = "most events are the control of their name")]
-pub enum Event {
-    Next,
-    Back,
-    /// The Cancel button, or closing the window.
-    Cancel,
-    LicenseAccepted(bool),
-    Password(String),
-    UserName(String),
-    UserOrganization(String),
-    UserSerial(String),
-    Dir(String),
-    /// The button that opens the choice of a directory.
-    BrowseDir,
-    Group(String),
-    /// The button that opens the choice of a folder in the Start menu.
-    BrowseGroup,
-    NoIcons(bool),
-    /// Another setup type, by its number.
-    Type(usize),
-    /// A click on a component, by its place in the list.
-    Component(usize),
-    /// A click on a task, by its place in the list.
-    Task(usize),
-    /// Which radio button is checked on the page before the installation. The first one is true.
-    Preparing(bool),
-    /// A click on a program on the last page, by its place in the list.
-    Run(usize),
-    /// Whether to restart Windows, as the last page asks.
-    Restart(bool),
 }
 
 /// Shows a question in a box of Windows.
@@ -93,6 +60,7 @@ pub fn ask_with_box(question: &Question<'_>, owner: setup_win::messages::Window)
         labels: question.labels,
         verification: question.verification,
         right_to_left: question.right_to_left,
+        shield: question.shield,
     }
     .show(owner)
 }

@@ -7,9 +7,9 @@
 use std::{collections::HashMap, sync::Once, time::Duration};
 
 use setup_forms::{
-    Approximate, Contents, Data, DiskForm, Folder, FolderForm, Id, Input, LanguageForm,
-    SharedFileForm, Style, Texts, Tree, UninstallForm, WizardForm, check_list, images,
-    modal_result, rich_text::decode_latin,
+    Approximate, Contents, Control, Data, DiskForm, Folder, FolderForm, Id, ImageBox, Input, Kind,
+    LanguageForm, LetterCase, Rect, Shape, SharedFileForm, Style, Texts, Tree, UninstallForm,
+    WizardForm, check_list, images, modal_result, rich_text::decode_latin,
 };
 
 use crate::{Appearance, Remote};
@@ -278,7 +278,97 @@ impl Sample {
         self.show_pages(&form);
     }
 
+    /// A page with controls that only scripts use. The first label says what was done last.
+    fn script_page(&mut self, form: &WizardForm) -> Id {
+        let page = form.add_page(&mut self.tree);
+        self.tree[page].name = "ScriptPage".to_owned();
+        let mut add = |kind, name: &str, text: &str, place: [i32; 4]| {
+            let mut control = Control::new(kind, "", name);
+            text.clone_into(&mut control.text);
+            let id = self.tree.add(control);
+            self.tree.set_parent(id, Some(page));
+            let [left, top, width, height] = place;
+            self.tree
+                .set_bounds(id, Rect::new(left, top, width, height));
+            id
+        };
+        add(Kind::StaticText, "Done", "Nothing done", [0, 0, 260, 16]);
+        let label = add(
+            Kind::StaticText,
+            "ClickLabel",
+            "Press this label",
+            [0, 24, 160, 16],
+        );
+        let picture = add(Kind::BitmapButton, "Picture", "", [200, 24, 48, 48]);
+        let combo = add(Kind::ComboBox, "Combo", "one", [0, 48, 160, 23]);
+        let upper = add(Kind::Edit, "Upper", "", [0, 80, 160, 23]);
+        add(Kind::Edit, "Words", "some words", [0, 112, 160, 23]);
+        add(Kind::Memo, "Lines", "first\r\nsecond", [0, 144, 160, 60]);
+        let panel = add(Kind::Panel, "Panel", "", [200, 144, 100, 60]);
+        add(
+            Kind::Button,
+            "SelectWord",
+            "Select a word",
+            [200, 112, 120, 23],
+        );
+        let bevel = add(Kind::Bevel, "Frame", "", [340, 24, 60, 60]);
+        let tree = &mut self.tree;
+        for id in [label, panel] {
+            tree[id].look.is_clickable = true;
+        }
+        tree[label].look.cursor = -21;
+        tree[panel].look.has_edge = true;
+        tree[upper].look.letter_case = LetterCase::Upper;
+        tree[bevel].look.shape = Shape::Box;
+        tree[picture].hint = "Picture".to_owned();
+        tree[picture].data = Data::Image(ImageBox {
+            image: Some(images::SETUP),
+            stretches: true,
+            opacity: 255,
+            ..ImageBox::default()
+        });
+        if let Data::List(list) = &mut tree[combo].data {
+            list.items = ["one", "two", "three"].map(str::to_owned).to_vec();
+            list.is_editable = true;
+            list.index = Some(0);
+        }
+        page
+    }
+
+    /// Does what the script of that page would do.
+    fn run_script(&mut self, page: Id, input: &Input) {
+        let id = input.control();
+        if self.tree.get(id).is_none_or(|own| own.parent != Some(page))
+            || matches!(input, Input::Focus(_))
+        {
+            return;
+        }
+        let find = |name| self.tree.find(page, name);
+        let (Some(done), Some(words)) = (find("Done"), find("Words")) else {
+            return;
+        };
+        if self.tree[id].name == "SelectWord" {
+            let selection = &mut self.tree[words].look.selection;
+            (selection.start, selection.length) = (5, 5);
+            selection.revision += 1;
+            self.tree.focus(words);
+        }
+        let name = &self.tree[id].name;
+        let text = match input {
+            Input::Click(_) => format!("{name} clicked"),
+            Input::DoubleClick(_) => format!("{name} clicked twice"),
+            Input::Change(..) => format!("{name} is {:?}", self.tree[id].text),
+            Input::Select(..) => format!("{name} selected {:?}", self.tree[id].text),
+            Input::Selection(_, start, length) => {
+                format!("{name} has {length} letters from {start}")
+            }
+            _ => return,
+        };
+        self.tree[done].text = text;
+    }
+
     fn show_pages(&mut self, form: &WizardForm) {
+        let script_page = self.script_page(form);
         let pages = [
             (form.welcome_page, ""),
             (form.license_page, "WizardLicense"),
@@ -286,6 +376,7 @@ impl Sample {
             (form.select_components_page, "WizardSelectComponents"),
             (form.select_program_group_page, "WizardSelectProgramGroup"),
             (form.select_tasks_page, "WizardSelectTasks"),
+            (script_page, "WizardSelectTasks"),
             (form.ready_page, "WizardReady"),
             (form.installing_page, "WizardInstalling"),
             (form.finished_page, ""),
@@ -317,6 +408,7 @@ impl Sample {
                 .wait(is_installing.then(|| Duration::from_millis(50)));
             if let Some(input) = &input {
                 self.apply(input);
+                self.run_script(script_page, input);
             }
             match input {
                 None if is_installing => {

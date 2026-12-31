@@ -46,7 +46,47 @@ export function Button(props: {
   );
 }
 
-/** A line between parts of a window. */
-export function Line() {
-  return <View class="h-px w-full bg-border" />;
+/** A picture that is a button. */
+export function PictureButton(props: {
+  label?: string;
+  disabled?: boolean;
+  tabStop?: boolean;
+  tooltip?: string;
+  testID?: string;
+  ref?: (node: ViewRef) => void;
+  onFocus?: () => void;
+  onPress: () => void;
+  children: JSX.Element;
+}) {
+  return (
+    <BaseButton
+      ref={props.ref}
+      testID={props.testID}
+      accessibilityLabel={props.label}
+      disabled={props.disabled}
+      focusable={props.tabStop}
+      tooltip={props.tooltip}
+      onFocusIn={props.onFocus}
+      onPress={props.onPress}
+      class={`flex-1 rounded-(--radius) transition ${instant} hover:opacity-85 active:scale-[0.97] motion-reduce:active:scale-100 disabled:opacity-45 ${focusRing}`}
+    >
+      {props.children}
+    </BaseButton>
+  );
+}
+
+export type Lines = "box" | "top" | "bottom" | "left" | "right" | "none";
+
+const LINES: Record<Lines, string> = {
+  box: "border",
+  top: "border-t",
+  bottom: "border-b",
+  left: "border-l",
+  right: "border-r",
+  none: "",
+};
+
+/** Lines between parts of a window, or around them. */
+export function Line(props: { lines: Lines }) {
+  return <View class={`size-full border-border ${LINES[props.lines]}`} />;
 }

@@ -603,6 +603,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "differential"
+version = "0.1.0"
+dependencies = [
+ "iscmplr",
+ "iss",
+ "iss-compiler",
+ "windows-sys",
+]
+
+[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -742,6 +752,17 @@ version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "288efae2d67fb0418d01f837feb55c7a9cdc4c5db38d3dee91324a1c7ec6fd31"
 dependencies = [
+ "log",
+ "regex",
+]
+
+[[package]]
+name = "env_logger"
+version = "0.11.13"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75847ee931171ade8f5ed56a733d210d192a925283b9f32a7cff9d50cd82fe47"
+dependencies = [
+ "env_filter",
  "log",
 ]
 
@@ -1330,6 +1351,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
 
 [[package]]
+name = "iscmplr"
+version = "0.1.0"
+dependencies = [
+ "iss",
+ "iss-compiler",
+ "setup-resources",
+ "windows-sys",
+]
+
+[[package]]
 name = "ispp"
 version = "0.1.0"
 dependencies = [
@@ -1354,6 +1385,7 @@ dependencies = [
  "codepage",
  "crc32fast",
  "ctrlc",
+ "differential",
  "encoding_rs",
  "ispp",
  "iss",
@@ -2570,6 +2602,7 @@ dependencies = [
 name = "setup"
 version = "0.1.0"
 dependencies = [
+ "env_logger",
  "nsh-base",
  "nsh-platform-windows",
  "setup-engine",
@@ -2587,11 +2620,14 @@ dependencies = [
  "bitflags 2.13.4",
  "crc32fast",
  "iss",
+ "md-5",
  "pascal-script",
  "postcard",
  "setup-format",
  "setup-forms",
  "setup-win",
+ "sevenz-rust2",
+ "sha1",
  "sha2",
 ]
 
@@ -2656,7 +2692,20 @@ version = "0.1.0"
 dependencies = [
  "setup-format",
  "windows",
+ "windows-core",
  "windows-sys",
+]
+
+[[package]]
+name = "sevenz-rust2"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "efc3f083f72b3e6eb599b32659a3fad0297d5b0eb36ba219c56c7143c3fc768d"
+dependencies = [
+ "crc32fast",
+ "js-sys",
+ "lzma-rust2",
+ "wasm-bindgen",
 ]
 
 [[package]]

@@ -8,7 +8,7 @@
 
 use std::{
     cell::{Ref, RefCell, RefMut},
-    collections::VecDeque,
+    collections::{HashMap, VecDeque},
     rc::Rc,
     time::{Duration, Instant},
 };
@@ -25,9 +25,10 @@ use setup_win::{
 
 use crate::{
     app::{App, Cx},
+    check_list::CheckList,
     messages::Messages,
-    ui::{Event, Question, ask_with_box},
-    wizard::PageId,
+    ui::{Question, ask_with_box},
+    wizard::{Page, PageId},
 };
 
 /// Where windows are shown, and what the user does in them is heard.
@@ -40,18 +41,29 @@ pub trait Screen {
 
     /// Sets a picture, as a PNG.
     fn set_image(&mut self, number: u32, png: &[u8]);
+
+    /// Answers a question in the place of a box of Windows. A screen for people leaves that to the box.
+    fn answer(&mut self, question: &Question<'_>) -> Option<(Answer, bool)> {
+        let _ = question;
+        None
+    }
 }
+
+/// `clNone`, for no color at all.
+pub(crate) const NO_COLOR: i32 = 0x1FFF_FFFF;
 
 /// Measures with the fonts of Windows.
 #[derive(Clone, Copy, Debug)]
 pub struct WindowsMetrics;
 
-fn font(font: &Font) -> fonts::Font<'_> {
+pub(crate) fn font(font: &Font) -> fonts::Font<'_> {
     fonts::Font {
         name: &font.name,
         height: font.height,
         is_bold: font.weight == Weight::Bold,
         is_italic: font.is_italic,
+        is_underlined: font.is_underlined,
+        is_struck_out: font.is_struck_out,
     }
 }
 
@@ -98,17 +110,79 @@ pub struct Forms {
     is_dark: bool,
     is_changed: bool,
     last_shown: Option<Instant>,
-    /// The page whose first control got the keyboard.
-    focused_page: Option<PageId>,
-    /// What is in the labels whose place depends on their text.
-    placed: Placed,
+    /// What the wizard and its controls agree on.
+    pub(crate) shown: Shown,
+    /// Whether the script may have changed a control of the wizard.
+    pub(crate) is_touched: bool,
+    /// The control with the keyboard, as far as the script has heard.
+    pub(crate) focused: Option<Id>,
+    /// The window of the program that is in front, as far as the script was told.
+    pub(crate) active: Option<Id>,
+    /// The windows that the script waits for, the last one in front.
+    pub(crate) modals: Vec<Id>,
+    /// What those windows end with, or 0.
+    pub(crate) modal_results: HashMap<Id, i32>,
+    /// The progress bars of the pages that a script shows, the last one in front.
+    pub(crate) bars: Vec<Id>,
+    /// The pictures by their numbers, for scripts that read them.
+    pictures: HashMap<u32, picture::Picture>,
 }
 
-#[derive(Default, PartialEq)]
-struct Placed {
-    ready: String,
-    finished: String,
+/// Whether a button is there and works, and its text.
+#[derive(Default)]
+pub(crate) struct ShownButton {
+    caption: Option<String>,
+    is_visible: Option<bool>,
+    pub is_enabled: Option<bool>,
+}
+
+/// The state that the wizard and its controls agreed on last.
+///
+/// Both sides can change it: the program its own state, and a script or the user the controls. Whatever differs from
+/// this is new, and goes to the other side. Nothing stands for what the program shows again, whatever a script did.
+#[derive(Default)]
+pub(crate) struct Shown {
+    is_visible: Option<bool>,
+    pub buttons: [ShownButton; 3],
+    checks: [Option<bool>; 3],
+    edits: [Option<String>; 6],
+    no_icons: Option<bool>,
+    pub has_group: Option<bool>,
+    types: Option<Vec<String>>,
+    type_index: Option<Option<usize>>,
+    lists: [Option<CheckList>; 3],
+    shows_components: Option<bool>,
+    space: Option<String>,
+    shows_run_list: Option<bool>,
+    asks_for_restart: Option<bool>,
+    ready_memo: Option<String>,
+    pub shows_ready_memo: Option<bool>,
+    pub ready_label: Option<String>,
+    finished_label: Option<String>,
     preparing: Option<(String, String, bool)>,
+    pub page: Option<(PageId, String, String)>,
+}
+
+/// Moves a value to the side that does not have it yet. Returns it when that is the control.
+fn exchange<T: Clone + PartialEq>(shown: &mut Option<T>, own: &mut T, control: T) -> Option<T> {
+    if shown.as_ref() != Some(own) {
+        *shown = Some(own.clone());
+        return (control != *own).then(|| own.clone());
+    }
+    if control != *own {
+        *own = control;
+        *shown = Some(own.clone());
+    }
+    None
+}
+
+/// Whether a value has to go to the control, which has no way back.
+fn is_new<T: Clone + PartialEq>(shown: &mut Option<T>, own: &T) -> bool {
+    let is_new = shown.as_ref() != Some(own);
+    if is_new {
+        *shown = Some(own.clone());
+    }
+    is_new
 }
 
 /// The windows, for all parts of the program that need them.
@@ -135,8 +209,14 @@ impl SharedForms {
             is_dark: false,
             is_changed: false,
             last_shown: None,
-            focused_page: None,
-            placed: Placed::default(),
+            shown: Shown::default(),
+            is_touched: false,
+            focused: None,
+            active: None,
+            modals: Vec::new(),
+            modal_results: HashMap::new(),
+            bars: Vec::new(),
+            pictures: HashMap::new(),
         })))
     }
 
@@ -158,7 +238,16 @@ impl SharedForms {
     /// Asks a question in a box of Windows, and waits for the answer. The second value tells whether the check box is
     /// checked.
     pub fn ask(&self, question: &Question<'_>) -> (Answer, bool) {
-        ask_with_box(question, dialogs::front_window())
+        // Nothing is borrowed while the box is open.
+        let answer = self.change().answer(question);
+        if let Some(answer) = answer {
+            return answer;
+        }
+        let is_fatal = question.kind == dialogs::Kind::CriticalError;
+        self.change().show_question(Some(is_fatal));
+        let answer = ask_with_box(question, dialogs::front_window());
+        self.change().show_question(None);
+        answer
     }
 
     /// Lets windows do their work.
@@ -186,22 +275,19 @@ impl SharedForms {
             messages::sleep(PAUSE);
         }
     }
-
-    /// Waits until the user does something with the wizard. Without a window to do that in, the user cancels.
-    pub fn wait_event(&self) -> Event {
-        loop {
-            let mut forms = self.change();
-            let Some(input) = forms.wait(None) else {
-                return Event::Cancel;
-            };
-            if let Some(event) = forms.event(&input) {
-                return event;
-            }
-        }
-    }
 }
 
 impl Forms {
+    fn answer(&mut self, question: &Question<'_>) -> Option<(Answer, bool)> {
+        self.screen.as_mut()?.answer(question)
+    }
+
+    /// Asks a question in a box of Windows, as long as all other windows wait.
+    pub fn ask(&mut self, question: &Question<'_>) -> (Answer, bool) {
+        self.answer(question)
+            .unwrap_or_else(|| ask_with_box(question, dialogs::front_window()))
+    }
+
     /// Whether windows are shown.
     pub fn has_screen(&self) -> bool {
         self.screen.is_some()
@@ -214,6 +300,7 @@ impl Forms {
 
     /// Shows the changes now.
     pub fn show(&mut self) {
+        self.tree.prepare_forms();
         if let Some(screen) = &mut self.screen {
             screen.show(&self.tree, WindowsMetrics.dpi(), self.is_dark);
         }
@@ -235,6 +322,67 @@ impl Forms {
         if let Some(screen) = &mut self.screen {
             screen.set_image(number, &image.to_png());
         }
+        self.pictures.insert(number, image.clone());
+    }
+
+    /// Gives a control a picture of its own.
+    pub(crate) fn set_picture(&mut self, id: Id, picture: &picture::Picture) {
+        let number = images::FIRST_OF_SCRIPT + id.0;
+        let is_empty = picture.width == 0 || picture.height == 0;
+        if !is_empty {
+            self.set_image(number, picture);
+        }
+        if let Data::Image(image) = &mut self.tree[id].data {
+            image.image = (!is_empty).then_some(number);
+        }
+        self.touch();
+    }
+
+    /// The picture that a control shows.
+    pub(crate) fn picture_of(&self, id: Id) -> Option<picture::Picture> {
+        match &self.tree[id].data {
+            Data::Image(image) => self.pictures.get(&image.image?).cloned(),
+            _ => None,
+        }
+    }
+
+    /// Removes a control that a script freed.
+    pub(crate) fn forget(&mut self, id: Id) {
+        self.tree.remove(id);
+        if self.focused == Some(id) {
+            self.focused = None;
+        }
+        self.modals.retain(|own| *own != id);
+        self.bars.retain(|own| *own != id);
+        self.modal_results.remove(&id);
+        self.pictures.remove(&(images::FIRST_OF_SCRIPT + id.0));
+    }
+
+    /// Colors the progress bar while a question is open. `is_fatal` tells about the question, and nothing that it is
+    /// answered.
+    fn show_question(&mut self, is_fatal: Option<bool>) {
+        let main = self.progress_bar().filter(|bar| self.tree.is_shown(*bar));
+        let Some(bar) = self.bars.last().copied().or(main) else {
+            return;
+        };
+        if let Data::Progress { state, .. } = &mut self.tree[bar].data {
+            *state = match is_fatal {
+                Some(true) => ProgressState::Error,
+                Some(false) => ProgressState::Paused,
+                None => ProgressState::Normal,
+            };
+        }
+        self.show();
+    }
+
+    /// What the user did while the program was busy. The controls have done their own part of it.
+    pub(crate) fn next_waiting(&mut self) -> Option<Input> {
+        while let Some(input) = self.waiting.pop_front() {
+            if self.is_open(&input) && self.tree.apply(&input) {
+                return Some(input);
+            }
+        }
+        None
     }
 
     /// Waits for what the user does next. Controls have done their own part of it already. Returns nothing when there is
@@ -243,12 +391,7 @@ impl Forms {
         if self.is_changed {
             self.show();
         }
-        if !self
-            .tree
-            .forms()
-            .iter()
-            .any(|form| self.tree[*form].is_visible)
-        {
+        if !self.has_window() {
             return None;
         }
         loop {
@@ -262,11 +405,37 @@ impl Forms {
         }
     }
 
-    /// Whether the window of an input is the one in front. The others wait for it.
+    /// Whether there is a window that the user can do something in.
+    pub fn has_window(&self) -> bool {
+        self.screen.is_some()
+            && self
+                .tree
+                .forms()
+                .iter()
+                .any(|form| self.tree[*form].is_visible)
+    }
+
+    /// Whether the window of an input can be used. Those behind one that is waited for cannot.
     fn is_open(&self, input: &Input) -> bool {
-        let shown = |id: &&Id| self.tree[**id].is_visible;
-        let front = self.tree.forms().iter().rev().find(shown);
-        front.is_some() && self.tree.form_of(input.control()).as_ref() == front
+        let form = self.tree.form_of(input.control());
+        for own in self.tree.forms().iter().rev() {
+            if !self.tree[*own].is_visible {
+                continue;
+            }
+            if Some(*own) == form {
+                return true;
+            }
+            if matches!(self.tree[*own].data, Data::Form { is_modal: true, .. }) {
+                return false;
+            }
+        }
+        false
+    }
+
+    /// Notes that a script changed controls.
+    pub(crate) fn touch(&mut self) {
+        self.is_touched = true;
+        self.is_changed = true;
     }
 
     /// Hears what the user did while the program is busy.
@@ -298,6 +467,9 @@ impl Forms {
     /// Shows a window, and waits until a button ends it. `handle` hears all else. Returns the result of the button.
     pub fn show_modal(&mut self, form: Id, mut handle: impl FnMut(&mut Self, &Input)) -> i32 {
         self.tree[form].is_visible = true;
+        if let Data::Form { is_modal, .. } = &mut self.tree[form].data {
+            *is_modal = true;
+        }
         loop {
             self.show();
             let Some(input) = self.wait(None) else {
@@ -373,45 +545,6 @@ impl Forms {
             self.show_soon();
         }
     }
-
-    /// The event that a control of the wizard stands for, as it is now.
-    pub fn event(&self, input: &Input) -> Option<Event> {
-        let form = self.wizard.as_ref()?;
-        let id = input.control();
-        let tree = &self.tree;
-        let text = || tree[id].text.clone();
-        let is_checked = || matches!(tree[id].data, Data::Check(Some(true)));
-        Some(match input {
-            Input::Close(_) if id == form.form => Event::Cancel,
-            Input::Click(_) if id == form.next_button => Event::Next,
-            Input::Click(_) if id == form.back_button => Event::Back,
-            Input::Click(_) if id == form.cancel_button => Event::Cancel,
-            Input::Click(_) if id == form.dir_browse_button => Event::BrowseDir,
-            Input::Click(_) if id == form.group_browse_button => Event::BrowseGroup,
-            Input::Click(_) if id == form.license_accepted_radio => {
-                Event::LicenseAccepted(is_checked())
-            }
-            Input::Click(_) if id == form.license_not_accepted_radio => {
-                Event::LicenseAccepted(!is_checked())
-            }
-            Input::Click(_) if id == form.no_icons_check => Event::NoIcons(is_checked()),
-            Input::Click(_) if id == form.preparing_yes_radio => Event::Preparing(is_checked()),
-            Input::Click(_) if id == form.preparing_no_radio => Event::Preparing(!is_checked()),
-            Input::Click(_) if id == form.yes_radio => Event::Restart(is_checked()),
-            Input::Click(_) if id == form.no_radio => Event::Restart(!is_checked()),
-            Input::Change(..) if id == form.password_edit => Event::Password(text()),
-            Input::Change(..) if id == form.user_info_name_edit => Event::UserName(text()),
-            Input::Change(..) if id == form.user_info_org_edit => Event::UserOrganization(text()),
-            Input::Change(..) if id == form.user_info_serial_edit => Event::UserSerial(text()),
-            Input::Change(..) if id == form.dir_edit => Event::Dir(text()),
-            Input::Change(..) if id == form.group_edit => Event::Group(text()),
-            Input::Select(_, index) if id == form.types_combo => Event::Type(*index),
-            Input::Toggle(_, index) if id == form.components_list => Event::Component(*index),
-            Input::Toggle(_, index) if id == form.tasks_list => Event::Task(*index),
-            Input::Toggle(_, index) if id == form.run_list => Event::Run(*index),
-            _ => return None,
-        })
-    }
 }
 
 /// The texts of a language, with the names that belong into them.
@@ -431,8 +564,8 @@ impl Texts for Named<'_> {
 }
 
 /// The control of a page.
-pub fn page_control(form: &WizardForm, page: PageId) -> Option<Id> {
-    Some(match page {
+pub fn page_control(form: &WizardForm, page: &Page) -> Option<Id> {
+    Some(match page.id {
         PageId::WELCOME => form.welcome_page,
         PageId::LICENSE => form.license_page,
         PageId::PASSWORD => form.password_page,
@@ -447,7 +580,7 @@ pub fn page_control(form: &WizardForm, page: PageId) -> Option<Id> {
         PageId::INSTALLING => form.installing_page,
         PageId::INFO_AFTER => form.info_after_page,
         PageId::FINISHED => form.finished_page,
-        _ => return None,
+        _ => return page.control,
     })
 }
 
@@ -530,18 +663,15 @@ impl App {
             (&title, &description, &status),
         ));
     }
-
-    /// Shows the window of the uninstaller, or hides it.
-    pub(crate) fn show_uninstall_form(&mut self, is_visible: bool) {
-        let mut forms = self.ui.change();
-        if let Some(form) = forms.uninstaller.as_ref().map(|form| form.form) {
-            forms.tree[form].is_visible = is_visible;
-            forms.show();
-        }
-    }
 }
 
 impl Cx<'_> {
+    /// Shows the window of the uninstaller.
+    pub(crate) fn show_uninstall_form(&mut self) -> crate::Result<()> {
+        let form = self.ui.get().uninstaller.as_ref().map(|form| form.form);
+        form.map_or(Ok(()), |form| self.set_form_visible(form, true))
+    }
+
     /// Creates the window of the wizard, once its state is there.
     pub(crate) fn create_wizard_form(&mut self) {
         self.set_style();
@@ -615,7 +745,7 @@ impl Cx<'_> {
             header.wizard_back_color,
             header.wizard_back_color_dynamic_dark,
         );
-        forms.tree[form.form].color = Some(back_color);
+        forms.tree[form.form].color = (back_color != NO_COLOR).then_some(back_color);
         let alpha = match header.wizard_image_alpha_format {
             AlphaFormat::Ignored => picture::Alpha::Ignored,
             AlphaFormat::Defined => picture::Alpha::Defined,
@@ -626,9 +756,14 @@ impl Cx<'_> {
             (images::WIZARD_SMALL, &small, form.wizard_small_bitmap_image),
             (images::WIZARD_BACK, &back, form.form),
         ] {
-            let width = forms.tree[control].bounds.width.unsigned_abs();
+            let place = forms.tree[control].bounds;
+            let place = (place.width.unsigned_abs(), place.height.unsigned_abs());
+            let sizes: Vec<_> = images
+                .iter()
+                .map(|image| picture::size(image).unwrap_or_default())
+                .collect();
             // The compiler checked the images, so only a damaged one is left out.
-            let image = picture::choose(images, width);
+            let image = picture::choose(&sizes, place).map(|index| &images[index]);
             if let Some(image) = image.and_then(|image| picture::Picture::read(image, alpha).ok()) {
                 forms.set_image(number, &image);
                 if number == images::WIZARD_BACK {
@@ -644,10 +779,15 @@ impl Cx<'_> {
                 }
             }
         }
+        // What the layout shows until the program has something to say.
+        forms.shown.ready_label = Some(String::new());
+        forms.shown.finished_label = Some(String::new());
+        forms.shown.shows_ready_memo = Some(true);
         forms.wizard = Some(form);
     }
 
-    /// Lets the controls of the wizard show its state.
+    /// Brings the wizard and its controls together: what the program changed goes to the controls, and what the user or a
+    /// script changed in them goes to the wizard.
     pub(crate) fn sync_wizard_form(&mut self) {
         let space = self.space_message(
             "ComponentsDiskSpaceMBLabel",
@@ -655,89 +795,137 @@ impl Cx<'_> {
             self.sizes.selected,
         );
         let app = &mut *self.app;
-        let mut forms = app.ui.change();
+        let ui = app.ui.clone();
+        let mut forms = ui.change();
         let forms = &mut *forms;
+        forms.is_touched = false;
         let Some(form) = forms.wizard.clone() else {
             return;
         };
-        let (tree, wizard, metrics) = (&mut forms.tree, &app.wizard, &WindowsMetrics);
-        tree[form.form].is_visible = wizard.is_visible;
-        for (control, button) in [
-            (form.back_button, &wizard.back_button),
-            (form.next_button, &wizard.next_button),
-            (form.cancel_button, &wizard.cancel_button),
+        let (tree, wizard, metrics) = (&mut forms.tree, &mut app.wizard, &WindowsMetrics);
+        let shown = &mut forms.shown;
+        let is_visible = tree[form.form].is_visible;
+        if let Some(value) = exchange(&mut shown.is_visible, &mut wizard.is_visible, is_visible) {
+            tree[form.form].is_visible = value;
+        }
+        for (control, button, number) in [
+            (form.back_button, &mut wizard.back_button, 0),
+            (form.next_button, &mut wizard.next_button, 1),
+            (form.cancel_button, &mut wizard.cancel_button, 2),
         ] {
-            tree[control].text.clone_from(&button.caption);
-            tree[control].is_visible = button.is_visible;
-            tree[control].is_enabled = button.is_enabled;
-        }
-        let can_close = wizard.cancel_button.is_visible && wizard.cancel_button.is_enabled;
-        if let Data::Form { can_close: own, .. } = &mut tree[form.form].data {
-            *own = can_close;
-        }
-
-        let mut check = |yes, no, is_first: bool| {
-            tree[yes].data = Data::Check(Some(is_first));
-            tree[no].data = Data::Check(Some(!is_first));
-        };
-        check(
-            form.license_accepted_radio,
-            form.license_not_accepted_radio,
-            wizard.is_license_accepted,
-        );
-        check(
-            form.preparing_yes_radio,
-            form.preparing_no_radio,
-            wizard.preparing.accepts,
-        );
-        check(form.yes_radio, form.no_radio, wizard.restarts);
-        for (edit, text) in [
-            (form.password_edit, &wizard.password),
-            (form.user_info_name_edit, &wizard.user_name),
-            (form.user_info_org_edit, &wizard.user_organization),
-            (form.user_info_serial_edit, &wizard.user_serial),
-            (form.dir_edit, &wizard.dir),
-            (form.group_edit, &wizard.group),
-        ] {
-            tree.set_edit(edit, text);
-        }
-        tree[form.no_icons_check].data = Data::Check(Some(wizard.no_icons));
-        tree[form.group_edit].is_enabled = !wizard.no_icons;
-        tree[form.group_browse_button].is_enabled = !wizard.no_icons;
-
-        if let Data::List(list) = &mut tree[form.types_combo].data {
-            list.items.clone_from(&wizard.types);
-            list.index = wizard.type_index;
-        }
-        for (control, items) in [
-            (form.components_list, &wizard.components),
-            (form.tasks_list, &wizard.tasks),
-            (form.run_list, &wizard.run_list),
-        ] {
-            if let Data::CheckList { list, .. } = &mut tree[control].data {
-                list.clone_from(items);
+            let (shown, control) = (&mut shown.buttons[number], &mut tree[control]);
+            let text = control.text.clone();
+            if let Some(value) = exchange(&mut shown.caption, &mut button.caption, text) {
+                control.text = value;
+            }
+            let is_visible = control.is_visible;
+            if let Some(value) = exchange(&mut shown.is_visible, &mut button.is_visible, is_visible)
+            {
+                control.is_visible = value;
+            }
+            let is_enabled = control.is_enabled;
+            if let Some(value) = exchange(&mut shown.is_enabled, &mut button.is_enabled, is_enabled)
+            {
+                control.is_enabled = value;
             }
         }
-        tree[form.components_list].is_visible = wizard.shows_components;
-        tree[form.components_disk_space_label].is_visible = wizard.shows_components;
-        tree[form.components_disk_space_label].text = space;
+        let own = tree[form.cancel_button].is_visible && tree[form.cancel_button].is_enabled;
+        if let Data::Form { can_close, .. } = &mut tree[form.form].data {
+            *can_close = own;
+        }
 
-        let placed = &mut forms.placed;
-        if placed.ready != wizard.ready_label {
-            placed.ready.clone_from(&wizard.ready_label);
+        for (number, [yes, no], own) in [
+            (
+                0,
+                [form.license_accepted_radio, form.license_not_accepted_radio],
+                &mut wizard.is_license_accepted,
+            ),
+            (
+                1,
+                [form.preparing_yes_radio, form.preparing_no_radio],
+                &mut wizard.preparing.accepts,
+            ),
+            (2, [form.yes_radio, form.no_radio], &mut wizard.restarts),
+        ] {
+            let is_checked = tree[yes].data == Data::Check(Some(true));
+            if let Some(value) = exchange(&mut shown.checks[number], own, is_checked) {
+                tree[yes].data = Data::Check(Some(value));
+                tree[no].data = Data::Check(Some(!value));
+            }
+        }
+        for (number, edit, own) in [
+            (0, form.password_edit, &mut wizard.password),
+            (1, form.user_info_name_edit, &mut wizard.user_name),
+            (2, form.user_info_org_edit, &mut wizard.user_organization),
+            (3, form.user_info_serial_edit, &mut wizard.user_serial),
+            (4, form.dir_edit, &mut wizard.dir),
+            (5, form.group_edit, &mut wizard.group),
+        ] {
+            let text = tree[edit].text.clone();
+            if let Some(value) = exchange(&mut shown.edits[number], own, text) {
+                tree.set_edit(edit, &value);
+            }
+        }
+        let is_checked = tree[form.no_icons_check].data == Data::Check(Some(true));
+        if let Some(value) = exchange(&mut shown.no_icons, &mut wizard.no_icons, is_checked) {
+            tree[form.no_icons_check].data = Data::Check(Some(value));
+        }
+        if is_new(&mut shown.has_group, &!wizard.no_icons) {
+            tree[form.group_edit].is_enabled = !wizard.no_icons;
+            tree[form.group_browse_button].is_enabled = !wizard.no_icons;
+        }
+
+        if let Data::List(list) = &mut tree[form.types_combo].data {
+            if is_new(&mut shown.types, &wizard.types) {
+                list.items.clone_from(&wizard.types);
+            }
+            let index = list.index;
+            if let Some(value) = exchange(&mut shown.type_index, &mut wizard.type_index, index) {
+                list.index = value;
+            }
+        }
+        for (number, control, own) in [
+            (0, form.components_list, &mut wizard.components),
+            (1, form.tasks_list, &mut wizard.tasks),
+            (2, form.run_list, &mut wizard.run_list),
+        ] {
+            if let Data::CheckList { list, .. } = &mut tree[control].data
+                && let Some(value) = exchange(&mut shown.lists[number], own, list.clone())
+            {
+                *list = value;
+            }
+        }
+        if is_new(&mut shown.shows_components, &wizard.shows_components) {
+            tree[form.components_list].is_visible = wizard.shows_components;
+            tree[form.components_disk_space_label].is_visible = wizard.shows_components;
+        }
+        if is_new(&mut shown.space, &space) {
+            form.set_components_space(tree, metrics, &space);
+        }
+
+        if is_new(&mut shown.ready_label, &wizard.ready_label) {
             form.set_ready_label(tree, metrics, &wizard.ready_label);
         }
-        if tree[form.ready_memo].text != wizard.ready_memo {
-            tree[form.ready_memo].text.clone_from(&wizard.ready_memo);
+        let text = tree[form.ready_memo].text.clone();
+        if let Some(value) = exchange(&mut shown.ready_memo, &mut wizard.ready_memo, text) {
+            tree.set_edit(form.ready_memo, &value);
         }
-        if placed.finished != wizard.finished_label {
-            placed.finished.clone_from(&wizard.finished_label);
+        let has_memo = !wizard.ready_memo.is_empty();
+        if shown.shows_ready_memo.is_none() {
+            shown.shows_ready_memo = Some(has_memo);
+            tree[form.ready_memo].is_visible = has_memo;
+        }
+        if is_new(&mut shown.finished_label, &wizard.finished_label) {
             form.set_finished_label(tree, metrics, &wizard.finished_label);
         }
-        tree[form.run_list].is_visible =
-            !wizard.asks_for_restart && !wizard.run_list.items.is_empty();
-        tree[form.yes_radio].is_visible = wizard.asks_for_restart;
-        tree[form.no_radio].is_visible = wizard.asks_for_restart;
+        let shows_run_list = !wizard.asks_for_restart && !wizard.run_list.items.is_empty();
+        if is_new(&mut shown.shows_run_list, &shows_run_list) {
+            tree[form.run_list].is_visible = shows_run_list;
+        }
+        if is_new(&mut shown.asks_for_restart, &wizard.asks_for_restart) {
+            tree[form.yes_radio].is_visible = wizard.asks_for_restart;
+            tree[form.no_radio].is_visible = wizard.asks_for_restart;
+        }
 
         let preparing = &wizard.preparing;
         let wanted = (
@@ -745,7 +933,11 @@ impl Cx<'_> {
             preparing.programs.clone(),
             preparing.needs_restart,
         );
-        if placed.preparing.as_ref() != Some(&wanted) {
+        // The page is cleared when it opens for the first time.
+        let is_untouched = shown.preparing.is_none()
+            && wizard.current != PageId::PREPARING
+            && wanted == Default::default();
+        if !is_untouched && is_new(&mut shown.preparing, &wanted) {
             form.clear_preparing(tree);
             let messages = &app.messages;
             let texts = Named {
@@ -759,28 +951,31 @@ impl Cx<'_> {
                 let programs = (wanted.0.as_str(), wanted.1.as_str());
                 form.show_applications(tree, metrics, &texts, programs);
             }
-            placed.preparing = Some(wanted);
         }
 
         let Some(page) = wizard.pages.iter().find(|page| page.id == wizard.current) else {
             return;
         };
-        let Some(control) = page_control(&form, page.id) else {
+        let Some(control) = page_control(&form, page) else {
             return;
         };
-        tree[form.page_name_label].text.clone_from(&page.caption);
-        tree[form.page_description_label]
-            .text
-            .clone_from(&page.description);
-        form.show_page(tree, control);
-        let is_outer = matches!(page.id, PageId::WELCOME | PageId::FINISHED);
-        tree[form.beveled_label].is_visible =
-            !is_outer && !tree[form.beveled_label].text.is_empty();
-        if wizard.is_visible && forms.focused_page != Some(page.id) {
-            forms.focused_page = Some(page.id);
-            let failed = !preparing.failure.is_empty() && !preparing.needs_restart;
-            if let Some(first) = form.first_control(tree, control, failed) {
-                tree.focus(first);
+        let wanted = (page.id, page.caption.clone(), page.description.clone());
+        let was_shown = shown.page.as_ref().map(|shown| shown.0);
+        if is_new(&mut shown.page, &wanted) {
+            tree.set_label(form.page_name_label, &page.caption, metrics);
+            tree.set_label(form.page_description_label, &page.description, metrics);
+            if was_shown != Some(page.id) {
+                form.show_page(tree, control);
+                let is_outer = matches!(page.id, PageId::WELCOME | PageId::FINISHED);
+                tree[form.beveled_label].is_visible =
+                    !is_outer && !tree[form.beveled_label].text.is_empty();
+                let failed = !preparing.failure.is_empty() && !preparing.needs_restart;
+                let first = form.first_control(tree, control, failed);
+                match (first, &mut tree[form.form].data) {
+                    (Some(first), _) => tree.focus(first),
+                    (None, Data::Form { active, .. }) => *active = None,
+                    _ => {}
+                }
             }
         }
     }

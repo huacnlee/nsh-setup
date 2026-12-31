@@ -80,7 +80,7 @@ impl Messages {
     pub fn object_failed(&self, function: &str, result: i32, description: &str) -> Error {
         self.error(
             "ErrorFunctionFailedWithMessage",
-            &[function, &format!("0x{result:08x}"), description],
+            &[function, &format!("0x{result:08X}"), description],
         )
     }
 

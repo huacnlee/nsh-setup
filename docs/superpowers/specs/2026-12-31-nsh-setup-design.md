@@ -27,7 +27,7 @@ This breakdown is the design's own proposal.
 | Script syntax | Every section, directive, parameter, flag and constant, and ISPP | Differential runs against the original ISCC: the same script succeeds or fails the same way |
 | `[Code]` | The Pascal Script language, support functions and classes, event functions, external DLLs | The original examples, and the function list item by item |
 | Compiler command line | Every `ISCC.exe` parameter, exit code, and stdout and stderr output; on Windows the file is named `ISCC.exe` | Differential runs |
-| Compiler API | The exports and callback structures of `ISCmplr.dll`, for tools that call the compiler directly (our reading of "API") | The original `ISCC.exe` loads our DLL |
+| Compiler API | The exports and callback structures of `ISCmplr.dll`, for tools that call the compiler directly (our reading of "API") | A test program calls both DLLs in the same ways and gets the same results. The original `ISCC.exe` refuses a DLL that its authors did not sign |
 | Installer command line | `/SILENT`, `/VERYSILENT`, `/DIR=`, `/LOG` and the rest, and exit codes | Tests on Windows |
 | System footprint | The `{AppId}_is1` uninstall key, `unins000.exe`, shared file counts, replacing files on restart | File and registry snapshots after an install |
 | Language files | Every `.isl` file | Loading each one |
@@ -65,22 +65,23 @@ This breakdown is the design's own proposal.
 | `iss` | The stateless parts of the script language: text and constant helpers, expressions, versions, message texts | All |
 | `setup-format` | The setup data model, and its serialization, compression, encryption and disk slices | All |
 | `iss-compiler` | Section parsing and the compile pipeline, as a library, the `ISCC` command and the compiler DLL; edits PE resources in pure Rust | All; the DLL on Windows |
+| `setup-forms` | The tree of controls, the layout of each window and what the user can do to it | All |
+| `setup-win` | Safe functions over the Windows API | Windows |
 | `setup-engine` | Constant expansion, install, uninstall log, uninstall, registry, shortcuts, Restart Manager | Windows; the pure logic is testable everywhere |
-| `app/` | The NSH app, in TSX: the wizard, the uninstaller's windows and the message boxes | All, for development; ships on Windows |
+| `app/` | The NSH app, in TSX: the wizard, the uninstaller's window and the dialogs of Setup | All, for development; ships on Windows |
 | `app/ext/setup-native` | The bridge between `app/` and the Rust crates: an nshm that exports modules, and no components | All |
 | `setup` | The program `Setup.e64`: embeds the compiled TSX, and runs very silent installs without it | Windows |
 | `setup-ldr` | The small loader in front of each installer, `SetupLdr.e64` | Windows |
+| `iscmplr` | `ISCmplr.dll` | Windows |
 | `setup-resources` | Icons, versions and manifests of the programs, for their build scripts | All |
 
 `app/` is laid out as other NSH apps with Rust of their own are:
 
 ```text
-app/App.tsx            the root: which window is shown
-app/src/wizard/        the wizard form and its pages
-app/src/uninstall/     the uninstaller's progress window
-app/src/dialogs/       message boxes, language selection, folder selection
-app/src/state/         signals that mirror the engine, and the calls to it
-app/src/ui/            the styled controls and tokens; screens are composed only from these
+app/App.tsx            the root: which windows are shown
+app/src/forms/         a window of the control tree, and each kind of control
+app/src/state/         signals that mirror the tree
+app/src/ui/            the styled controls and tokens; windows are composed only from these
 app/ext/setup-native/  the bridge
 ```
 
@@ -94,6 +95,7 @@ app/ext/setup-native/  the bridge
   focus and keyboard. Rust has what must work without a window or be right at once for `[Code]`: the control tree's
   values, the order of pages, the install engine and the script VM. Rust publishes the tree as signals, TSX draws
   it and reports what the user did. `[Code]` runs synchronously and never waits for TSX, except in modal dialogs.
+- **Message boxes stay those of Windows.** They are used before and without NSH, and `[Code]` waits for them.
 - **One file.** `nsh package` writes a program with its bundle beside it, which an installer cannot use. `setup` has a
   `main` of its own that embeds the bytecode of `nsh build --release` and passes it to `run_app`. A trial of this
   cross-compiles from macOS to one executable of 12.1 MB, 4.39 MB after `xz -9e`, which is 0.27 MB more than the same
@@ -116,7 +118,7 @@ app/ext/setup-native/  the bridge
 - Recursion that is too deep is the error `Stack overflow`, and an array has at most 2^24 elements, so that a script
   cannot crash the compiler. An invalid handle is an error too, where the original has an access violation.
 - A plain value for a parameter whose default is `@Foo` is a type error.
-- `FindFirst` does not match short 8.3 names, and the search for an `#include` never finds a directory.
+- `FindFirst` does not match short 8.3 names.
 - Dots and spaces at the ends of the parts of a path are kept.
 - Half of a UTF-16 surrogate pair becomes U+FFFD, as texts are UTF-8 inside the compiler.
 
@@ -139,19 +141,56 @@ app/ext/setup-native/  the bridge
 - The position in a runtime error counts our instructions, and the line of the script follows it.
 - With no 32-bit Setup program, `[Code]` is compiled for the 64-bit one, and the compiler warns.
 
+### Windows and classes of `[Code]`
+
+- Handlers for keys, the mouse, drag and drop and `OnDropDown`, the `BorderStyle` of tool windows and windows without a
+  border, `WantTabs` outside of `TNewCheckListBox`, `TCustomLinkLabel.Create`, and the `Owner` of `WizardForm` and
+  `UninstallProgressForm` are errors that name them.
+- Properties that only change the look, and that our controls do not have, such as `Flat`, are kept without an effect.
+  The log names each of them once.
+- `except` catches the use of an object that is `nil`. In the original that error goes past it. The use of an object
+  that was freed is an error too.
+- An `ItemIndex` of a combo box that is out of range becomes -1.
+- Controls with an alignment are placed at once, `ComponentIndex` and `TabOrder` can differ by one, and the size of
+  some controls by a few pixels.
+- With `CharCase`, the case of text that is already there can differ.
+
+### The compiler and its DLL
+
+- The banner, the title and the version of the compiler name nsh-setup, and `--version` prints `7.2.0`. `Ver` is
+  `0x07020001`, from the source that we follow, while 7.2.0-preview-1 has `0x07020000`. The constants `mrAll`,
+  `mrNoToAll` and `mrYesToAll`, and the error for an empty `{code:}`, are those of that source too.
+- The log has the size of the resulting EXE, as in that source, and no `Verification successful` for the programs of
+  the compiler, whose signatures we do not check.
+- `ArchiveExtraction=basic` reads 7-Zip archives in Rust. The other values need the original's `is7z.dll`, `is7zxa.dll`
+  or `is7zxr.dll` in the compiler's directory. nsh-setup does not come with these files, which contain LGPL code.
+- `ISCmplr.dll` has the exports, structures and results of the original, but the debug information for the editor is
+  empty. The original `ISCC.exe` and editor only load a DLL that is signed by its authors, so they refuse ours.
+- A static array has at most 2^26 elements.
+- On other systems than Windows, `LanguageCodePage` only takes the code pages that are common on the web. Others are an
+  error that says so.
+- `with` before a token that is not a name can report another error than the original. Both refuse the script.
+
+`tests/differential/differences.txt` lists the cases of the corpus that show these differences.
+
 ## Verification
 
 - Unit and library tests run on macOS, Linux and Windows.
-- Differential tests run the original ISCC in a Wine container and compare success, failure and error lines.
+- Differential tests compare scripts, command lines and calls of the DLL with the original in Wine. Its results are
+  recorded in `tests/differential`, so most of them run on all systems.
 - Silent install and uninstall run in Wine, comparing file and registry snapshots.
-- The interface is tested headless with NSH and by screenshots on real Windows. **No Windows machine is available to
+- The windows are tested headless with NSH, and looked at in screenshots on macOS. Wine cannot draw them. There, Setup
+  built with the feature `testing` takes the steps of a user from a file, so the engine and the control tree run as
+  they do for a user, without the drawing.
+- **No Windows machine is available to
   development so far.** Whatever has not been checked on real Windows must be reported as such.
 
 ## Open risks
 
-- `[Code]` that calls a 32-bit DLL needs an x86 stub. Whether NSH supports `i686-pc-windows-msvc` is not known yet.
-- The NSH runtime is added to every installer. A minimal NSH app built for size is an 11 MB executable, 4.1 MB after
-  `xz -9e`.
+- A 32-bit Setup, which `[Code]` with 32-bit DLLs needs, is not possible yet: `nsh-platform-windows` 0.12.0 does not
+  compile for `i686-pc-windows-msvc`.
+- The NSH runtime is added to every installer. `Setup.e64` is 13 MB, and a small installer 5.1 MB,
+  where the original makes one of 2.3 MB.
 - Installing over an app that the original installed: the uninstall key can be reused, but the old `unins000.dat` has
   to be read or kept side by side.
 - Custom VCL styles (`.vsf`) have no counterpart.

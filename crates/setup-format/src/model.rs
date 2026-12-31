@@ -963,6 +963,8 @@ pub struct Run {
 pub struct Setup {
     pub header: Header,
     pub images: Images,
+    /// The library with the name of [`Header::seven_zip_library_name`].
+    pub seven_zip_library: Vec<u8>,
     pub languages: Vec<Language>,
     pub custom_messages: Vec<CustomMessage>,
     /// The sets of permissions that entries refer to.

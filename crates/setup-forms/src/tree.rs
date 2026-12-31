@@ -225,6 +225,7 @@ impl Tree {
         }
         if let Some(old) = self[id].parent {
             self[old].children.retain(|child| *child != id);
+            self[id].tab_order = -1;
             if let Data::Notebook(active) = &mut self[old].data
                 && *active == Some(id)
             {
@@ -234,7 +235,7 @@ impl Tree {
         self[id].parent = parent;
         let Some(parent) = parent else { return };
         self[parent].children.push(id);
-        if self[id].is_tab_stop || self[id].kind.is_container() {
+        if !self[id].kind.is_graphic() {
             let last = self.siblings_with_order(parent, id);
             if self[id].tab_order < 0 {
                 self[id].tab_order = last;
@@ -324,6 +325,7 @@ impl Tree {
             }
             current = self[id].parent;
         }
+        // What a control has before it lies in a window.
         Font::default()
     }
 
@@ -375,6 +377,14 @@ impl Tree {
         {
             *active = Some(id);
             *activations = activations.wrapping_add(1);
+        }
+    }
+
+    /// How often the program moved the keyboard in a window.
+    pub fn activations(&self, form: Id) -> u32 {
+        match self[form].data {
+            Data::Form { activations, .. } => activations,
+            _ => 0,
         }
     }
 
@@ -434,6 +444,23 @@ impl Tree {
         self.set_bounds(id, bounds);
     }
 
+    /// Lets a control fill a part of its parent, or gives it back the place that it had before.
+    pub fn set_align(&mut self, id: Id, align: Align) {
+        let before = std::mem::replace(&mut self[id].align, align);
+        match (before, align) {
+            (Align::None, _) => self[id].own_bounds = Some(self[id].bounds),
+            (_, Align::None) => {
+                if let Some(bounds) = self[id].own_bounds.take() {
+                    self.set_bounds(id, bounds);
+                }
+            }
+            _ => {}
+        }
+        if let Some(parent) = self[id].parent {
+            self.align_children(parent);
+        }
+    }
+
     /// Lets the controls in a control fill it, as their alignment says.
     pub fn align_children(&mut self, parent: Id) {
         let size = self[parent].bounds;
@@ -474,6 +501,33 @@ impl Tree {
                     _ => {}
                 }
                 self.set_bounds(child, bounds);
+            }
+        }
+    }
+
+    /// Does what is left for the time when windows are shown: mirrors their controls, and puts them into the middle of
+    /// the screen.
+    pub fn prepare_forms(&mut self) {
+        for form in self.forms.clone() {
+            if !self[form].is_visible {
+                continue;
+            }
+            let Data::Form {
+                flips,
+                is_flipped,
+                centers,
+                place,
+                ..
+            } = &mut self[form].data
+            else {
+                continue;
+            };
+            if std::mem::take(centers) {
+                *place = None;
+            }
+            if std::mem::take(flips) {
+                *is_flipped = !*is_flipped;
+                self.flip(form);
             }
         }
     }
@@ -527,16 +581,21 @@ impl Tree {
             "" => " ",
             text => text,
         };
-        // A label is a pixel larger than its text.
+        // A label with a window of its own is a pixel larger than its text.
+        let space = i32::from(control.class != "TLabel");
         let width = if wraps {
             control.bounds.width
         } else {
-            let lines = text.split('\n');
+            let lines = text.split('\n').map(|line| line.trim_end_matches('\r'));
             let widths = lines.map(|line| metrics.width(line, &font, has_mnemonic));
-            widths.max().unwrap_or(0) + 1
+            widths.max().unwrap_or(0) + space
         };
-        let limit = if wraps { (width - 1).max(1) } else { i32::MAX };
-        (width, metrics.height(text, &font, limit) + 1)
+        let limit = if wraps {
+            (width - space).max(1)
+        } else {
+            i32::MAX
+        };
+        (width, metrics.height(text, &font, limit) + space)
     }
 
     /// Makes a label as high as its text. Returns by how much it grew.
@@ -577,8 +636,15 @@ impl Tree {
             return;
         }
         text.clone_into(&mut self[id].text);
-        if let Data::Edit { revision, .. } = &mut self[id].data {
-            *revision = revision.wrapping_add(1);
+        let selection = &mut self[id].look.selection;
+        (selection.start, selection.length) = (0, 0);
+        match &mut self[id].data {
+            Data::Edit { revision, rtf, .. } => {
+                *revision = revision.wrapping_add(1);
+                *rtf = None;
+            }
+            Data::List(list) => list.revision = list.revision.wrapping_add(1),
+            _ => {}
         }
     }
 
@@ -662,12 +728,20 @@ impl Tree {
             parents.push(id);
         }
         let mut bounds = self[form].bounds;
+        let size = (bounds.width, bounds.height);
         let (percent_x, percent_y) = style.size_percent;
         if !keeps_width && percent_x > 100 {
             bounds.width = mul_div(bounds.width, percent_x, 100);
         }
         if !keeps_height && percent_y > 100 {
             bounds.height = mul_div(bounds.height, percent_y, 100);
+        }
+        if let Data::Form {
+            base_size, flips, ..
+        } = &mut self[form].data
+        {
+            *base_size = size;
+            *flips = style.right_to_left;
         }
         self.set_bounds(form, bounds);
         (form, scale)

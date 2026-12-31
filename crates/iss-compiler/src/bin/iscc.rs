@@ -249,7 +249,7 @@ impl CommandLine {
                 }
             } else if let Some(value) = value(arg, "V", "verbose") {
                 if !value.is_empty() {
-                    self.verbose = value.trim().parse().unwrap_or(0);
+                    self.verbose = iss::number::str_to_int(value).unwrap_or(0);
                 }
             } else if value(arg, "$", "").is_some() || value(arg, "P", "").is_some() {
                 // Read before.
@@ -319,11 +319,16 @@ fn json_string(text: &str) -> String {
         match c {
             '"' => out.push_str("\\\""),
             '\\' => out.push_str("\\\\"),
-            '/' => out.push_str("\\/"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            c if u32::from(c) < 0x20 => out.push_str(&format!("\\u{:04X}", u32::from(c))),
+            c if !(' '..='\u{7f}').contains(&c) => {
+                for unit in c.encode_utf16(&mut [0; 2]) {
+                    out.push_str(&format!("\\u{unit:04X}"));
+                }
+            }
             c => out.push(c),
         }
     }
@@ -455,11 +460,55 @@ fn ide_sign_tools() -> Vec<String> {
     (0..).map_while(read).collect()
 }
 
-fn run() -> ExitCode {
-    let args: Vec<String> = std::env::args_os()
+/// Splits a command line as the original does, where a quote only starts or ends a part with spaces. A backslash has no
+/// meaning, so `/O"C:\my dir\"` ends with one, unlike with most programs.
+#[cfg(any(windows, test))]
+fn split_command_line(line: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    let mut rest = line;
+    while !rest.is_empty() {
+        let mut quoted = false;
+        let end = rest.find(|c| {
+            quoted ^= c == '"';
+            c <= ' ' && !quoted
+        });
+        let (arg, next) = rest.split_at(end.unwrap_or(rest.len()));
+        args.push(arg.replace('"', ""));
+        rest = next.trim_start_matches(|c| c <= ' ');
+    }
+    args
+}
+
+/// The arguments, without the name of the program.
+#[cfg(windows)]
+fn arguments() -> Vec<String> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        safe fn GetCommandLineW() -> *const u16;
+    }
+    let line = GetCommandLineW();
+    // SAFETY: Windows returns a text that ends with a null character, and the count stops there.
+    let len = (0..)
+        .take_while(|at| unsafe { *line.add(*at) } != 0)
+        .count();
+    // SAFETY: These are the characters before it, and the text lives as long as the process.
+    let line = unsafe { std::slice::from_raw_parts(line, len) };
+    let mut args = split_command_line(&String::from_utf16_lossy(line));
+    args.drain(..args.len().min(1));
+    args
+}
+
+/// The arguments, without the name of the program.
+#[cfg(not(windows))]
+fn arguments() -> Vec<String> {
+    std::env::args_os()
         .skip(1)
         .map(|arg| arg.to_string_lossy().into_owned())
-        .collect();
+        .collect()
+}
+
+fn run() -> ExitCode {
+    let args = arguments();
     let program = std::env::current_exe().unwrap_or_default();
     let program_dir = program
         .parent()
@@ -526,11 +575,14 @@ fn run() -> ExitCode {
         )
     };
     let script = match data
-        .map_err(|error| error.to_string())
+        .map_err(|error| ispp::system_message(&error))
         .and_then(|data| decode_script_file(&data))
     {
         Ok(script) => script,
-        Err(error) => {
+        Err(mut error) => {
+            if !error.ends_with('.') {
+                error.push('.');
+            }
             console.error(&error, &name);
             return ExitCode::from(2);
         }
@@ -640,6 +692,17 @@ mod tests {
         let mut command = CommandLine::new("C:\\dir".to_owned());
         command.read_reporting(&args);
         command.read(&args).map(|()| command)
+    }
+
+    #[test]
+    fn splits_command_lines() {
+        let split = |line| split_command_line(line);
+        assert_eq!(
+            split(r#""C:\a b\ISCC.exe" /O"C:\my dir\" /DA="" "" x"y z"w "#),
+            ["C:\\a b\\ISCC.exe", "/OC:\\my dir\\", "/DA=", "", "xy zw"]
+        );
+        assert_eq!(split(" a"), ["", "a"]);
+        assert_eq!(split("a \"b c"), ["a", "b c"]);
     }
 
     #[test]

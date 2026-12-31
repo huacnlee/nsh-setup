@@ -1,0 +1,25 @@
+[package]
+name = "iscmplr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "ISCmplr"
+# The library form is for programs that call the compiler DLL, which share its types.
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(windows)'.dependencies]
+iss.workspace = true
+iss-compiler.workspace = true
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_System_LibraryLoader",
+] }
+
+[build-dependencies]
+setup-resources.workspace = true
+
+[lints]
+workspace = true

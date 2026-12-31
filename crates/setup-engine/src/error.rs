@@ -26,6 +26,11 @@ impl Error {
             Self::Message(text) => text,
         }
     }
+
+    /// The text with a full stop, for messages and logs.
+    pub fn sentence(&self) -> String {
+        crate::delphi::add_period(self.text())
+    }
 }
 
 impl fmt::Display for Error {

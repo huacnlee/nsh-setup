@@ -16,6 +16,7 @@ fn build(source: &str, exports: &Exports) -> Result<pascal_script::compiler::Com
     r.add_event_attribute("event");
     compile(&r, source, exports).map_err(|e| match e.kind {
         CompileErrorKind::Source(m) => format!("{}:{} {}", m.pos.row, m.pos.col, m.text),
+        CompileErrorKind::Unplaced(text) => text,
         CompileErrorKind::Export { text, place } => format!("{}:{} {text}", place.file, place.line),
     })
 }

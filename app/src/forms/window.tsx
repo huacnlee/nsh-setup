@@ -1,13 +1,13 @@
 // A window of the installer, with the keys that Windows has for its controls.
 
 import { computed, effect, Image, keymap, signal, untracked, View, type ViewRef } from "nsh";
-import { Window } from "nsh/desktop";
+import { Window, type WindowRef } from "nsh/desktop";
 import { Installer, type Form, type ViewNode } from "setup-native";
 import { isListOpen } from "../ui";
 import { Nodes, type FormContext } from "./node";
 
 /** The kinds that the Enter key presses, instead of the default button. */
-const PRESSED_BY_ENTER = new Set<ViewNode["kind"]>(["button"]);
+const PRESSED_BY_ENTER = new Set<ViewNode["kind"]>(["button", "pictureButton"]);
 
 function press(node: ViewNode | undefined) {
   if (node?.enabled) Installer.click(node.id);
@@ -95,7 +95,12 @@ function Content(props: { form: Form }) {
   return (
     <View
       class="bg-background"
-      style={{ width: props.form.width, height: props.form.height, backgroundColor: props.form.background ?? undefined }}
+      style={{
+        ...(props.form.isResizable
+          ? { width: "100%", height: "100%" }
+          : { width: props.form.width, height: props.form.height }),
+        backgroundColor: props.form.background ?? undefined,
+      }}
     >
       <If when={backImage()}>
         <Image
@@ -112,23 +117,62 @@ function Content(props: { form: Form }) {
 
 /** A window. `parent` is the one that has to wait for it. */
 export function FormWindow(props: { form: Form; parent: string | undefined }) {
+  let window: WindowRef | undefined;
+  const place = untracked(() =>
+    props.form.x == null || props.form.y == null ? null : { x: props.form.x, y: props.form.y },
+  );
+  // What the program changes of a window that is open. The user's own moves come back here, and change nothing.
+  const x = computed(() => props.form.x);
+  const y = computed(() => props.form.y);
+  effect(() => {
+    const [left, top] = [x(), y()];
+    const now = untracked(() => window?.state()?.bounds.origin);
+    if (left == null || top == null || !now) return;
+    if (Math.abs(now.x - left) >= 1 || Math.abs(now.y - top) >= 1) window?.setBounds({ origin: { x: left, y: top } });
+  });
+  const width = computed(() => props.form.width);
+  const height = computed(() => props.form.height);
+  effect(() => {
+    const size = { width: width(), height: height() };
+    const now = untracked(() => window?.state());
+    if (!untracked(() => props.form.isResizable) || !now) return;
+    const { bounds, contentBounds } = now;
+    if (Math.abs(contentBounds.size.width - size.width) < 1 && Math.abs(contentBounds.size.height - size.height) < 1) return;
+    window?.setBounds({
+      size: {
+        width: size.width + bounds.size.width - contentBounds.size.width,
+        height: size.height + bounds.size.height - contentBounds.size.height,
+      },
+    });
+  });
+  const boundsChanged = () => {
+    const now = window?.state();
+    if (!now || now.minimized) return;
+    Installer.moveTo(props.form.id, now.bounds.origin.x, now.bounds.origin.y);
+    if (props.form.isResizable) Installer.resize(props.form.id, now.contentBounds.size.width, now.contentBounds.size.height);
+  };
   return (
     <Window
+      ref={(ref) => {
+        window = ref;
+      }}
       id={windowId(untracked(() => props.form.id))}
       title={props.form.title}
       kind={props.form.isDialog ? "dialog" : "normal"}
       parent={props.parent}
-      modal={!!props.parent}
+      modal={props.form.isModal}
       defaultSize={{ width: untracked(() => props.form.width), height: untracked(() => props.form.height) }}
-      defaultPosition={props.parent ? "parentCenter" : "center"}
-      sizeToContent
-      resizable={false}
-      maximizable={false}
+      defaultPosition={place ?? (props.parent ? "parentCenter" : "center")}
+      sizeToContent={!props.form.isResizable}
+      resizable={props.form.isResizable}
+      maximizable={props.form.isResizable && props.form.canMinimize}
       minimizable={props.form.canMinimize}
       closable={props.form.canClose}
       closeOnPress={false}
       closeOnEscape={false}
       restoreBounds={false}
+      onFocusChange={(e) => Installer.activate(props.form.id, e.focused)}
+      onBoundsChange={boundsChanged}
       onClosePress={() => Installer.close(props.form.id)}
     >
       <Content form={props.form} />

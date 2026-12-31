@@ -6,7 +6,7 @@
 
 use std::fs;
 
-use iss::number::str_to_bool;
+use iss::{number::str_to_bool, text::add_period};
 use pascal_script::{
     compiler::{self, CompileErrorKind, Exports, Place},
     inno_decls,
@@ -17,7 +17,7 @@ use setup_format::{
 };
 
 use crate::{
-    CompileError, Host, SignTool,
+    CompileError, Host, IncludedFile, SignTool,
     compiler::Compiler,
     compress::Encryption,
     error::{Failure, Position, Result, abort, message},
@@ -69,8 +69,19 @@ pub struct Outcome {
     pub result: std::result::Result<Option<String>, CompileError>,
     /// The script after preprocessing, if it got that far.
     pub preprocessed: Option<String>,
-    /// The files that the script includes.
-    pub included_files: Vec<String>,
+    /// The files that the script includes, also when the compile fails.
+    pub included_files: Vec<IncludedFile>,
+}
+
+impl Outcome {
+    /// The outcome of a compile that failed before it read the script.
+    pub fn failed(error: CompileError) -> Self {
+        Self {
+            result: Err(error),
+            preprocessed: None,
+            included_files: Vec::new(),
+        }
+    }
 }
 
 /// Compiles a script into an installer.
@@ -112,9 +123,15 @@ pub fn compile(options: Options, host: &mut dyn Host) -> Outcome {
         compiler.run()
     };
     let result = result.map_err(|failure| match failure {
-        Failure::Aborted => CompileError::Aborted,
+        Failure::Aborted => match compiler.host.failure() {
+            Some(message) => CompileError::Failed {
+                message: add_period(&message),
+                position: compiler.position.clone(),
+            },
+            None => CompileError::Aborted,
+        },
         Failure::Message(message) => CompileError::Failed {
-            message,
+            message: add_period(&message),
             position: compiler.position.clone(),
         },
     });
@@ -125,9 +142,7 @@ pub fn compile(options: Options, host: &mut dyn Host) -> Outcome {
     Outcome {
         result,
         preprocessed: preprocessed.as_ref().map(ispp::Output::text),
-        included_files: preprocessed
-            .map(|output| output.included_files)
-            .unwrap_or_default(),
+        included_files: compiler.included_files,
     }
 }
 
@@ -229,7 +244,7 @@ impl Compiler<'_> {
         }
         let (header, key) =
             EncryptionHeader::create(s.encryption, &s.password, s.encryption_iterations)
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| ispp::system_message(&error))?;
         self.setup.header.options |= HeaderOptions::PASSWORD;
         Ok(Encryption {
             header,
@@ -356,7 +371,12 @@ impl Compiler<'_> {
         } else {
             ""
         };
-        self.setup.header.seven_zip_library_name = format!("{library}{suffix}.dll");
+        let name = format!("{library}{suffix}.dll");
+        self.status(&message!(STATUS_READING_FILE, name))?;
+        let file = path::on_disk(&format!("{}{name}", self.settings.compiler_dir));
+        self.setup.seven_zip_library =
+            fs::read(file).map_err(|error| format!("{name}: {error}"))?;
+        self.setup.header.seven_zip_library_name = name;
         Ok(())
     }
 
@@ -389,6 +409,7 @@ impl Compiler<'_> {
             Err(error) => {
                 self.position = match &error.kind {
                     CompileErrorKind::Source(message) => self.code_position(message.pos.row),
+                    CompileErrorKind::Unplaced(_) => Position::default(),
                     CompileErrorKind::Export { place, .. } => Position {
                         file: place.file.clone(),
                         line: place.line,

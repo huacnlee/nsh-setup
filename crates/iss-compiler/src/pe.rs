@@ -582,7 +582,7 @@ pub(crate) fn remove_icon(resources: &mut Resources, name: &str) -> bool {
         .map(|(_, group)| group.clone())
         .collect();
     for group in &groups {
-        for entry in group.get(6..).unwrap_or_default().chunks_exact(14) {
+        for entry in group.get(6..).unwrap_or_default().as_chunks::<14>().0 {
             let id = Id::Number(u16::from_le_bytes([entry[12], entry[13]]));
             resources.retain(|(type_id, name, _), _| !(*type_id == RT_ICON && *name == id));
         }

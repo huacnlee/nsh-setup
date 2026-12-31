@@ -137,6 +137,8 @@ struct Compiler {
     /// gives them at once, before all other messages.
     hints: Vec<Message>,
     had_scan_error: bool,
+    /// Whether the error has no place, as `CompileErrorKind::Unplaced`.
+    is_unplaced: bool,
     depth: u32,
     seq: u32,
     vars: Vec<GlobalVar>,
@@ -179,6 +181,7 @@ impl Compiler {
             messages: vec![],
             hints: vec![],
             had_scan_error: false,
+            is_unplaced: false,
             depth: 0,
             seq: 0,
             vars: vec![],
@@ -496,6 +499,8 @@ pub struct CompileError {
 pub enum CompileErrorKind {
     /// An error in the source.
     Source(Message),
+    /// An error in the source whose place the original does not know either.
+    Unplaced(String),
     /// Something outside of the source needs a function which is not there or has
     /// other parameters, such as a `Check:` parameter.
     Export {
@@ -510,7 +515,9 @@ impl fmt::Display for CompileError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.kind {
             CompileErrorKind::Source(m) => write!(f, "Column {}:\r\n{}", m.pos.col, m.text),
-            CompileErrorKind::Export { text, .. } => f.write_str(text),
+            CompileErrorKind::Unplaced(text) | CompileErrorKind::Export { text, .. } => {
+                f.write_str(text)
+            }
         }
     }
 }
@@ -570,7 +577,12 @@ fn compile_here(env: Env, source: &[u8], exports: Exports) -> Result<Compiled, C
     }
     let mut messages = c.finish_messages();
     if let Some(i) = messages.iter().position(|m| m.kind == MessageKind::Error) {
-        let kind = CompileErrorKind::Source(messages.remove(i));
+        let message = messages.remove(i);
+        let kind = if c.is_unplaced {
+            CompileErrorKind::Unplaced(message.text)
+        } else {
+            CompileErrorKind::Source(message)
+        };
         messages.truncate(i);
         return Err(CompileError {
             hints: messages,

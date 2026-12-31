@@ -150,6 +150,21 @@ impl WizardForm {
             *is_dialog = false;
         }
         contents.caption.clone_into(&mut tree[form].text);
+        // Texts that nobody has set yet.
+        let mut rest = tree[form].children.clone();
+        while let Some(id) = rest.pop() {
+            rest.extend_from_slice(&tree[id].children);
+            let has_text = matches!(
+                tree[id].kind,
+                Kind::StaticText | Kind::Button | Kind::CheckBox | Kind::RadioButton
+            );
+            if has_text {
+                "*".clone_into(&mut tree[id].text);
+            }
+        }
+        for label in [this.status_label, this.filename_label] {
+            tree[label].text.clear();
+        }
         this.set_notebook(tree, this.outer_notebook, this.inner_page);
         this.set_notebook(tree, this.inner_notebook, this.license_page);
 
@@ -173,11 +188,12 @@ impl WizardForm {
         this.set_images(tree, contents);
         this.fill_pages(tree, metrics, texts, contents);
 
-        tree[this.beveled_label].is_visible = false;
         let beveled = texts.text("BeveledLabel");
-        if !beveled.is_empty() {
-            tree.set_label(this.beveled_label, &format!(" {beveled} "), metrics);
-        }
+        let beveled = match beveled.is_empty() {
+            true => String::new(),
+            false => format!(" {beveled} "),
+        };
+        tree.set_label(this.beveled_label, &beveled, metrics);
         let mut bounds = tree[this.beveled_label].bounds;
         bounds.top = tree[this.bevel].bounds.top - (bounds.height - 1) / 2;
         tree.set_bounds(this.beveled_label, bounds);
@@ -298,7 +314,7 @@ impl WizardForm {
                 image.image = Some(number);
                 image.back_color = color;
                 image.stretches = contents.stretches_images;
-                image.is_centered = true;
+                image.is_centered = number == images::WIZARD;
                 image.opacity = contents.image_opacity;
             }
         }
@@ -324,13 +340,13 @@ impl WizardForm {
         let text = |name: &str| texts.text(name);
         let expanded = |name: &str| texts.expanded(name);
 
-        tree[self.welcome_label1].text = expanded("WelcomeLabel1") + "\n";
+        tree[self.welcome_label1].text = expanded("WelcomeLabel1") + "\r\n";
         tree.adjust_label_height(self.welcome_label1, metrics);
         let below = tree[self.welcome_label1].bounds.bottom();
         let top = tree[self.welcome_label2].bounds.top;
         tree.lower_top(self.welcome_label2, below - top);
         tree[self.welcome_label2].text =
-            format!("{}\n\n{}", expanded("WelcomeLabel2"), text("ClickNext"));
+            format!("{}\r\n\r\n{}", expanded("WelcomeLabel2"), text("ClickNext"));
 
         tree[self.license_label1].text = expanded("LicenseLabel3");
         tree[self.license_accepted_radio].text = text("LicenseAccepted");
@@ -345,8 +361,37 @@ impl WizardForm {
         ] {
             let grown = tree.adjust_label_height(label, metrics);
             tree.lower_top(memo, grown);
-            if let Data::Edit { rtf, .. } = &mut tree[memo].data {
+            if let Data::Edit {
+                rtf,
+                has_vertical_scroll_bar,
+                ..
+            } = &mut tree[memo].data
+            {
                 *rtf = Some(document.clone());
+                *has_vertical_scroll_bar = true;
+            }
+        }
+        for memo in [self.ready_memo, self.preparing_memo] {
+            if let Data::Edit {
+                wraps,
+                has_horizontal_scroll_bar,
+                has_vertical_scroll_bar,
+                ..
+            } = &mut tree[memo].data
+            {
+                *wraps = false;
+                *has_horizontal_scroll_bar = true;
+                *has_vertical_scroll_bar = true;
+            }
+        }
+        for (label, edit) in [
+            (self.password_edit_label, self.password_edit),
+            (self.user_info_name_label, self.user_info_name_edit),
+            (self.user_info_org_label, self.user_info_org_edit),
+            (self.user_info_serial_label, self.user_info_serial_edit),
+        ] {
+            if let Data::Text { focus_control, .. } = &mut tree[label].data {
+                *focus_control = Some(edit);
             }
         }
 
@@ -449,7 +494,7 @@ impl WizardForm {
         tree.lower_top(self.tasks_list, grown);
         for (list, lines) in [
             (self.tasks_list, contents.shows_tasks_lines),
-            (self.run_list, false),
+            (self.run_list, true),
         ] {
             if let Data::CheckList {
                 shows_lines,
@@ -464,7 +509,7 @@ impl WizardForm {
             }
         }
 
-        tree[self.finished_heading_label].text = expanded("FinishedHeadingLabel") + "\n";
+        tree[self.finished_heading_label].text = expanded("FinishedHeadingLabel") + "\r\n";
         tree.adjust_label_height(self.finished_heading_label, metrics);
         let below = tree[self.finished_heading_label].bounds.bottom();
         let top = tree[self.finished_label].bounds.top;
@@ -530,6 +575,17 @@ impl WizardForm {
         tree.set_bounds(edit, bounds);
     }
 
+    /// Sets the text below the components, and makes room for it.
+    pub fn set_components_space(&self, tree: &mut Tree, metrics: &dyn Metrics, text: &str) {
+        let label = self.components_disk_space_label;
+        text.clone_into(&mut tree[label].text);
+        let grown = tree.adjust_label_height(label, metrics);
+        tree.move_down(label, -grown);
+        let mut bounds = tree[self.components_list].bounds;
+        bounds.height -= grown;
+        tree.set_bounds(self.components_list, bounds);
+    }
+
     /// Sets the text above the list on the page before the installation.
     pub fn set_ready_label(&self, tree: &mut Tree, metrics: &dyn Metrics, text: &str) {
         text.clone_into(&mut tree[self.ready_label].text);
@@ -539,7 +595,7 @@ impl WizardForm {
 
     /// Sets the text of the last page, and moves what is below it.
     pub fn set_finished_label(&self, tree: &mut Tree, metrics: &dyn Metrics, text: &str) {
-        tree[self.finished_label].text = format!("{text}\n");
+        tree[self.finished_label].text = format!("{text}\r\n");
         tree.adjust_label_height(self.finished_label, metrics);
         let below = tree[self.finished_label].bounds.bottom();
         let yes = tree[self.yes_radio].bounds.top;

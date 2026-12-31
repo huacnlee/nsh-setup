@@ -4,7 +4,10 @@
 
 //! The `[Setup]` section.
 
+use std::io;
+
 use iss::{
+    color,
     number::{str_to_bool, str_to_int, str_to_int64, str_to_size},
     text::{join_comma_text, trim, unescape_braces},
     version::VersionData,
@@ -19,7 +22,6 @@ use setup_format::{
 };
 
 use crate::{
-    color,
     compiler::{
         CodeKind, Compiler, WINDOWS_7, is_below_windows_7, next_flag, same_text, wildcards,
     },
@@ -397,8 +399,11 @@ impl Compiler<'_> {
                 s.lzma.fast_bytes = in_range(value, 5, 273).map(|bytes| bytes as u32);
                 s.lzma.fast_bytes.is_some()
             }
-            // Compression never needs a process of its own here.
-            "lzmauseseparateprocess" => same_text(value, "x86") || str_to_bool(value).is_some(),
+            // As in the original's 64-bit compiler, compression has no process of its own.
+            "lzmauseseparateprocess" => {
+                self.warn(message!(ENTRY_OBSOLETE, "Setup", key));
+                true
+            }
             "dontmergeduplicatefiles" => {
                 self.warn(message!(
                     ENTRY_SUPERSEDED2,
@@ -535,10 +540,15 @@ impl Compiler<'_> {
             }
             "disableprecompiledfileverifications" => {
                 let mut list = value;
+                let mut has_lzma = false;
                 while let Some(file) = next_flag(&mut list, &PRECOMPILED_FILES) {
-                    if file.is_none() {
-                        return Ok(Some(false));
+                    match file {
+                        None => return Ok(Some(false)),
+                        Some(file) => has_lzma |= PRECOMPILED_FILES[file] == "islzma",
                     }
+                }
+                if has_lzma {
+                    self.warn(message!(ENTRY_OBSOLETE, "Setup", format!("{key}=islzma")));
                 }
                 true
             }
@@ -1141,12 +1151,32 @@ impl Compiler<'_> {
         let dir = path::expand(dir);
         let dir = path::remove_separator(&dir);
         let on_disk = path::on_disk(dir);
-        if !on_disk.is_dir() {
+        if dir.is_empty() || !on_disk.is_dir() {
             self.status(&status(dir))?;
-            std::fs::create_dir_all(on_disk).map_err(|error| error.to_string())?;
+            create_dirs(&on_disk)?;
         }
         Ok(path::add_separator(dir))
     }
+}
+
+/// Creates a directory and those that it is in. The messages are those of the original's `MkDir`, which only has texts
+/// for some of the errors.
+fn create_dirs(dir: &std::path::Path) -> Result<()> {
+    // The root has no parent, and neither has an empty path.
+    let Some(parent) = dir.parent().filter(|_| !dir.is_dir()) else {
+        return Ok(());
+    };
+    create_dirs(parent)?;
+    std::fs::create_dir(dir).map_err(|error| {
+        match (error.kind(), error.raw_os_error()) {
+            (io::ErrorKind::AlreadyExists, _) => "I/O error 183.".to_owned(),
+            (io::ErrorKind::PermissionDenied, _) => "File access denied.".to_owned(),
+            (io::ErrorKind::NotFound, _) => "File not found.".to_owned(),
+            (_, Some(code)) if cfg!(windows) => format!("I/O error {code}."),
+            _ => ispp::system_message(&error),
+        }
+        .into()
+    })
 }
 
 /// Splits a directive into its name and value. A blank line has none.

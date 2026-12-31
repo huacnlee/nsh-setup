@@ -8,7 +8,7 @@ use std::ptr::{null, null_mut};
 
 use windows_sys::{
     Win32::{
-        Foundation::HWND,
+        Foundation::{HWND, LPARAM, WPARAM},
         System::LibraryLoader::{GetProcAddress, LoadLibraryW},
         UI::{
             Controls::{
@@ -16,10 +16,11 @@ use windows_sys::{
                 TASKDIALOGCONFIG_0, TD_ERROR_ICON, TD_INFORMATION_ICON, TD_WARNING_ICON,
                 TDCBF_CANCEL_BUTTON, TDCBF_NO_BUTTON, TDCBF_OK_BUTTON, TDCBF_RETRY_BUTTON,
                 TDCBF_YES_BUTTON, TDF_RTL_LAYOUT, TDF_SIZE_TO_CONTENT, TDF_USE_COMMAND_LINKS,
+                TDM_SET_BUTTON_ELEVATION_REQUIRED_STATE, TDN_CREATED,
             },
             WindowsAndMessaging::{
                 MB_ICONEXCLAMATION, MB_ICONINFORMATION, MB_ICONQUESTION, MB_ICONSTOP, MB_RIGHT,
-                MB_RTLREADING, MB_SETFOREGROUND, MessageBoxW,
+                MB_RTLREADING, MB_SETFOREGROUND, MessageBoxW, SendMessageW,
             },
         },
     },
@@ -146,6 +147,30 @@ pub struct TaskDialog<'a> {
     pub verification: &'a str,
     /// Whether the language is written from right to left.
     pub right_to_left: bool,
+    /// The button that shows a shield, or [`Answer::FAILED`] for none.
+    pub shield: Answer,
+}
+
+/// Puts the shield on a button when the box opens.
+unsafe extern "system" fn show_shield(
+    window: HWND,
+    message: u32,
+    _: WPARAM,
+    _: LPARAM,
+    button: isize,
+) -> HRESULT {
+    if message == TDN_CREATED as u32 {
+        // SAFETY: the window is the box that calls this function.
+        unsafe {
+            SendMessageW(
+                window,
+                TDM_SET_BUTTON_ELEVATION_REQUIRED_STATE as u32,
+                button as usize,
+                1,
+            )
+        };
+    }
+    0
 }
 
 /// The numbers of the buttons with labels, and the flags of those that Windows labels.
@@ -250,6 +275,8 @@ impl TaskDialog<'_> {
                 "" => null(),
                 _ => verification.as_ptr(),
             },
+            pfCallback: (self.shield != Answer::FAILED).then_some(show_shield),
+            lpCallbackData: self.shield.0 as isize,
             ..Default::default()
         };
         let Some(task_dialog_indirect) = task_dialog_indirect() else {

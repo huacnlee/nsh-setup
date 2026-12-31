@@ -53,6 +53,12 @@ keyboard operation. A change to it is accepted only when it brings us closer to 
   their original spelling where scripts see them.
 - Parameters that may grow are one options struct, `#[non_exhaustive]` with a `Default`.
 
+### Testing Setup
+
+Wine cannot draw NSH windows. Setup built with `--features setup/testing` can do without them: it takes what the user
+does from the file in `NSH_SETUP_STEPS`, or in `NSH_SETUP_INPUTS` where the times of the inputs matter. The comments in
+`crates/setup/src/steps.rs` and `crates/setup/src/scripted.rs` describe the files. Never ship such a build.
+
 ## AI-assisted contributions
 
 Contributions written with AI are welcome, including those that are entirely generated. What matters is whether the

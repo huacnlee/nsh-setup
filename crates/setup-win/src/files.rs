@@ -13,6 +13,9 @@ use windows_sys::Win32::{
     Foundation::{
         CloseHandle, FILETIME, GENERIC_READ, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE,
     },
+    NetworkManagement::WNet::{
+        UNIVERSAL_NAME_INFO_LEVEL, UNIVERSAL_NAME_INFOW, WNetGetUniversalNameW,
+    },
     Storage::FileSystem::{
         COMPRESSION_FORMAT_DEFAULT, COMPRESSION_FORMAT_NONE, CopyFileW, CreateDirectoryW,
         CreateFileW, DeleteFileW, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN,
@@ -31,7 +34,7 @@ use windows_sys::Win32::{
 
 use crate::{
     error::{Code, Result},
-    text::{from_wide, wide_zero},
+    text::{from_pointer, from_wide, wide_zero},
 };
 
 /// The attributes of a file.
@@ -222,9 +225,20 @@ pub fn find(pattern: &str) -> Find {
 }
 
 impl Find {
+    /// The number of the search.
+    pub fn as_raw(&self) -> isize {
+        self.handle as isize
+    }
+
     /// Why the search found nothing.
     pub fn error(&self) -> Option<Code> {
         self.error
+    }
+}
+
+impl std::fmt::Debug for Find {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_tuple("Find").field(&self.handle).finish()
     }
 }
 
@@ -310,6 +324,25 @@ pub fn set_written(file: &std::fs::File, time: u64) {
     let time = file_time(time);
     // SAFETY: the file is open. As in the original, a failure is of no consequence.
     unsafe { SetFileTime(file.as_raw_handle(), null(), null(), &raw const time) };
+}
+
+/// Sets when a file was created and written, as far as that is known.
+pub fn set_times(file: &std::fs::File, created: Option<u64>, written: Option<u64>) {
+    use std::os::windows::io::AsRawHandle;
+    if created.is_none() && written.is_none() {
+        return;
+    }
+    // A time of zero leaves the one that the file has.
+    let [created, written] = [created, written].map(|time| file_time(time.unwrap_or_default()));
+    // SAFETY: the file is open. As in the original, a failure is of no consequence.
+    unsafe {
+        SetFileTime(
+            file.as_raw_handle(),
+            &raw const created,
+            null(),
+            &raw const written,
+        )
+    };
 }
 
 /// Turns the compression of the file system for a file or directory on or off.
@@ -431,6 +464,26 @@ pub fn is_network_drive(root: &str) -> bool {
     const DRIVE_REMOTE: u32 = 4;
     // SAFETY: the text ends with a zero.
     unsafe { GetDriveTypeW(wide_zero(root).as_ptr()) == DRIVE_REMOTE }
+}
+
+/// The name of a file on a network drive that starts with the server, or `None` for other files.
+pub fn universal_path(path: &str) -> Option<String> {
+    let mut buffer = vec![0_u64; 4096];
+    let mut size = (buffer.len() * 8) as u32;
+    // SAFETY: the path ends with a zero. The buffer is as large as said, and holds the structure and the text that the
+    // structure points to.
+    unsafe {
+        let status = WNetGetUniversalNameW(
+            wide_zero(path).as_ptr(),
+            UNIVERSAL_NAME_INFO_LEVEL,
+            buffer.as_mut_ptr().cast(),
+            &raw mut size,
+        );
+        (status == 0).then(|| {
+            let info = &*buffer.as_ptr().cast::<UNIVERSAL_NAME_INFOW>();
+            String::from_utf16_lossy(&from_pointer(info.lpUniversalName))
+        })
+    }
 }
 
 /// Deletes an opened file or directory as soon as nothing uses it. It must have been opened with the right to do so.

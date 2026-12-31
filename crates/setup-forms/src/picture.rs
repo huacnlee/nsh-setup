@@ -186,6 +186,68 @@ impl Picture {
         })
     }
 
+    /// A picture in one color.
+    pub fn filled(width: u32, height: u32, [red, green, blue]: [u8; 3]) -> Self {
+        let count = width as usize * height as usize;
+        Self {
+            width,
+            height,
+            dots: [red, green, blue, 255].repeat(count),
+        }
+    }
+
+    /// The color of a dot.
+    pub fn dot(&self, x: u32, y: u32) -> Option<[u8; 4]> {
+        if x >= self.width || y >= self.height {
+            return None;
+        }
+        let start = (y as usize * self.width as usize + x as usize) * 4;
+        self.dots.get(start..start + 4)?.try_into().ok()
+    }
+
+    /// Changes the color of a dot.
+    pub fn set_dot(&mut self, x: u32, y: u32, dot: [u8; 4]) {
+        if x < self.width && y < self.height {
+            let start = (y as usize * self.width as usize + x as usize) * 4;
+            self.dots[start..start + 4].copy_from_slice(&dot);
+        }
+    }
+
+    /// The same picture with another size. What is new has one color.
+    pub fn resized(&self, width: u32, height: u32, color: [u8; 3]) -> Self {
+        let mut out = Self::filled(width, height, color);
+        for y in 0..height.min(self.height) {
+            for x in 0..width.min(self.width) {
+                if let Some(dot) = self.dot(x, y) {
+                    out.set_dot(x, y, dot);
+                }
+            }
+        }
+        out
+    }
+
+    /// Writes the picture as a file with a bitmap of 32 bits for each dot. It has no alpha.
+    pub fn to_bitmap(&self) -> Vec<u8> {
+        const INFO: u32 = 40;
+        let start = HEADER as u32 + INFO;
+        let length = self.dots.len() as u32;
+        let mut out = b"BM".to_vec();
+        for part in [start + length, 0, start, INFO, self.width, self.height] {
+            out.extend(part.to_le_bytes());
+        }
+        out.extend([1, 0, 32, 0]);
+        for part in [0, length, 0, 0, 0, 0] {
+            out.extend(u32::to_le_bytes(part));
+        }
+        let row = (self.width as usize * 4).max(1);
+        for row in self.dots.chunks_exact(row).rev() {
+            for dot in row.chunks_exact(4) {
+                out.extend([dot[2], dot[1], dot[0], 0]);
+            }
+        }
+        out
+    }
+
     /// Writes the picture as a PNG.
     pub fn to_png(&self) -> Vec<u8> {
         let mut out = Vec::new();
@@ -217,16 +279,10 @@ pub fn size(data: &[u8]) -> Option<(u32, u32)> {
     Some((part(HEADER + 4)?, (part(HEADER + 8)? as i32).unsigned_abs()))
 }
 
-/// Chooses the picture for a place: the smallest one that is not smaller than the place, or else the largest one.
-pub fn choose(pictures: &[Vec<u8>], width: u32) -> Option<&Vec<u8>> {
-    let sized = pictures
-        .iter()
-        .filter_map(|picture| Some((size(picture)?.0, picture)));
-    let larger = sized.clone().filter(|(own, _)| *own >= width);
-    let best = larger
-        .min_by_key(|(own, _)| *own)
-        .or_else(|| sized.max_by_key(|(own, _)| *own));
-    best.map(|(_, picture)| picture)
+/// Chooses the picture for a place by their sizes: the first of those with the nearest area.
+pub fn choose(sizes: &[(u32, u32)], place: (u32, u32)) -> Option<usize> {
+    let area = |(width, height): (u32, u32)| u64::from(width) * u64::from(height);
+    (0..sizes.len()).min_by_key(|index| area(sizes[*index]).abs_diff(area(place)))
 }
 
 #[cfg(test)]
@@ -294,18 +350,21 @@ mod tests {
     }
 
     #[test]
-    fn the_picture_that_fits_is_chosen() {
-        let picture = |width| {
-            Picture {
-                width,
-                height: 1,
-                dots: vec![0; width as usize * 4],
-            }
-            .to_png()
-        };
-        let pictures = [picture(10), picture(20), picture(40)];
-        assert_eq!(choose(&pictures, 15), Some(&pictures[1]));
-        assert_eq!(choose(&pictures, 90), Some(&pictures[2]));
-        assert_eq!(choose(&[], 90), None);
+    fn chooses_by_area() {
+        let sizes = [(10, 10), (20, 20), (30, 30)];
+        assert_eq!(choose(&sizes, (14, 14)), Some(0));
+        assert_eq!(choose(&sizes, (18, 18)), Some(1));
+        assert_eq!(choose(&sizes, (90, 90)), Some(2));
+        assert_eq!(choose(&[], (90, 90)), None);
+    }
+
+    #[test]
+    fn writes_bitmaps() {
+        let mut picture = Picture::filled(3, 2, [1, 2, 3]);
+        picture.set_dot(2, 1, [9, 8, 7, 255]);
+        assert_eq!(picture.dot(2, 1), Some([9, 8, 7, 255]));
+        assert_eq!(picture.dot(3, 1), None);
+        let read = Picture::read(&picture.to_bitmap(), Alpha::Ignored).unwrap();
+        assert_eq!(read, picture);
     }
 }

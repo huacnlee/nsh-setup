@@ -1,0 +1,1499 @@
+The preprocessor. Most cases record what it makes.
+
+== operators
+-- raw
+-- preprocess
+#define x 5
+#define s "abc"
+#emit @@ %%
+-- each
+0 +
+0 -
+0 *
+0 /
+0 %
+0 &
+0 |
+0 ^
+0 <<
+0 >>
+0 &&
+0 ||
+0 ==
+0 !=
+0 <
+0 >
+0 <=
+0 >=
+0 ,
+0 ?
+0 =
+0 +=
+0 -=
+0 *=
+0 /=
+0 %=
+0 &=
+0 |=
+0 ^=
+0 <<=
+0 >>=
+0 ~
+0 !
+0 **
+1 +
+1 -
+1 *
+1 /
+1 %
+1 &
+1 |
+1 ^
+1 <<
+1 >>
+1 &&
+1 ||
+1 ==
+1 !=
+1 <
+1 >
+1 <=
+1 >=
+1 ,
+1 ?
+1 =
+1 +=
+1 -=
+1 *=
+1 /=
+1 %=
+1 &=
+1 |=
+1 ^=
+1 <<=
+1 >>=
+1 ~
+1 !
+1 **
+-3 +
+-3 -
+-3 *
+-3 /
+-3 %
+-3 &
+-3 |
+-3 ^
+-3 <<
+-3 >>
+-3 &&
+-3 ||
+-3 ==
+-3 !=
+-3 <
+-3 >
+-3 <=
+-3 >=
+-3 ,
+-3 ?
+-3 =
+-3 +=
+-3 -=
+-3 *=
+-3 /=
+-3 %=
+-3 &=
+-3 |=
+-3 ^=
+-3 <<=
+-3 >>=
+-3 ~
+-3 !
+-3 **
+"a" +
+"a" -
+"a" *
+"a" /
+"a" %
+"a" &
+"a" |
+"a" ^
+"a" <<
+"a" >>
+"a" &&
+"a" ||
+"a" ==
+"a" !=
+"a" <
+"a" >
+"a" <=
+"a" >=
+"a" ,
+"a" ?
+"a" =
+"a" +=
+"a" -=
+"a" *=
+"a" /=
+"a" %=
+"a" &=
+"a" |=
+"a" ^=
+"a" <<=
+"a" >>=
+"a" ~
+"a" !
+"a" **
+"12" +
+"12" -
+"12" *
+"12" /
+"12" %
+"12" &
+"12" |
+"12" ^
+"12" <<
+"12" >>
+"12" &&
+"12" ||
+"12" ==
+"12" !=
+"12" <
+"12" >
+"12" <=
+"12" >=
+"12" ,
+"12" ?
+"12" =
+"12" +=
+"12" -=
+"12" *=
+"12" /=
+"12" %=
+"12" &=
+"12" |=
+"12" ^=
+"12" <<=
+"12" >>=
+"12" ~
+"12" !
+"12" **
+"" +
+"" -
+"" *
+"" /
+"" %
+"" &
+"" |
+"" ^
+"" <<
+"" >>
+"" &&
+"" ||
+"" ==
+"" !=
+"" <
+"" >
+"" <=
+"" >=
+"" ,
+"" ?
+"" =
+"" +=
+"" -=
+"" *=
+"" /=
+"" %=
+"" &=
+"" |=
+"" ^=
+"" <<=
+"" >>=
+"" ~
+"" !
+"" **
+NULL +
+NULL -
+NULL *
+NULL /
+NULL %
+NULL &
+NULL |
+NULL ^
+NULL <<
+NULL >>
+NULL &&
+NULL ||
+NULL ==
+NULL !=
+NULL <
+NULL >
+NULL <=
+NULL >=
+NULL ,
+NULL ?
+NULL =
+NULL +=
+NULL -=
+NULL *=
+NULL /=
+NULL %=
+NULL &=
+NULL |=
+NULL ^=
+NULL <<=
+NULL >>=
+NULL ~
+NULL !
+NULL **
+x +
+x -
+x *
+x /
+x %
+x &
+x |
+x ^
+x <<
+x >>
+x &&
+x ||
+x ==
+x !=
+x <
+x >
+x <=
+x >=
+x ,
+x ?
+x =
+x +=
+x -=
+x *=
+x /=
+x %=
+x &=
+x |=
+x ^=
+x <<=
+x >>=
+x ~
+x !
+x **
+s +
+s -
+s *
+s /
+s %
+s &
+s |
+s ^
+s <<
+s >>
+s &&
+s ||
+s ==
+s !=
+s <
+s >
+s <=
+s >=
+s ,
+s ?
+s =
+s +=
+s -=
+s *=
+s /=
+s %=
+s &=
+s |=
+s ^=
+s <<=
+s >>=
+s ~
+s !
+s **
+undefd +
+undefd -
+undefd *
+undefd /
+undefd %
+undefd &
+undefd |
+undefd ^
+undefd <<
+undefd >>
+undefd &&
+undefd ||
+undefd ==
+undefd !=
+undefd <
+undefd >
+undefd <=
+undefd >=
+undefd ,
+undefd ?
+undefd =
+undefd +=
+undefd -=
+undefd *=
+undefd /=
+undefd %=
+undefd &=
+undefd |=
+undefd ^=
+undefd <<=
+undefd >>=
+undefd ~
+undefd !
+undefd **
+9223372036854775807 +
+9223372036854775807 -
+9223372036854775807 *
+9223372036854775807 /
+9223372036854775807 %
+9223372036854775807 &
+9223372036854775807 |
+9223372036854775807 ^
+9223372036854775807 <<
+9223372036854775807 >>
+9223372036854775807 &&
+9223372036854775807 ||
+9223372036854775807 ==
+9223372036854775807 !=
+9223372036854775807 <
+9223372036854775807 >
+9223372036854775807 <=
+9223372036854775807 >=
+9223372036854775807 ,
+9223372036854775807 ?
+9223372036854775807 =
+9223372036854775807 +=
+9223372036854775807 -=
+9223372036854775807 *=
+9223372036854775807 /=
+9223372036854775807 %=
+9223372036854775807 &=
+9223372036854775807 |=
+9223372036854775807 ^=
+9223372036854775807 <<=
+9223372036854775807 >>=
+9223372036854775807 ~
+9223372036854775807 !
+9223372036854775807 **
+-- across
+0
+1
+-3
+"a"
+"12"
+""
+NULL
+x
+s
+undefd
+9223372036854775807
+
+== unary
+-- raw
+-- preprocess
+#define x 5
+#define s "abc"
+@@
+-- each
+#emit +1
+#emit +0
+#emit +"a"
+#emit +""
+#emit +x
+#emit +s
+#emit +NULL
+#emit +undefd
+#emit +(1)
+#emit -1
+#emit -0
+#emit -"a"
+#emit -""
+#emit -x
+#emit -s
+#emit -NULL
+#emit -undefd
+#emit -(1)
+#emit !1
+#emit !0
+#emit !"a"
+#emit !""
+#emit !x
+#emit !s
+#emit !NULL
+#emit !undefd
+#emit !(1)
+#emit \n\n1
+#emit \n\n0
+#emit \n\n"a"
+#emit \n\n""
+#emit \n\nx
+#emit \n\ns
+#emit \n\nNULL
+#emit \n\nundefd
+#emit \n\n(1)
+#emit ++1
+#emit ++0
+#emit ++"a"
+#emit ++""
+#emit ++x
+#emit ++s
+#emit ++NULL
+#emit ++undefd
+#emit ++(1)
+#emit --1
+#emit --0
+#emit --"a"
+#emit --""
+#emit --x
+#emit --s
+#emit --NULL
+#emit --undefd
+#emit --(1)
+#emit &1
+#emit &0
+#emit &"a"
+#emit &""
+#emit &x
+#emit &s
+#emit &NULL
+#emit &undefd
+#emit &(1)
+#emit *1
+#emit *0
+#emit *"a"
+#emit *""
+#emit *x
+#emit *s
+#emit *NULL
+#emit *undefd
+#emit *(1)
+#emit @1
+#emit @0
+#emit @"a"
+#emit @""
+#emit @x
+#emit @s
+#emit @NULL
+#emit @undefd
+#emit @(1)
+
+== numbers
+-- raw
+-- preprocess
+@@
+-- each
+#emit 0x1F
+#emit 0X1f
+#emit 1F
+#emit 0x
+#emit 017
+#emit 018
+#emit 1L
+#emit 1U
+#emit 1UL
+#emit 1LU
+#emit 0xFFFFFFFF
+#emit 0xFFFFFFFFL
+#emit 0x80000000
+#emit 4294967295
+#emit 4294967296
+#emit 9223372036854775807
+#emit 9223372036854775808
+#emit 18446744073709551615
+#emit 0x7FFFFFFFFFFFFFFF
+#emit 0x8000000000000000
+#emit 0xFFFFFFFFFFFFFFFFUL
+#emit 1.5
+#emit 1e3
+#emit $1F
+#emit - 1
+#emit 1 2
+#emit 0b1
+#emit 1l
+#emit 1u
+#emit 08
+#emit -9223372036854775808
+#emit 007
+
+== strings
+-- raw
+-- preprocess
+@@
+-- each
+#emit "a""b"
+#emit "a\\"b"
+#emit "a\\n"
+#emit 'a'
+#emit 'a''b'
+#emit 'a"b'
+#emit "a
+#emit "a'b"
+#emit 'a
+#emit "\\x41"
+#emit "\\101"
+#emit "\\t|"
+#emit "\\q"
+#emit "\\\\"
+#emit "a" "b"
+#emit "é"
+#emit "{{"
+#emit "\\0"
+#emit """"
+#emit ''
+
+== strings, C style
+-- raw
+-- preprocess
+#pragma parseroption -p-
+@@
+-- each
+#emit "a""b"
+#emit "a\\"b"
+#emit "a\\nb"
+#emit 'a\\n'
+#emit "\\x41"
+#emit "\\101"
+#emit "\\t|"
+#emit "\\q"
+#emit "\\\\"
+#emit "a" "b"
+#emit "\\0"
+#emit "\\
+#emit "\\x"
+#emit "\\u0041"
+#emit "\\400"
+
+== expressions
+-- raw
+-- preprocess
+@@
+-- each
+#emit 1+2*3
+#emit (1+2)*3
+#emit 1?2:3
+#emit 0?2:3
+#emit 1?2
+#emit 1?2:0?3:4
+#emit 1,2
+#emit (1,2)
+#emit 1+
+#emit (
+#emit ()
+#emit )
+#emit 1)
+#emit 1/0
+#emit 1%0
+#emit 5/2
+#emit -5/2
+#emit -5%3
+#emit 1<<63
+#emit 1<<64
+#emit -1>>1
+#emit 2>1>0
+#emit 1==1==1
+#emit !1==0
+#emit x=1
+#emit (x=1)
+#emit x
+#emit x+1
+#emit defined x
+#emit defined(x)
+#emit defined(defined)
+#emit defined
+#emit typeof(x)
+#emit TypeOf(1)
+#emit typeof("a")
+#emit TypeOf(NULL)
+#emit TypeOf(True)
+#emit TypeOf(Len)
+#emit TypeOf(nope)
+#emit True
+#emit false
+#emit Yes
+#emit No
+#emit MaxInt
+#emit MinInt
+#emit NULL
+#emit void
+#emit __LINE__
+#emit __FILE__
+#emit __PATHFILENAME__
+#emit __DIR__
+#emit __INCLUDE__
+#emit __VER__
+#emit Ver
+#emit PREPROCVER
+#emit WINDOWS
+#emit UNICODE
+#emit __WIN32__
+#emit __OPT_E__
+#emit __OPT_P__
+#emit __OPT_C__
+#emit __OPT_O__
+#emit __OPT_X__
+#emit __POPT_P__
+#emit __POPT_B__
+#emit ISPP_INVOKED
+#emit ISDLLPREPROC
+#emit CompilerPath
+#emit SourcePath
+#emit SourceFileName
+#emit EncodeVer(1,2,3,4)
+#emit DecodeVer(0x01020304)
+#emit DecodeVer(Ver)
+#emit DecodeVer(0x01020304,2)
+#emit __COUNTER__
+#emit ; c
+#emit 1 ; c
+#emit 1 // c
+#emit 1 /* c */
+#emit "/* c */"
+#emit /* c */ 1
+#emit 1 /* c
+#emit Len
+#emit Len()
+#emit Len("a","b")
+#emit Len(,)
+#emit Len ("ab")
+#emit len("ab")
+#emit Local[0]
+#emit x[0]
+#emit #x
+#emit $x
+#emit 1 = 2
+#emit "a" = "a"
+#emit "a"*2
+#emit "a"-"a"
+#emit "a"<"b"
+#emit "B"<"a"
+#emit "a"=="A"
+#emit "5"+5
+#emit 5+"5"
+#emit 5+"a"
+#emit -"5"
+#emit NULL+1
+#emit NULL+"a"
+#emit NULL==0
+#emit NULL==""
+#emit ""==0
+#emit &&
+#emit a.b
+#emit 0||undefd
+#emit 1||undefd
+#emit 0&&undefd
+#emit 1?1:undefd
+#emit undefd?1:2
+
+== functions
+-- raw
+-- preprocess
+[Setup]
+AppName=q
+[Files]
+Source: a
+Source: b
+#define s "abc"
+#define x
+#define y
+@@
+#emit "done"
+-- each
+#emit Len()
+#emit Len("abc")
+#emit Len("")
+#emit Len(5)
+#emit Len(NULL)
+#emit Len("é")
+#emit Copy()
+#emit Copy("abcdef",2)
+#emit Copy("abcdef",2,3)
+#emit Copy("abc",0)
+#emit Copy("abc",-1,2)
+#emit Copy("abc",9)
+#emit Copy("abc",1,-1)
+#emit Copy("abc")
+#emit Copy(5,1)
+#emit Copy("abc","1")
+#emit Pos()
+#emit Pos("b","abc")
+#emit Pos("x","abc")
+#emit Pos("","abc")
+#emit Pos("B","abc")
+#emit Pos("b")
+#emit Pos(1,"213")
+#emit RPos()
+#emit RPos("b","abcb")
+#emit RPos("x","a")
+#emit RPos("","a")
+#emit Int()
+#emit Int("5")
+#emit Int("x")
+#emit Int("x",7)
+#emit Int(5)
+#emit Int(NULL)
+#emit Int("")
+#emit Int("0x10")
+#emit Int("$10")
+#emit Int(" 5")
+#emit Int("5 ")
+#emit Int("-5")
+#emit Int("99999999999999999999")
+#emit Int("5","a")
+#emit Str()
+#emit Str(5)
+#emit Str("a")
+#emit Str(NULL)
+#emit Str(-1)
+#emit Str(1==1)
+#emit LowerCase()
+#emit LowerCase("ABCÉ")
+#emit LowerCase(5)
+#emit UpperCase()
+#emit UpperCase("abcé")
+#emit Trim()
+#emit Trim("  a b  ")
+#emit Trim("	 a")
+#emit Trim("")
+#emit AddQuotes()
+#emit AddQuotes("a")
+#emit AddQuotes("a b")
+#emit AddQuotes("""a b""")
+#emit AddQuotes("")
+#emit StringChange()
+#emit StringChange("aXbX","X","yy")
+#emit StringChange("aaa","a","aa")
+#emit StringChange("abc","","x")
+#emit StringChange("abc","B","x")
+#emit StringChange("abc","b","")
+#emit SameStr()
+#emit SameStr("a","A")
+#emit SameStr("a","a")
+#emit SameStr(1,1)
+#emit SameStr(1)
+#emit Format()
+#emit Format("%s","a")
+#emit Format("ab %s cd %s ef","a")
+#emit Format("ab %d ef","a")
+#emit Format("0123456789012345678901234567890123456789 %d","a")
+#emit Format("ab %")
+#emit Format("ab %5")
+#emit Format("%-","a")
+#emit Format("%.","a")
+#emit Format("%5","a")
+#emit Format("%d",5)
+#emit Format("%x",255)
+#emit Format("%s")
+#emit Format("%d","a")
+#emit Format("%5d|%-5d|%.3d",1,2,3)
+#emit Format("%%")
+#emit Format("%s %s","a")
+#emit Format("%q",1)
+#emit Format("%1:s %0:s","a","b")
+#emit Format("%u",-1)
+#emit Format("%f",1)
+#emit Format("%s",5)
+#emit Format("%*d",5,1)
+#emit Format("%.2s","abc")
+#emit Format("%8.2x|",255)
+#emit FileExists()
+#emit FileExists("a.txt")
+#emit FileExists("nope")
+#emit FileExists(AddBackslash(SourcePath)+"a.txt")
+#emit FileExists(SourcePath+"a.txt")
+#emit FileExists("")
+#emit FileExists("d")
+#emit FileExists(1)
+#emit DirExists()
+#emit DirExists("d")
+#emit DirExists(SourcePath+"d")
+#emit DirExists(SourcePath+"a.txt")
+#emit DirExists("")
+#emit FileSize()
+#emit FileSize(SourcePath+"a.txt")
+#emit FileSize("nope")
+#emit FileSize(SourcePath+"nope")
+#emit ReadIni()
+#emit ReadIni(SourcePath+"i.ini","s","k")
+#emit ReadIni(SourcePath+"i.ini","s","n","d")
+#emit ReadIni(SourcePath+"i.ini","S","K","d")
+#emit ReadIni(SourcePath+"i.ini","s","q")
+#emit ReadIni(SourcePath+"i.ini")
+#emit ReadIni(SourcePath+"nope","s","k","d")
+#emit ReadIni(SourcePath+"i.ini","t","k","d")
+#emit ReadReg()
+#emit ReadReg(HKLM,"Nope\\x","v","d")
+#emit ReadReg(HKLM,"Nope\\x")
+#emit ReadReg(0,"a")
+#emit ReadReg(HKCU64,"Nope","v",5)
+#emit GetEnv()
+#emit GetEnv("NOPE_X")
+#emit GetEnv("")
+#emit GetEnv(5)
+#emit ReadEnv()
+#emit ReadEnv("NOPE_X")
+#emit GetVersionNumbersString()
+#emit GetVersionNumbersString("nope")
+#emit GetVersionNumbersString(SourcePath+"a.txt")
+#emit ComparePackedVersion()
+#emit ComparePackedVersion(1,2)
+#emit ComparePackedVersion(2,1)
+#emit ComparePackedVersion(1,1)
+#emit ComparePackedVersion(-1,1)
+#emit ComparePackedVersion("a",1)
+#emit SamePackedVersion()
+#emit SamePackedVersion(1,1)
+#emit SamePackedVersion(1,2)
+#emit GetStringFileInfo()
+#emit GetStringFileInfo("nope","x")
+#emit GetStringFileInfo(SourcePath+"a.txt","FileVersion")
+#emit Find()
+#emit Find(0,"[Files]")
+#emit Find(0,"nope")
+#emit Find(0,"[f",FIND_BEGINS)
+#emit Find(0,"s]",FIND_ENDS)
+#emit Find(0,"les",FIND_CONTAINS)
+#emit Find(5,"[Files]")
+#emit Find(-1,"x")
+#emit Find(0,"x",FIND_CONTAINS,"y",FIND_CONTAINS|FIND_OR)
+#emit Find(0,"[FILES]",FIND_MATCH|FIND_SENSITIVE)
+#emit Find(0,"[Files]",FIND_NOT)
+#emit Find("a","b")
+#emit SetupSetting()
+#emit SetupSetting("AppName")
+#emit SetupSetting("appname")
+#emit SetupSetting("Nope")
+#emit SetupSetting("")
+#emit EntryCount()
+#emit EntryCount("Files")
+#emit EntryCount("files")
+#emit EntryCount("Nope")
+#emit EntryCount("")
+#emit EntryCount("Setup")
+#emit GetMD5OfString()
+#emit GetMD5OfString("abc")
+#emit GetMD5OfString("é")
+#emit GetMD5OfString("")
+#emit GetMD5OfString(5)
+#emit GetMD5OfUnicodeString()
+#emit GetMD5OfUnicodeString("abc")
+#emit GetSHA1OfString()
+#emit GetSHA1OfString("abc")
+#emit GetSHA1OfUnicodeString()
+#emit GetSHA1OfUnicodeString("abc")
+#emit GetSHA256OfString()
+#emit GetSHA256OfString("abc")
+#emit GetSHA256OfUnicodeString()
+#emit GetSHA256OfUnicodeString("abc")
+#emit GetMD5OfFile()
+#emit GetMD5OfFile(SourcePath+"a.txt")
+#emit GetMD5OfFile("nope")
+#emit GetSHA1OfFile()
+#emit GetSHA1OfFile(SourcePath+"a.txt")
+#emit GetSHA1OfFile("nope")
+#emit GetSHA256OfFile()
+#emit GetSHA256OfFile(SourcePath+"a.txt")
+#emit GetSHA256OfFile(SourcePath+"nope")
+#emit Is64BitPEImage()
+#emit Is64BitPEImage(SourcePath+"a.txt")
+#emit Is64BitPEImage("nope")
+#emit IsWin64()
+#emit IsWin64(1)
+#emit Message()
+#emit Message("hi")
+#emit Message(5)
+#emit Warning()
+#emit Warning("hi")
+#emit Error()
+#emit Error("hi")
+#emit Error(5)
+#emit GetDateTimeString()
+#emit GetDateTimeString("x")
+#emit GetDateTimeString("'a'","","")
+#emit GetDateTimeString(5,"","")
+#emit GetFileDateTimeString()
+#emit GetFileDateTimeString("nope","yyyy","","")
+#emit FindFirst()
+#emit FindFirst(SourcePath+"*.txt",0) != 0
+#emit FindFirst(SourcePath+"nope*",0)
+#emit FindFirst(SourcePath+"*",faDirectory) != 0
+#emit FindFirst("a")
+#emit FindNext()
+#emit FindNext(0)
+#emit FindNext(5)
+#emit FindNext("a")
+#emit FindGetFileName()
+#emit FindGetFileName(0)
+#emit FindClose()
+#emit FindClose(0)
+#emit FileOpen()
+#emit FileOpen(SourcePath+"nope")
+#emit FileRead()
+#emit FileRead(0)
+#emit FileEof()
+#emit FileEof(0)
+#emit FileClose()
+#emit FileClose(0)
+#emit FileReset()
+#emit FileReset(0)
+#emit DateTimeToDate()
+#emit DateTimeToDate(1)
+#emit DeleteFile()
+#emit SaveStringToFile()
+#emit SaveStringToFile("a")
+#emit CopyFile()
+#emit CopyFile("nope","x")
+#emit Exec()
+#emit ExecAndGetFirstLine()
+#emit WriteIni()
+#emit WriteIni("a")
+#emit SetSetupSetting()
+#emit SetSetupSetting("AppName","z")
+#emit SetSetupSetting("New","z")
+#emit SetSetupSetting("AppName")
+#emit SaveToFile()
+#emit ForceDirectories()
+#emit RemoveBackslash()
+#emit RemoveBackslash("a\\")
+#emit RemoveBackslash("c:\\")
+#emit RemoveBackslash("a")
+#emit RemoveBackslash("")
+#emit AddBackslash()
+#emit AddBackslash("a")
+#emit AddBackslash("a\\")
+#emit AddBackslash("")
+#emit RemoveBackslashUnlessRoot()
+#emit RemoveBackslashUnlessRoot("c:\\")
+#emit RemoveBackslashUnlessRoot("a\\")
+#emit ExtractFileDir()
+#emit ExtractFileDir("c:\\a\\b.c")
+#emit ExtractFileDir("b.c")
+#emit ExtractFileDir("c:\\b")
+#emit ExtractFilePath()
+#emit ExtractFilePath("c:\\a\\b.c")
+#emit ExtractFilePath("a/b")
+#emit ExtractFilePath("")
+#emit ExtractFileExt()
+#emit ExtractFileExt("a.b.c")
+#emit ExtractFileExt("a")
+#emit ExtractFileExt("a.b\\c")
+#emit ExtractFileExt(".x")
+#emit ExtractFileName()
+#emit ExtractFileName("c:\\a\\b.c")
+#emit ExtractFileName("a/b")
+#emit ExtractFileName("a:b")
+#emit ChangeFileExt()
+#emit ChangeFileExt("a.b","c")
+#emit ChangeFileExt("a",".c")
+#emit ChangeFileExt("a.b","")
+#emit ChangeFileExt("a.b\\c","d")
+#emit DeleteToFirstPeriod()
+#emit DeleteToFirstPeriod("a")
+#emit VersionToStr()
+#emit VersionToStr(0x0001000200030004)
+#emit StrToVersion()
+#emit StrToVersion("1.2.3.4")
+#emit StrToVersion("1.2")
+#emit EncodeVer()
+#emit EncodeVer(1)
+#emit EncodeVer(1,2)
+#emit EncodeVer(1,2,3)
+#emit EncodeVer(1,2,3,4)
+#emit PackVersionNumbers()
+#emit PackVersionNumbers(1,2)
+#emit PackVersionComponents()
+#emit PackVersionComponents(1,2,3,4)
+#emit FindSection()
+#emit FindSection("Files")
+#emit FindSection("Nope")
+#emit FindNextSection()
+#emit FindNextSection(0)
+#emit FindSectionEnd()
+#emit FindCode()
+#emit RemoveFileExt()
+#emit RemoveFileExt("a.b")
+#emit IsDirSet()
+#emit IsDirSet("AppName")
+#emit Power()
+#emit Power(2,10)
+#emit Power(2)
+#emit Min()
+#emit Min(1,2)
+#emit Min(1)
+#emit Max()
+#emit Max(1,2)
+#emit SameText()
+#emit SameText("a","A")
+#emit WarnRenamedVersion()
+#emit WarnRenamedVersion("a","b")
+#emit StringChangeEx()
+#emit StringChangeEx(1)
+#emit GetFileVersion()
+#emit GetFileVersion("nope")
+#emit GetFileProductVersion()
+#emit GetFileProductVersion("nope")
+#emit GetVersionNumbers()
+#emit GetVersionNumbers("nope",x,y)
+#emit GetPackedVersion()
+#emit GetPackedVersion("nope",x)
+#emit DecodeVer()
+#emit DecodeVer(0x01020304,1)
+#emit DecodeVer(5,9)
+#emit Delete()
+#emit Delete(x,1,1)
+#emit Delete("a",1)
+#emit Delete(s,2,1)
+#emit Insert()
+#emit Insert(s,2,"zz")
+#emit Insert("a",1,"b")
+#emit InsertEx()
+#emit InsertEx(1)
+#emit Contains()
+#emit Contains(1)
+-- file a.txt
+line 1
+line 2
+-- file d/e.txt
+x
+-- file i.ini
+[s]
+k=v w
+q="z"
+
+== define
+-- raw
+-- preprocess
+@@
+-- each
+#define
+#define 
+#define a\n{#a}
+#define a 5\n{#a}
+#define a = 5\n{#a}
+#define a "x"\n#define a "y"\n{#a}
+#define 1a 5
+#define a b c
+#define private a 1\n{#a}
+#define public a 1\n{#a}
+#define protected a 1\n{#a}
+#define private
+#define int 5
+#define str 5\n{#str}
+#define any
+#define if 1\n{#if}
+#define a(x) x+1\n{#a(2)}
+#define a(x) (x+1)\n{#a}
+#define a(int x) x\n{#a("b")}
+#define a(str x) x\n{#a(5)}
+#define a(int x=3) x\n{#a}|{#a()}|{#a(4)}
+#define a(x=3,y) x+y\n{#a(,2)}
+#define a(x,y) x+y\n{#a(1)}
+#define a(x,y) x+y\n{#a(1,2,3)}
+#define a(*x) x=x+1\n#define b 1\n{#a(b)}{#b}
+#define a(*x) x=1\n{#a(5)}
+#define a(str *x) x="q"\n#define b\n{#a(b)}{#b}
+#define a (x) x
+#define a() 5\n{#a}{#a()}
+#define a(x,x) x
+#define a(x
+#define a(1) 1
+#define a(x) x\n#define b a\n{#b(1)}
+#define a(func x) x("ab")\n{#a(@Len)}
+#define a(func *x) x("ab")\n{#a(Len)}
+#define a() a()\n{#a()}
+#define a 1\n#define b a\n#define a 2\n{#b}
+#define a := 5\n{#a}
+#define a[2]
+#define a[0] 5
+#define __LINE__ 5\n{#__LINE__}
+#define True 0\n{#True}
+#define A 1\n{#a}
+#define a 1 2
+#define a "x\n
+#define a \\\n5\n{#a}
+#define a 1;c\n{#a}
+#define: a 1\n{#a}
+#d a 1\n{#a}
+#: a 1\n{#a}
+#x a
+# define a 1\n{#a}
+  #define a 1\n{#a}
+#DEFINE a 1\n{#a}
+#define a(any x) TypeOf(x)\n{#a(1)}{#a("s")}
+#define a(void x) 1\n{#a(1)}
+#define a(x) { x; x+1 }\n{#a(1)}
+#define a(x) {5}\n{#a(1)}
+#define a(x) Local[0]=x, Local[0]*2\n{#a(4)}
+#define a(x) Local[20]=1\n{#a(4)}
+#define a 5\n#emit a++\n#emit a\n#emit ++a\n#emit a--
+#define a 5\n#emit a+=2\n#emit a\n#emit a*=2\n#emit a<<=1
+#define a "x"\n#emit a+="y"\n#emit a-=1
+
+== undef
+-- raw
+-- preprocess
+@@
+-- each
+#undef a
+#define a 1\n#undef a\n{#a}
+#undef
+#undef Len\n{#Len("a")}
+#undef True
+#undef 1
+#define a 1\n#undef a b
+#define private a 1\n#undef a\n{#a}
+
+== conditions
+-- raw
+-- preprocess
+@@
+-- each
+#if 1\na\n#endif
+#if 0\na\n#else\nb\n#endif
+#if 0\na\n#elif 1\nb\n#else\nc\n#endif
+#if 1\na\n#elif 1/0\nb\n#endif
+#if 0\na\n#elif 1/0\nb\n#endif
+#if\na\n#endif
+#if "a"\na\n#endif
+#if ""\na\n#endif
+#if NULL\na\n#endif
+#if undefd\na\n#endif
+#if 1\na
+#if 1\na\n#else\nb\n#else\nc\n#endif
+#if 1\n#else\n#elif 1\n#endif
+#else
+#elif 1
+#endif
+#if 1\na\n#endif x
+#if 0\n#if 1\na\n#endif\nb\n#endif\nc
+#if 0\n#bogus\n#endif
+#if 0\n#if\n#endif\n#endif
+#ifdef a\nx\n#endif
+#ifndef a\nx\n#endif
+#ifdef\nx\n#endif
+#ifdef a b\n#endif
+#define a\n#ifdef a\nx\n#else\ny\n#endif
+#ifdef Len\nx\n#endif
+#ifdef __FILE__\nx\n#endif
+#ifexist "a.txt"\nx\n#endif
+#ifexist "nope"\nx\n#else\ny\n#endif
+#ifnexist "nope"\nx\n#endif
+#ifexist nope\n#endif
+#ifexist\n#endif
+#ifexist <a.txt>\n#endif
+#if defined(a) || 1\nx\n#endif
+#if defined a && a==1\nx\n#endif
+#if 1 ; c\nx\n#endif ; c
+#if 1 // c\nx\n#endif // c
+#? 1\nx\n#.
+#^\n#.
+#if 1 a\n#endif
+#if (1\n#endif
+#ifndef a\n#define a 1\n#endif\n{#a}
+#elseif 1
+#if 0\n#elseif 1\nx\n#endif
+-- file a.txt
+x
+
+== inline
+-- raw
+-- preprocess
+@@
+-- each
+{#
+{#}
+{#1
+{#1}}
+{#"a"}
+a{#1}b{#2}c
+{#1+1}{#"}"}
+; {#1}
+// {#1}
+{#x}
+{{#1}
+{#=1}
+{#emit 1}
+{#define a 1}{#a}
+{#if 1}a{#endif}
+{#if 0}a{#else}b{#endif}
+{#if 0}a
+{#include "a.txt"}
+{#1;2}
+{#1 /* } */}
+{#{1}}
+{ #1}
+{# 1}
+{#error x}
+{#expr 1}
+{#1}\\\nx
+a \\\nb
+a\\\nb
+a \\\n  b
+a \\ \nb
+\\
+a \\
+a {#1} \\\n {#2}
+{#__LINE__}\n{#__LINE__}
+	{#1}
+-- file a.txt
+x
+
+== pragma
+-- raw
+-- preprocess
+@@
+-- each
+#pragma 
+#pragma bogus
+#pragma option -v+
+#pragma option -e+
+#pragma option -e-\n{#x
+#pragma option -c-\nx
+#pragma option -x
+#pragma option e
+#pragma option -
+#pragma option - v +
+#pragma parseroption -p-\n{#"a\\\\b"}
+#pragma parseroption -b-\n#define a(x) x\n{#a 1}
+#pragma parseroption -b-\n#emit Len "abc"
+#pragma parseroption -u+\n{#nope}
+#pragma parseroption -s-\n#emit 0 && 1/0
+#pragma parseroption -m-\n#define a(x=1) x\n{#a()}
+#pragma parseroption -z
+#pragma verboselevel 5
+#pragma verboselevel
+#pragma verboselevel x
+#pragma verboselevel 5\n#pragma option -v+\n#define a 1
+#pragma inlinestart "$("\n#pragma inlineend ")"\n$(1)
+#pragma inlinestart ""
+#pragma inlinestart $(
+#pragma inlinestart
+#pragma inlineend ""
+#pragma include "x;y"
+#pragma include x
+#pragma include __INCLUDE__ + ";d"\n#include "e.txt"
+#pragma message "hi"
+#pragma warning "hi"
+#pragma error "hi"
+#pragma message hi
+#pragma message "a" + 1
+#pragma warning
+#pragma spansymbol "_"\na _\nb
+#pragma spansymbol "\\"
+#pragma spansymbol ""
+#pragma spansymbol "ab"
+#pragma option -v+\n#pragma message "a"\n#define x 1\n#undef x
+#pragma rewrite
+#pragma option -v+ -e+
+#pragma option -t+
+#pragma MESSAGE "a"
+#pragma message 5
+#pragma option "-v+"
+-- file d/e.txt
+x
+
+== include
+-- raw
+-- preprocess
+@@
+-- each
+#include "a.txt"
+#include <a.txt>
+#include a.txt
+#include
+#include ""
+#include "nope"
+#include <nope>
+#include <c.iss>
+#include "d\\e.txt"
+#include "d/e.txt"
+#include "self.iss"
+#define f "a.txt"\n#include f
+#include "a"+".txt"
+#include "a.txt" x
+#include "a.txt" ; c
+#include AddBackslash("d")+"e.txt"
+#include "p.iss"\n{#pr}
+#include "p.iss"\n{#pu}
+#include "p.iss"\n{#po}
+#define v 1\n#include "u.iss"
+#include "err.iss"
+#include "if.iss"
+#include "d\\n.iss"
+#include SourcePath+"a.txt"
+#include "empty"
+#include "d"
+#i "a.txt"
+#+ "a.txt"
+#include "compiler:ISPPBuiltins.iss"
+#include "nl.iss"\nx
+-- file a.txt
+one
+two
+-- file d/e.txt
+e {#__FILE__} {#__LINE__} {#__DIR__}
+-- file d/n.iss
+#include "e.txt"
+-- file self.iss
+#include "self.iss"
+-- file p.iss
+#define private pr 1
+#define protected po 2
+#define public pu 3
+-- file u.iss
+{#v}
+-- file err.iss
+
+#bogus
+-- file if.iss
+#if 1
+-- file empty
+-- hex nl.iss
+61
+
+== subs and loops
+-- raw
+-- preprocess
+@@
+-- each
+#sub a\nx\n#endsub\n#emit a
+#sub a\nx\n#endsub\n#expr a
+#sub a\nx\n#endsub\n#expr a()
+#sub\n#endsub
+#sub a
+#endsub
+#sub a\n#sub b\n#endsub\n#endsub
+#sub a\n{#i}\n#endsub\n#define i\n#for {i = 0; i < 3; i++} a
+#sub a\n#emit i\n#endsub\n#define i\n#for {i = 3; i > 0; i--} a
+#for
+#for {} a
+#for {1;0;1} 1
+#define i 0\n#for {; i<2; i++} Message("x")
+#for i=0;i<1;i++ a
+#sub a(x)\n#endsub
+#sub a\n{#1}\n#endsub\n{#a}
+#sub 1\n#endsub
+#define i\n#for {i=0;i<2;i++} undefd
+#expr 1
+#expr
+#expr undefd
+#expr 1/0
+#expr "a"
+#! 1
+#emit
+#= 1
+#emit undefd
+#emit "a"+Str(1)\n#emit ""
+#emit NULL
+#sub a\n#define q 1\n#endsub\n#expr a\n{#q}
+#sub a\n#include "x"\n#endsub\n#expr a
+
+== arrays
+-- raw
+-- preprocess
+@@
+-- each
+#dim
+#dim a
+#dim a[2]\n{#a[0]}|{#a[1]}
+#dim a[2]\n{#a[2]}
+#dim a[2]\n{#a[-1]}
+#dim a[0]
+#dim a[-1]
+#dim a[x]
+#dim a[2]\n#define a[0] 5\n{#a[0]}
+#dim a[2]\n#expr a[1]="x"\n{#a[1]}
+#dim a[2] {1,2}\n{#a[0]}{#a[1]}
+#dim a[2] {1,2,3}
+#dim a[3] {1,2}\n{#a[2]}
+#dim a[2] {1,}
+#dim a[2] 5
+#dim a[2]\n{#a}
+#dim a[2]\n#dim a[3]\n{#a[2]}
+#dim a[2] {1,2}\n#redim a[3]\n{#a[1]}{#a[2]}
+#redim a[2]
+#dim private a[1]\n{#a[0]}
+#dim a[2]\n#emit DimOf(a)
+#emit DimOf(x)
+#dim a[2]\n#define a[5] 1
+#dim a[1]\n#undef a\n{#a}
+#dim a[2]\n#emit a[0]++\n#emit a[0]
+#dim a["1"]
+#dim a[1+1]\n#emit DimOf(a)
+#dim a[2] {"x", 1+1}\n{#a[0]}{#a[1]}
+#dim a[2\n
+#dim a[2]\n{#a[0
+
+== error and file
+-- raw
+-- preprocess
+@@
+-- each
+#error
+#error x
+#error "x"
+#error {#1}
+#error x \\\ny
+#file
+#file "a.txt"
+#file AddQuotes("x")
+#insert 0
+#insert\na
+#insert "x"
+#append
+a\n#insert 1\nb
+a\nb\n#insert 1\nc\n#append\nd
+#insert 99
+#insert -1
+#env
+#env NOPE_X
+#env nope\n{#nope}
+#bogus
+#
+#;
+#//
+##
+#1
+#"a"
+# 
+#preproc ispp\n{#1}
+#preproc builtin\n{#1}
+#preproc x
+#preproc builtin\n#define x
+#preproc builtin\n#include "a.txt"
+#preproc builtin\n#include <a.txt>
+#preproc builtin\n#include "nope"
+#preproc builtin\n#include a.txt
+#preproc builtin\n#include "a.txt" x
+#preproc builtin\n#
+#preproc builtin\n #include "a.txt"
+#preproc builtin\n#include "self.iss"
+x\n#preproc builtin
+#preproc builtin\n;a\n//b\nx \\\ny
+-- file a.txt
+x
+-- file self.iss
+#include "self.iss"
+
+== comments
+-- raw
+-- preprocess
+@@
+-- each
+; #emit 1
+// #emit 1
+;#emit 1
+/* c */\nx
+/* c\nx */ y
+a /* b */ c
+a ; {#1}
+a // {#1}
+/ x
+x /*
+#define a 1 /* c */\n{#a}
+[Code]\n// {#1}\n{ {#1} }\n(* {#1} *)

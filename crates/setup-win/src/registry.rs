@@ -206,6 +206,11 @@ impl Key {
         self.0 as isize
     }
 
+    /// Uses a key by its handle, which stays open.
+    pub fn with_raw<T>(handle: isize, action: impl FnOnce(&Self) -> T) -> T {
+        action(&std::mem::ManuallyDrop::new(Self(handle as HKEY)))
+    }
+
     /// Reads a value of any type.
     pub fn get(&self, name: &str) -> Result<(Type, Vec<u8>)> {
         let name = wide_zero(name);

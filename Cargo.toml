@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/ispp", "crates/pascal-script", "crates/iss", "crates/setup-format", "crates/iss-compiler", "crates/setup-resources", "crates/setup-ldr", "crates/setup-forms", "crates/setup-win", "crates/setup-engine", "crates/setup"]
+members = ["crates/ispp", "crates/pascal-script", "crates/iss", "crates/setup-format", "crates/iss-compiler", "crates/iscmplr", "crates/setup-resources", "crates/setup-ldr", "crates/setup-forms", "crates/setup-win", "crates/setup-engine", "crates/setup", "tests/differential"]
 exclude = ["app"]
 
 [workspace.package]
@@ -12,8 +12,10 @@ license = "MIT"
 ispp = { path = "crates/ispp" }
 pascal-script = { path = "crates/pascal-script", default-features = false }
 iss = { path = "crates/iss" }
-setup-format = { path = "crates/setup-format" }
 iss-compiler = { path = "crates/iss-compiler" }
+differential = { path = "tests/differential" }
+iscmplr = { path = "crates/iscmplr" }
+setup-format = { path = "crates/setup-format" }
 setup-resources = { path = "crates/setup-resources" }
 setup-forms = { path = "crates/setup-forms" }
 setup-win = { path = "crates/setup-win" }
@@ -37,9 +39,11 @@ png = "0.18"
 postcard = { version = "1", features = ["use-std"] }
 ruzstd = "0.9"
 serde = { version = "1", features = ["derive"] }
+sevenz-rust2 = { version = "0.30", default-features = false }
 sha1 = "0.11"
 sha2 = "0.11"
 windows = "0.62"
+windows-core = "0.62"
 windows-sys = "0.61"
 zstd = { version = "0.14", features = ["zstdmt"] }
 

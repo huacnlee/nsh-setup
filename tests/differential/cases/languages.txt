@@ -1,0 +1,634 @@
+Languages, messages and their files.
+
+== Languages
+[Languages]
+@@
+-- each
+Name: en; MessagesFile: "compiler:Default.isl"\n
+Name: en; MessagesFile: "compiler:Default.isl"\nName: l; MessagesFile: l.isl
+Name: en; MessagesFile: "compiler:Default.isl"\nName: m; MessagesFile: m.isl
+Name: l; MessagesFile: l.isl
+Name: l; MessagesFile: part.isl
+Name: l; MessagesFile: "compiler:Default.isl,part.isl"
+Name: l; MessagesFile: "compiler:Default.isl,"
+Name: l; MessagesFile: ",l.isl"
+Name: l; MessagesFile: "l.isl,m.isl"
+Name: l; MessagesFile: nope.isl
+Name: l; MessagesFile: "compiler:nope.isl"
+Name: l; MessagesFile: ""
+Name: l
+MessagesFile: l.isl
+Name: "a b"; MessagesFile: l.isl
+Name: 1; MessagesFile: l.isl
+Name: a.b; MessagesFile: l.isl
+Name: l; MessagesFile: bad.isl
+Name: l; MessagesFile: def.isl
+Name: l; MessagesFile: inc.isl
+Name: l; MessagesFile: lang.isl
+Name: l; MessagesFile: dup.isl
+Name: l; MessagesFile: ansi.isl
+Name: l; MessagesFile: utf16.isl
+Name: l; MessagesFile: zero.isl
+Name: en; MessagesFile: "compiler:Default.isl"\nName: en; MessagesFile: "compiler:Default.isl"\n
+Name: en; MessagesFile: "compiler:Default.isl"\nName: EN; MessagesFile: l.isl
+Name: en; MessagesFile: "compiler:Default.isl"\nName: l; MessagesFile: l.isl\n[Setup]\nMissingMessagesWarning=no
+Name: en; MessagesFile: "compiler:Default.isl"\nName: m; MessagesFile: m.isl\n[Setup]\nNotRecognizedMessagesWarning=no
+Name: l; MessagesFile: l.isl; LicenseFile: t.txt
+Name: l; MessagesFile: l.isl; LicenseFile: nope.txt
+Name: l; MessagesFile: l.isl; LicenseFile: ""
+Name: l; MessagesFile: l.isl; InfoBeforeFile: t.txt; InfoAfterFile: t.txt
+Name: l; MessagesFile: ansi.isl; InfoAfterFile: ru.txt
+Name: l; MessagesFile: l.isl; InfoAfterFile: ru.txt\n[Setup]\nInfoAfterFile=t.txt
+Name: default; MessagesFile: l.isl
+Name: l; MessagesFile: l.isl; Flags: x
+Name: l; MessagesFile: l.isl; Check: F
+-- file l.isl
+[LangOptions]
+LanguageName=Lx
+LanguageID=$0413
+LanguageCodePage=1252
+[Messages]
+ButtonOK=okay
+[CustomMessages]
+x=cx
+-- file m.isl
+[LangOptions]
+LanguageName=Mx
+LanguageID=$0407
+[Messages]
+ButtonOK=okay
+Nope=1
+-- file bad.isl
+[Bogus]
+x=1
+-- file part.isl
+[Messages]
+ButtonOK=okay
+-- file def.isl
+#define x
+[Messages]
+-- file inc.isl
+#include "part.isl"
+-- file lang.isl
+[Messages]
+en.ButtonOK=x
+-- file dup.isl
+[Messages]
+ButtonOK=1
+ButtonOK=2
+-- hex ansi.isl
+5B 4C 61 6E 67 4F 70 74 69 6F 6E 73 5D 0A 4C 61 6E 67 75 61 67 65 4E 61 6D 65 3D 41 0A 4C 61 6E 67 75 61 67 65 49 44 3D 24 30 34 31 39 0A 4C 61 6E 67 75 61 67 65 43 6F 64 65 50 61 67 65 3D 31 32 35 31 0A 5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 74 74 6F 6E 4F 4B 3D CF F0 E8 0A
+-- hex utf16.isl
+FF FE 5B 00 4D 00 65 00 73 00 73 00 61 00 67 00 65 00 73 00 5D 00 0D 00 0A 00
+-- hex zero.isl
+5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 00 74
+-- file t.txt
+text
+-- hex ru.txt
+CF F0 E8
+
+== Messages
+[Languages]
+Name: en; MessagesFile: "compiler:Default.isl"
+Name: l; MessagesFile: l.isl
+[Messages]
+@@
+-- each
+ButtonOK=x
+l.ButtonOK=x
+en.ButtonOK=x
+zz.ButtonOK=x
+ButtonOK
+=x
+Nope=x
+l.Nope=x
+buttonok=x
+ButtonOK=
+ButtonOK=a%nb%1
+ButtonOK=a%
+ButtonOK=a%z
+ButtonOK=1\nButtonOK=2
+l.x.y=1
+ ButtonOK = x 
+ButtonOK="x"
+.ButtonOK=x
+l.=x
+ButtonOK=%%n
+BeveledLabel=x
+HelpTextNote=x
+TranslatorNote=x
+WelcomeLabel1=[name]
+ButtonOK=é
+-- file l.isl
+[LangOptions]
+LanguageName=Lx
+LanguageID=$0413
+LanguageCodePage=1252
+[Messages]
+ButtonOK=okay
+[CustomMessages]
+x=cx
+-- file m.isl
+[LangOptions]
+LanguageName=Mx
+LanguageID=$0407
+[Messages]
+ButtonOK=okay
+Nope=1
+-- file bad.isl
+[Bogus]
+x=1
+-- file part.isl
+[Messages]
+ButtonOK=okay
+-- file def.isl
+#define x
+[Messages]
+-- file inc.isl
+#include "part.isl"
+-- file lang.isl
+[Messages]
+en.ButtonOK=x
+-- file dup.isl
+[Messages]
+ButtonOK=1
+ButtonOK=2
+-- hex ansi.isl
+5B 4C 61 6E 67 4F 70 74 69 6F 6E 73 5D 0A 4C 61 6E 67 75 61 67 65 4E 61 6D 65 3D 41 0A 4C 61 6E 67 75 61 67 65 49 44 3D 24 30 34 31 39 0A 4C 61 6E 67 75 61 67 65 43 6F 64 65 50 61 67 65 3D 31 32 35 31 0A 5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 74 74 6F 6E 4F 4B 3D CF F0 E8 0A
+-- hex utf16.isl
+FF FE 5B 00 4D 00 65 00 73 00 73 00 61 00 67 00 65 00 73 00 5D 00 0D 00 0A 00
+-- hex zero.isl
+5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 00 74
+-- file t.txt
+text
+-- hex ru.txt
+CF F0 E8
+
+== CustomMessages
+[Languages]
+Name: en; MessagesFile: "compiler:Default.isl"
+Name: l; MessagesFile: l.isl
+[CustomMessages]
+@@
+-- each
+y=1
+l.y=1
+en.y=1
+en.y=1\nl.y=2
+l.y=1\nen.y=2
+zz.y=1
+y
+1y=1
+y z=1
+y-z=1
+=1
+l.=1
+y=1\ny=2
+Y=1\ny=2
+l.x=9
+x=5
+é=1
+_a=1
+a_1=1
+NameAndVersion=z
+y={cm:x}
+y=a%nb%1
+l.y=1\n[INI]\nFilename: a; Section: {cm:y}
+[INI]\nFilename: a; Section: {cm:x}
+[INI]\nFilename: a; Section: {cm:nope}
+-- file l.isl
+[LangOptions]
+LanguageName=Lx
+LanguageID=$0413
+LanguageCodePage=1252
+[Messages]
+ButtonOK=okay
+[CustomMessages]
+x=cx
+-- file m.isl
+[LangOptions]
+LanguageName=Mx
+LanguageID=$0407
+[Messages]
+ButtonOK=okay
+Nope=1
+-- file bad.isl
+[Bogus]
+x=1
+-- file part.isl
+[Messages]
+ButtonOK=okay
+-- file def.isl
+#define x
+[Messages]
+-- file inc.isl
+#include "part.isl"
+-- file lang.isl
+[Messages]
+en.ButtonOK=x
+-- file dup.isl
+[Messages]
+ButtonOK=1
+ButtonOK=2
+-- hex ansi.isl
+5B 4C 61 6E 67 4F 70 74 69 6F 6E 73 5D 0A 4C 61 6E 67 75 61 67 65 4E 61 6D 65 3D 41 0A 4C 61 6E 67 75 61 67 65 49 44 3D 24 30 34 31 39 0A 4C 61 6E 67 75 61 67 65 43 6F 64 65 50 61 67 65 3D 31 32 35 31 0A 5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 74 74 6F 6E 4F 4B 3D CF F0 E8 0A
+-- hex utf16.isl
+FF FE 5B 00 4D 00 65 00 73 00 73 00 61 00 67 00 65 00 73 00 5D 00 0D 00 0A 00
+-- hex zero.isl
+5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 00 74
+-- file t.txt
+text
+-- hex ru.txt
+CF F0 E8
+
+== LangOptions
+[Languages]
+Name: en; MessagesFile: "compiler:Default.isl"
+Name: l; MessagesFile: l.isl
+[LangOptions]
+@@
+-- each
+LanguageName=x
+LanguageName="x"
+LanguageName=
+LanguageName=<0420>x
+LanguageName=a<00E9>b
+LanguageName=<x>
+LanguageName=<004
+LanguageName={app}
+LanguageID=$0409
+LanguageID=1033
+LanguageID=0
+LanguageID=x
+LanguageID=$FFFF
+LanguageID=65536
+LanguageID=-1
+LanguageID=
+LanguageCodePage=0
+LanguageCodePage=1252
+LanguageCodePage=932
+LanguageCodePage=936
+LanguageCodePage=65001
+LanguageCodePage=99999
+LanguageCodePage=x
+LanguageCodePage=-1
+LanguageCodePage=1361
+LanguageCodePage=437
+DialogFontName=Arial
+DialogFontName=
+DialogFontName=Nope
+DialogFontSize=8
+DialogFontSize=0
+DialogFontSize=x
+DialogFontSize=-1
+DialogFontSize=100
+DialogFontBaseScaleWidth=7
+DialogFontBaseScaleWidth=0
+DialogFontBaseScaleWidth=x
+DialogFontBaseScaleWidth=-5
+DialogFontBaseScaleHeight=15
+DialogFontBaseScaleHeight=0
+DialogFontBaseScaleHeight=x
+WelcomeFontName=Verdana
+WelcomeFontName=
+WelcomeFontSize=12
+WelcomeFontSize=0
+WelcomeFontSize=x
+TitleFontName=x
+TitleFontSize=1
+CopyrightFontName=x
+CopyrightFontSize=1
+RightToLeft=yes
+RightToLeft=no
+RightToLeft=x
+RightToLeft=
+RightToLeft=1
+Bogus=1
+l.LanguageName=x
+zz.LanguageName=x
+l.LanguageCodePage=1252
+l.RightToLeft=yes
+en.DialogFontSize=9
+languagename=x
+l.LanguageID=5
+l.Bogus=x
+DialogFontStandardHeight=5
+=x
+l.=x
+LanguageName
+LanguageName=1\nLanguageName=2
+-- file l.isl
+[LangOptions]
+LanguageName=Lx
+LanguageID=$0413
+LanguageCodePage=1252
+[Messages]
+ButtonOK=okay
+[CustomMessages]
+x=cx
+-- file m.isl
+[LangOptions]
+LanguageName=Mx
+LanguageID=$0407
+[Messages]
+ButtonOK=okay
+Nope=1
+-- file bad.isl
+[Bogus]
+x=1
+-- file part.isl
+[Messages]
+ButtonOK=okay
+-- file def.isl
+#define x
+[Messages]
+-- file inc.isl
+#include "part.isl"
+-- file lang.isl
+[Messages]
+en.ButtonOK=x
+-- file dup.isl
+[Messages]
+ButtonOK=1
+ButtonOK=2
+-- hex ansi.isl
+5B 4C 61 6E 67 4F 70 74 69 6F 6E 73 5D 0A 4C 61 6E 67 75 61 67 65 4E 61 6D 65 3D 41 0A 4C 61 6E 67 75 61 67 65 49 44 3D 24 30 34 31 39 0A 4C 61 6E 67 75 61 67 65 43 6F 64 65 50 61 67 65 3D 31 32 35 31 0A 5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 74 74 6F 6E 4F 4B 3D CF F0 E8 0A
+-- hex utf16.isl
+FF FE 5B 00 4D 00 65 00 73 00 73 00 61 00 67 00 65 00 73 00 5D 00 0D 00 0A 00
+-- hex zero.isl
+5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 00 74
+-- file t.txt
+text
+-- hex ru.txt
+CF F0 E8
+
+== LangOptions without languages
+[LangOptions]
+@@
+-- each
+LanguageName=x
+LanguageName="x"
+LanguageName=
+LanguageName=<0420>x
+LanguageName=a<00E9>b
+LanguageName=<x>
+LanguageName=<004
+LanguageName={app}
+LanguageID=$0409
+LanguageID=1033
+LanguageID=0
+LanguageID=x
+LanguageID=$FFFF
+LanguageID=65536
+LanguageID=-1
+LanguageID=
+LanguageCodePage=0
+LanguageCodePage=1252
+LanguageCodePage=932
+LanguageCodePage=936
+LanguageCodePage=65001
+LanguageCodePage=99999
+LanguageCodePage=x
+LanguageCodePage=-1
+LanguageCodePage=1361
+LanguageCodePage=437
+DialogFontName=Arial
+DialogFontName=
+DialogFontName=Nope
+DialogFontSize=8
+DialogFontSize=0
+DialogFontSize=x
+DialogFontSize=-1
+DialogFontSize=100
+DialogFontBaseScaleWidth=7
+DialogFontBaseScaleWidth=0
+DialogFontBaseScaleWidth=x
+DialogFontBaseScaleWidth=-5
+DialogFontBaseScaleHeight=15
+DialogFontBaseScaleHeight=0
+DialogFontBaseScaleHeight=x
+WelcomeFontName=Verdana
+WelcomeFontName=
+WelcomeFontSize=12
+WelcomeFontSize=0
+WelcomeFontSize=x
+TitleFontName=x
+TitleFontSize=1
+CopyrightFontName=x
+CopyrightFontSize=1
+RightToLeft=yes
+RightToLeft=no
+RightToLeft=x
+RightToLeft=
+RightToLeft=1
+Bogus=1
+l.LanguageName=x
+zz.LanguageName=x
+l.LanguageCodePage=1252
+l.RightToLeft=yes
+en.DialogFontSize=9
+languagename=x
+l.LanguageID=5
+l.Bogus=x
+DialogFontStandardHeight=5
+=x
+l.=x
+
+== LangOptions in a messages file
+[Languages]
+Name: l; MessagesFile: f.isl
+-- file f.isl
+[LangOptions]
+@@
+[Messages]
+ButtonOK=x
+-- each
+LanguageName=x
+LanguageName="x"
+LanguageName=
+LanguageName=<0420>x
+LanguageName=a<00E9>b
+LanguageName=<x>
+LanguageName=<004
+LanguageName={app}
+LanguageID=$0409
+LanguageID=1033
+LanguageID=0
+LanguageID=x
+LanguageID=$FFFF
+LanguageID=65536
+LanguageID=-1
+LanguageID=
+LanguageCodePage=0
+LanguageCodePage=1252
+LanguageCodePage=932
+LanguageCodePage=936
+LanguageCodePage=65001
+LanguageCodePage=99999
+LanguageCodePage=x
+LanguageCodePage=-1
+LanguageCodePage=1361
+LanguageCodePage=437
+DialogFontName=Arial
+DialogFontName=
+DialogFontName=Nope
+DialogFontSize=8
+DialogFontSize=0
+DialogFontSize=x
+DialogFontSize=-1
+DialogFontSize=100
+DialogFontBaseScaleWidth=7
+DialogFontBaseScaleWidth=0
+DialogFontBaseScaleWidth=x
+DialogFontBaseScaleWidth=-5
+DialogFontBaseScaleHeight=15
+DialogFontBaseScaleHeight=0
+DialogFontBaseScaleHeight=x
+WelcomeFontName=Verdana
+WelcomeFontName=
+WelcomeFontSize=12
+WelcomeFontSize=0
+WelcomeFontSize=x
+TitleFontName=x
+TitleFontSize=1
+CopyrightFontName=x
+CopyrightFontSize=1
+RightToLeft=yes
+RightToLeft=no
+RightToLeft=x
+RightToLeft=
+RightToLeft=1
+Bogus=1
+l.LanguageName=x
+zz.LanguageName=x
+l.LanguageCodePage=1252
+l.RightToLeft=yes
+en.DialogFontSize=9
+languagename=x
+l.LanguageID=5
+l.Bogus=x
+DialogFontStandardHeight=5
+=x
+l.=x
+
+== the languages of the original
+-- original
+[Languages]
+Name: en; MessagesFile: "compiler:Default.isl"
+Name: l; MessagesFile: "compiler:Languages\@@.isl"
+[INI]
+Filename: a; Section: "{cm:LaunchProgram,x}"
+-- each
+Arabic
+Armenian
+BrazilianPortuguese
+Bulgarian
+Catalan
+Corsican
+Czech
+Danish
+Dutch
+Finnish
+French
+German
+Hebrew
+Hungarian
+Icelandic
+Italian
+Japanese
+Korean
+Norwegian
+Polish
+Portuguese
+Russian
+Slovak
+Slovenian
+Spanish
+Swedish
+Tamil
+Turkish
+Ukrainian
+
+== files of texts
+@@
+-- each
+LicenseFile=t.txt
+LicenseFile=ru.txt
+LicenseFile=
+LicenseFile="t.txt"
+LicenseFile=compiler:Default.isl
+LicenseFile=t*.txt
+LicenseFile=d\\..\\t.txt
+LicenseFile={src}\\t.txt
+LicenseFile=.
+LicenseFile=x:t.txt
+LicenseFile=utf16.isl
+LicenseFile=t.txt 
+InfoBeforeFile=t.txt
+InfoBeforeFile=ru.txt
+InfoBeforeFile=
+InfoBeforeFile="t.txt"
+InfoBeforeFile=compiler:Default.isl
+InfoBeforeFile=t*.txt
+InfoBeforeFile=d\\..\\t.txt
+InfoBeforeFile={src}\\t.txt
+InfoBeforeFile=.
+InfoBeforeFile=x:t.txt
+InfoBeforeFile=utf16.isl
+InfoBeforeFile=t.txt 
+InfoAfterFile=t.txt
+InfoAfterFile=ru.txt
+InfoAfterFile=
+InfoAfterFile="t.txt"
+InfoAfterFile=compiler:Default.isl
+InfoAfterFile=t*.txt
+InfoAfterFile=d\\..\\t.txt
+InfoAfterFile={src}\\t.txt
+InfoAfterFile=.
+InfoAfterFile=x:t.txt
+InfoAfterFile=utf16.isl
+InfoAfterFile=t.txt 
+-- file l.isl
+[LangOptions]
+LanguageName=Lx
+LanguageID=$0413
+LanguageCodePage=1252
+[Messages]
+ButtonOK=okay
+[CustomMessages]
+x=cx
+-- file m.isl
+[LangOptions]
+LanguageName=Mx
+LanguageID=$0407
+[Messages]
+ButtonOK=okay
+Nope=1
+-- file bad.isl
+[Bogus]
+x=1
+-- file part.isl
+[Messages]
+ButtonOK=okay
+-- file def.isl
+#define x
+[Messages]
+-- file inc.isl
+#include "part.isl"
+-- file lang.isl
+[Messages]
+en.ButtonOK=x
+-- file dup.isl
+[Messages]
+ButtonOK=1
+ButtonOK=2
+-- hex ansi.isl
+5B 4C 61 6E 67 4F 70 74 69 6F 6E 73 5D 0A 4C 61 6E 67 75 61 67 65 4E 61 6D 65 3D 41 0A 4C 61 6E 67 75 61 67 65 49 44 3D 24 30 34 31 39 0A 4C 61 6E 67 75 61 67 65 43 6F 64 65 50 61 67 65 3D 31 32 35 31 0A 5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 74 74 6F 6E 4F 4B 3D CF F0 E8 0A
+-- hex utf16.isl
+FF FE 5B 00 4D 00 65 00 73 00 73 00 61 00 67 00 65 00 73 00 5D 00 0D 00 0A 00
+-- hex zero.isl
+5B 4D 65 73 73 61 67 65 73 5D 0A 42 75 00 74
+-- file t.txt
+text
+-- hex ru.txt
+CF F0 E8

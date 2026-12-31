@@ -218,6 +218,26 @@ impl Compiler {
         }
     }
 
+    /// Imports a registered procedure as it is declared. False if a parameter has no type.
+    pub(crate) fn import_registered(&mut self, reg: usize) -> bool {
+        let decl = self.env.procs[reg].decl.clone();
+        let types: Option<Vec<_>> = decl.params.iter().map(|p| p.ty).collect();
+        let Some(types) = types else {
+            return false;
+        };
+        let args: Vec<_> = decl
+            .params
+            .iter()
+            .map(|p| Arg {
+                value: None,
+                expected: p.ty,
+                mode: p.mode,
+            })
+            .collect();
+        self.import_proc(&Callee::Reg(reg), &args, types, decl.result);
+        true
+    }
+
     /// `OnBeforeOutput`: functions of the host can stand in for required ones
     /// which the script does not have.
     pub(crate) fn exports_from_host(&mut self) -> Result<(), Failure> {
@@ -230,25 +250,14 @@ impl Compiler {
                 continue;
             };
             let decl = self.env.procs[reg].decl.clone();
-            let types: Option<Vec<_>> = decl.params.iter().map(|p| p.ty).collect();
             let same = self.make_decl(&decl).eq_ignore_ascii_case(&e.decl);
-            let (Some(types), true) = (types, same) else {
+            if !same || !self.import_registered(reg) {
                 let text = format!(
                     "Function or procedure '{}' prototype is incompatible",
                     e.name
                 );
                 return Err((text, place));
             };
-            let args: Vec<_> = decl
-                .params
-                .iter()
-                .map(|p| Arg {
-                    value: None,
-                    expected: p.ty,
-                    mode: p.mode,
-                })
-                .collect();
-            self.import_proc(&Callee::Reg(reg), &args, types, decl.result);
             self.exports.list[i].found = true;
         }
         Ok(())

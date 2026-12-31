@@ -15,18 +15,27 @@ use std::{
 use setup_format::language::UserLanguage;
 use windows_sys::{
     Win32::{
-        Foundation::{CloseHandle, ERROR_SUCCESS, FILETIME, GetLastError, HANDLE, SYSTEMTIME},
+        Foundation::{
+            CloseHandle, ERROR_SUCCESS, FILETIME, GetLastError, HANDLE, LPARAM, RECT, SYSTEMTIME,
+        },
         Globalization::{
             CP_ACP, GetACP, GetLocaleInfoW, GetUserDefaultLangID, GetUserDefaultUILanguage,
-            LOCALE_IDEFAULTANSICODEPAGE, LOCALE_SDECIMAL, LOCALE_STHOUSAND, LOCALE_USER_DEFAULT,
-            MultiByteToWideChar, WideCharToMultiByte,
+            LOCALE_ICURRDIGITS, LOCALE_ICURRENCY, LOCALE_IDEFAULTANSICODEPAGE, LOCALE_INEGCURR,
+            LOCALE_S1159, LOCALE_S2359, LOCALE_SABBREVDAYNAME1, LOCALE_SABBREVMONTHNAME1,
+            LOCALE_SCURRENCY, LOCALE_SDATE, LOCALE_SDAYNAME1, LOCALE_SDECIMAL, LOCALE_SLONGDATE,
+            LOCALE_SMONTHNAME1, LOCALE_SSHORTDATE, LOCALE_STHOUSAND, LOCALE_STIME,
+            LOCALE_STIMEFORMAT, LOCALE_USER_DEFAULT, MultiByteToWideChar, WideCharToMultiByte,
         },
+        Graphics::Gdi::{EnumFontsW, GetDC, LOGFONTW, ReleaseDC, TEXTMETRICW},
         Security::{
-            AdjustTokenPrivileges, GetTokenInformation, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW,
-            SE_PRIVILEGE_ENABLED, TOKEN_ADJUST_PRIVILEGES, TOKEN_ELEVATION_TYPE, TOKEN_PRIVILEGES,
-            TOKEN_QUERY, TokenElevationType, TokenElevationTypeLimited,
+            AdjustTokenPrivileges,
+            Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom},
+            GetTokenInformation, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED,
+            TOKEN_ADJUST_PRIVILEGES, TOKEN_ELEVATION_TYPE, TOKEN_PRIVILEGES, TOKEN_QUERY,
+            TokenElevationType, TokenElevationTypeLimited,
         },
         System::{
+            Diagnostics::Debug::MessageBeep,
             Environment::GetCommandLineW,
             LibraryLoader::{
                 FindResourceW, GetModuleHandleW, GetProcAddress, LoadLibraryW, LoadResource,
@@ -47,9 +56,14 @@ use windows_sys::{
             WindowsProgramming::{GetComputerNameW, GetUserNameW},
         },
         UI::{
+            Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             Shell::IsUserAnAdmin,
             WindowsAndMessaging::{
-                HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE,
+                AdjustWindowRectEx, CharToOemBuffA, GetSystemMetrics, HWND_BROADCAST,
+                OemToCharBuffA, SM_CXSCREEN, SM_CYSCREEN, SM_CYVSCROLL, SMTO_ABORTIFHUNG,
+                SPI_GETHIGHCONTRAST, SPI_GETWORKAREA, SendMessageTimeoutW, SystemParametersInfoW,
+                WM_SETTINGCHANGE, WS_CAPTION, WS_EX_DLGMODALFRAME, WS_EX_WINDOWEDGE, WS_SYSMENU,
+                WS_THICKFRAME,
             },
         },
     },
@@ -59,6 +73,7 @@ use windows_sys::{
 use crate::{
     error::{Code, Result},
     files,
+    registry::{Access, Key, Root, View},
     text::{from_pointer, from_wide, wide_zero},
 };
 
@@ -641,25 +656,278 @@ pub fn restart() -> Result<()> {
     }
 }
 
-/// How the user writes numbers: what is between thousands, and the decimal point.
-pub fn number_separators() -> (String, String) {
-    let ask = |kind: u32, default: &str| {
-        let mut buffer = [0; 8];
-        // SAFETY: the buffer is as long as said.
-        let length = unsafe {
-            GetLocaleInfoW(
-                LOCALE_USER_DEFAULT,
-                kind,
-                buffer.as_mut_ptr(),
-                buffer.len() as i32,
-            )
-        };
-        match length {
-            1.. => from_wide(&buffer[..length as usize - 1]),
-            _ => default.to_owned(),
-        }
+/// Something of how the user's country writes, or `default`.
+fn locale_text(kind: u32, default: &str) -> String {
+    let mut buffer = [0; 128];
+    // SAFETY: the buffer is as long as said.
+    let length = unsafe {
+        GetLocaleInfoW(
+            LOCALE_USER_DEFAULT,
+            kind,
+            buffer.as_mut_ptr(),
+            buffer.len() as i32,
+        )
     };
-    (ask(LOCALE_STHOUSAND, ","), ask(LOCALE_SDECIMAL, "."))
+    match length {
+        1.. => from_wide(&buffer[..length as usize - 1]),
+        _ => default.to_owned(),
+    }
+}
+
+/// The texts between groups of digits, and before the digits after the point.
+pub fn number_separators() -> (String, String) {
+    (
+        locale_text(LOCALE_STHOUSAND, ","),
+        locale_text(LOCALE_SDECIMAL, "."),
+    )
+}
+
+/// How numbers are written.
+#[derive(Clone, Debug)]
+#[allow(missing_docs, reason = "each field is what its name says")]
+pub struct NumberStyle {
+    pub decimal: String,
+    pub thousand: String,
+    pub currency: String,
+    /// The number of Windows for where the sign of the currency goes.
+    pub currency_format: u32,
+    /// The same for negative amounts.
+    pub negative_currency_format: u32,
+    pub currency_decimals: u32,
+}
+
+/// How the user's country writes numbers.
+pub fn number_style() -> NumberStyle {
+    let (thousand, decimal) = number_separators();
+    let number = |kind, default| locale_text(kind, "").parse().unwrap_or(default);
+    NumberStyle {
+        decimal,
+        thousand,
+        currency: locale_text(LOCALE_SCURRENCY, ""),
+        currency_format: number(LOCALE_ICURRENCY, 0),
+        negative_currency_format: number(LOCALE_INEGCURR, 0),
+        currency_decimals: number(LOCALE_ICURRDIGITS, 0),
+    }
+}
+
+/// How dates and times are written, in the formats of Delphi.
+#[derive(Clone, Debug)]
+#[allow(missing_docs, reason = "each field is what its name says")]
+pub struct DateStyle {
+    pub date_separator: String,
+    pub time_separator: String,
+    pub short_date: String,
+    pub long_date: String,
+    pub short_time: String,
+    pub long_time: String,
+    pub am: String,
+    pub pm: String,
+    pub short_months: Vec<String>,
+    pub long_months: Vec<String>,
+    /// The first is Sunday.
+    pub short_days: Vec<String>,
+    /// The first is Sunday.
+    pub long_days: Vec<String>,
+}
+
+/// Turns the time format of Windows into the short and the long one of Delphi.
+fn time_formats(format: &str) -> (String, String) {
+    let mut long = String::new();
+    let mut quoted = false;
+    let mut characters = format.chars().peekable();
+    while let Some(character) = characters.next() {
+        match character {
+            '\'' => {
+                quoted = !quoted;
+                long.push(character);
+            }
+            't' if !quoted => {
+                while characters.next_if_eq(&'t').is_some() {}
+                long.push_str("AMPM");
+            }
+            'H' if !quoted => long.push('h'),
+            character => long.push(character),
+        }
+    }
+    let short = [":ss", ":s", ".ss", ".s"]
+        .iter()
+        .find(|seconds| long.contains(**seconds))
+        .map_or_else(|| long.clone(), |seconds| long.replacen(seconds, "", 1));
+    (short, long)
+}
+
+/// How the user's country writes dates and times.
+pub fn date_style() -> DateStyle {
+    let names = |first: u32, order: &[u32]| {
+        order
+            .iter()
+            .map(|index| locale_text(first + index, ""))
+            .collect()
+    };
+    const MONTHS: [u32; 12] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    // Windows starts with Monday.
+    const DAYS: [u32; 7] = [6, 0, 1, 2, 3, 4, 5];
+    let date_separator = locale_text(LOCALE_SDATE, "/");
+    let time_separator = locale_text(LOCALE_STIME, ":");
+    let (short_time, long_time) = time_formats(&locale_text(LOCALE_STIMEFORMAT, "HH:mm:ss"));
+    DateStyle {
+        date_separator,
+        time_separator,
+        short_date: locale_text(LOCALE_SSHORTDATE, "M/d/yyyy"),
+        long_date: locale_text(LOCALE_SLONGDATE, "dddd, MMMM d, yyyy"),
+        short_time,
+        long_time,
+        am: locale_text(LOCALE_S1159, "AM"),
+        pm: locale_text(LOCALE_S2359, "PM"),
+        short_months: names(LOCALE_SABBREVMONTHNAME1, &MONTHS),
+        long_months: names(LOCALE_SMONTHNAME1, &MONTHS),
+        short_days: names(LOCALE_SABBREVDAYNAME1, &DAYS),
+        long_days: names(LOCALE_SDAYNAME1, &DAYS),
+    }
+}
+
+/// Turns bytes in the code page of consoles into that of windows.
+pub fn oem_to_ansi(text: &[u8]) -> Vec<u8> {
+    let mut out = vec![0; text.len()];
+    // SAFETY: both buffers are as long as said.
+    unsafe { OemToCharBuffA(text.as_ptr(), out.as_mut_ptr(), text.len() as u32) };
+    out
+}
+
+/// Turns bytes in the code page of windows into that of consoles.
+pub fn ansi_to_oem(text: &[u8]) -> Vec<u8> {
+    let mut out = vec![0; text.len()];
+    // SAFETY: both buffers are as long as said.
+    unsafe { CharToOemBuffA(text.as_ptr(), out.as_mut_ptr(), text.len() as u32) };
+    out
+}
+
+/// The number of the language in which Windows shows its texts.
+pub fn ui_language() -> u16 {
+    // SAFETY: the function has no conditions.
+    unsafe { GetUserDefaultUILanguage() }
+}
+
+/// Whether the user wants programs to be dark.
+pub fn is_dark() -> bool {
+    Key::open(
+        View::Default,
+        Root::CURRENT_USER,
+        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+        Access::Read,
+    )
+    .is_ok_and(|key| key.dword("AppsUseLightTheme") == Some(0))
+}
+
+/// Whether the user wants colors with a high contrast.
+pub fn has_high_contrast() -> bool {
+    let mut contrast = HIGHCONTRASTW {
+        cbSize: size_of::<HIGHCONTRASTW>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: the structure is as large as it says.
+    let found = unsafe {
+        SystemParametersInfoW(
+            SPI_GETHIGHCONTRAST,
+            contrast.cbSize,
+            (&raw mut contrast).cast(),
+            0,
+        )
+    };
+    found != 0 && contrast.dwFlags & HCF_HIGHCONTRASTON != 0
+}
+
+/// The size of a scroll bar that lies.
+pub fn scroll_bar_size() -> i32 {
+    // SAFETY: the function has no conditions.
+    unsafe { GetSystemMetrics(SM_CYVSCROLL) }
+}
+
+/// The part of the main screen that windows can use: its left and top edge, and its size.
+pub fn work_area() -> [i32; 4] {
+    let mut area = RECT::default();
+    // SAFETY: the structure is the one that the function fills.
+    unsafe {
+        if SystemParametersInfoW(SPI_GETWORKAREA, 0, (&raw mut area).cast(), 0) == 0 {
+            area.right = GetSystemMetrics(SM_CXSCREEN);
+            area.bottom = GetSystemMetrics(SM_CYSCREEN);
+        }
+    }
+    [
+        area.left,
+        area.top,
+        area.right - area.left,
+        area.bottom - area.top,
+    ]
+}
+
+/// How much wider and higher a window is than its inside.
+pub fn frame_size(is_resizable: bool, is_dialog: bool) -> (i32, i32) {
+    let style = WS_CAPTION
+        | WS_SYSMENU
+        | match is_resizable {
+            true => WS_THICKFRAME,
+            false => 0,
+        };
+    let extended = match is_dialog {
+        true => WS_EX_DLGMODALFRAME | WS_EX_WINDOWEDGE,
+        false => WS_EX_WINDOWEDGE,
+    };
+    let mut area = RECT::default();
+    // SAFETY: the structure is the one that the function changes.
+    unsafe { AdjustWindowRectEx(&raw mut area, style, 0, extended) };
+    (area.right - area.left, area.bottom - area.top)
+}
+
+/// Whether there is a font of this name.
+pub fn font_exists(name: &str) -> bool {
+    unsafe extern "system" fn found(
+        _: *const LOGFONTW,
+        _: *const TEXTMETRICW,
+        _: u32,
+        found: LPARAM,
+    ) -> i32 {
+        // SAFETY: the number is the address of the variable below.
+        unsafe { *(found as *mut bool) = true };
+        0
+    }
+    let mut result = false;
+    // SAFETY: the text ends with a zero, and the variable lives until the function returns.
+    unsafe {
+        let screen = GetDC(null_mut());
+        EnumFontsW(
+            screen,
+            wide_zero(name).as_ptr(),
+            Some(found),
+            (&raw mut result) as LPARAM,
+        );
+        ReleaseDC(null_mut(), screen);
+    }
+    result
+}
+
+/// A random number from 0 to `range` - 1.
+pub fn random_below(range: u32) -> Result<u32> {
+    let mut bytes = [0; 4];
+    // SAFETY: there is room for as many bytes as said.
+    let status = unsafe {
+        BCryptGenRandom(
+            null_mut(),
+            bytes.as_mut_ptr(),
+            bytes.len() as u32,
+            BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+        )
+    };
+    match status {
+        0 => Ok(((u64::from(u32::from_le_bytes(bytes)) * u64::from(range)) >> 32) as u32),
+        status => Err(Code(status as u32)),
+    }
+}
+
+/// Makes the sound for a message.
+pub fn beep() {
+    // SAFETY: the function has no conditions.
+    unsafe { MessageBeep(0) };
 }
 
 /// Whether a process follows the links that programs with fewer rights made.
@@ -708,12 +976,18 @@ impl RedirectionGuard {
     }
 }
 
-/// Whether the user wants apps to be dark.
-pub fn is_dark() -> bool {
-    use crate::registry::{Access, Key, Root, View};
-    let name = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-    Key::open(View::Default, Root::CURRENT_USER, name, Access::Read)
-        .ok()
-        .and_then(|key| key.dword("AppsUseLightTheme"))
-        == Some(0)
+/// The control word of the old floating-point unit, which 64-bit code does not use, but which libraries can.
+pub fn x87_control_word() -> u16 {
+    let mut word = 0_u16;
+    // SAFETY: the instruction only writes the 2 bytes.
+    unsafe { std::arch::asm!("fnstcw [{}]", in(reg) &raw mut word, options(nostack)) };
+    word
+}
+
+/// Sets what [`x87_control_word`] returns. No code of the program itself depends on it.
+pub fn set_x87_control_word(word: u16) {
+    // SAFETY: the instructions only read the 2 bytes, and forget the exceptions of before.
+    unsafe {
+        std::arch::asm!("fnclex", "fldcw [{}]", in(reg) &raw const word, options(nostack, readonly));
+    }
 }

@@ -1,11 +1,26 @@
 // Draws a control of the installer where it is, with a control of `ui`.
 
-import { computed, createMotion, Image, linkedSignal, Text, untracked, View, type MotionSpec, type TextStyle, type ViewRef } from "nsh";
+import {
+  computed,
+  createMotion,
+  effect,
+  Image,
+  linkedSignal,
+  Text,
+  untracked,
+  View,
+  type InputRef,
+  type MotionSpec,
+  type TextStyle,
+  type ViewRef,
+  type ViewStyle,
+} from "nsh";
 import { Installer, type ViewNode } from "setup-native";
 import {
   Button,
   CheckBox,
   CheckList,
+  ComboBox,
   Document,
   Field,
   FolderTree,
@@ -13,6 +28,7 @@ import {
   type IconName,
   Line,
   ListBox,
+  PictureButton,
   ProgressBar,
   RadioButton,
   Select,
@@ -50,7 +66,16 @@ function textStyle(node: ViewNode): TextStyle {
     lineHeight: node.fontSize * LINE_HEIGHT,
     ...(node.isBold ? { fontWeight: "600" } : {}),
     ...(node.isItalic ? { fontStyle: "italic" } : {}),
-    ...(node.isUnderlined ? { textDecorationLine: "underline" } : {}),
+    ...(node.isUnderlined || node.isStruckOut
+      ? {
+          textDecorationLine: !node.isStruckOut
+            ? "underline"
+            : node.isUnderlined
+              ? "underline line-through"
+              : "line-through",
+        }
+      : {}),
+    ...(node.alignment === "left" ? {} : { textAlign: node.alignment }),
     ...(node.fontFamily ? { fontFamily: node.fontFamily } : {}),
     ...(node.textColor ? { color: node.textColor } : {}),
   };
@@ -67,6 +92,11 @@ function labelOf(props: NodeProps): string | undefined {
   return above.sort((a, b) => b.y - a.y)[0]?.text;
 }
 
+/** The installer ends each line with two characters, and a field with one. */
+function countForInstaller(text: string, end: number) {
+  return end + (text.slice(0, end).match(/\n/g)?.length ?? 0);
+}
+
 /** A field keeps what is typed until the installer sets another text. */
 function TextField(props: NodeProps & { multiline?: boolean }) {
   const revision = computed(() => props.node.revision);
@@ -74,25 +104,71 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
     revision();
     return untracked(() => props.node.text);
   });
+  let input: InputRef | undefined;
+  const selection = computed(() => props.node.selectionRevision);
+  effect(() => {
+    if (selection() === 0) return;
+    const { selectionStart, selectionLength } = untracked(() => props.node);
+    // The text may be drawn with this change only.
+    queueMicrotask(() => input?.setSelection(selectionStart, selectionStart + selectionLength));
+  });
+  const parts = {
+    ref: (ref: InputRef) => {
+      input = ref;
+      props.form.refs.set(
+        untracked(() => props.node.id),
+        ref,
+      );
+    },
+    onFocus: () => props.form.onFocus(props.node.id),
+    onChange: (typed: string) => {
+      const { letterCase } = props.node;
+      const text =
+        letterCase === "upper" ? typed.toUpperCase() : letterCase === "lower" ? typed.toLowerCase() : typed;
+      draft.set(text);
+      Installer.changeText(props.node.id, text);
+    },
+    onSelectionChange: ({ start, end }: { start: number; end: number }) => {
+      const from = countForInstaller(draft(), start);
+      Installer.selectText(props.node.id, from, countForInstaller(draft(), end) - from);
+    },
+    onSubmit: props.form.submit,
+  };
+  if (untracked(() => props.node.kind) === "combo") {
+    return (
+      <ComboBox
+        {...parts}
+        testID={props.node.name}
+        items={props.node.rows.map((row) => row.text)}
+        index={props.node.index ?? null}
+        value={draft()}
+        width={props.node.width}
+        disabled={!props.node.enabled}
+        tabStop={props.node.isTabStop}
+        maxLength={props.node.maxLength}
+        label={labelOf(props)}
+        textStyle={textStyle(props.node)}
+        onSelect={(index) => {
+          draft.set(props.node.rows[index]?.text ?? "");
+          Installer.select(props.node.id, index);
+        }}
+      />
+    );
+  }
   return (
     <Field
-      ref={(ref) => props.form.refs.set(props.node.id, ref)}
+      {...parts}
       testID={props.node.name}
       value={props.multiline && props.node.isReadOnly ? props.node.text : draft()}
       multiline={props.multiline}
       masked={props.node.isPassword}
       readOnly={props.node.isReadOnly}
       disabled={!props.node.enabled}
+      hasBorder={props.node.hasBorder}
       tabStop={props.node.isTabStop}
       maxLength={props.node.maxLength}
       label={labelOf(props)}
       textStyle={textStyle(props.node)}
-      onFocus={() => props.form.onFocus(props.node.id)}
-      onChange={(text) => {
-        draft.set(text);
-        Installer.changeText(props.node.id, text);
-      }}
-      onSubmit={props.form.submit}
     />
   );
 }
@@ -108,6 +184,7 @@ function RichText(props: NodeProps) {
       ref={(ref) => props.form.refs.set(props.node.id, ref)}
       testID={props.node.name}
       paragraphs={paragraphs()}
+      hasBorder={props.node.hasBorder}
       label={labelOf(props)}
       textStyle={textStyle(props.node)}
       onFocus={() => props.form.onFocus(props.node.id)}
@@ -127,7 +204,7 @@ function Picture(props: NodeProps) {
           <Image
             src={source() ?? ""}
             class={`size-full ${props.node.stretches ? "object-fill" : "object-none"}`}
-            style={{ opacity: props.node.opacity }}
+            style={{ opacity: props.node.opacity, objectPosition: props.node.isCentered ? "50% 50%" : "0% 0%" }}
             accessibilityElementsHidden
           />
         </If>
@@ -160,10 +237,14 @@ function Label(props: NodeProps) {
     found.push({ text: props.node.text.slice(end), link: null });
     return found.filter((part) => part.text);
   });
+  const tone = () => {
+    if (!props.node.enabled || props.node.textTone === "gray") return "text-muted-foreground";
+    return props.node.textTone === "link" ? "text-link" : "text-foreground";
+  };
   return (
     <Text
       testID={props.node.name}
-      class={`${props.node.enabled ? "text-foreground" : "text-muted-foreground"} ${props.node.wraps ? "" : "truncate"}`}
+      class={`${tone()} ${props.node.wraps ? "" : "truncate"}`}
       style={textStyle(props.node)}
     >
       <Each of={parts()} key={(_part: unknown, index: number) => index}>
@@ -205,6 +286,20 @@ function Content(props: NodeProps) {
           textStyle={textStyle(props.node)}
           onPress={click}
         />
+      );
+    case "pictureButton":
+      return (
+        <PictureButton
+          {...focus}
+          testID={props.node.name}
+          label={props.node.hint ?? (props.node.text || undefined)}
+          disabled={!props.node.enabled}
+          tabStop={props.node.isTabStop}
+          tooltip={props.node.hint ?? undefined}
+          onPress={click}
+        >
+          <Picture {...props} />
+        </PictureButton>
       );
     case "checkBox":
     case "radio": {
@@ -252,6 +347,7 @@ function Content(props: NodeProps) {
           rows={props.node.rows}
           index={props.node.index ?? null}
           selected={props.node.selected}
+          hasBorder={props.node.hasBorder}
           label={labelOf(props)}
           disabled={!props.node.enabled}
           textStyle={textStyle(props.node)}
@@ -303,7 +399,7 @@ function Content(props: NodeProps) {
     case "image":
       return <Picture {...props} />;
     case "line":
-      return <Line />;
+      return <Line lines={props.node.lines} />;
     case "label":
     case "link":
       return <Label {...props} />;
@@ -319,14 +415,26 @@ const PAGE_OPENS: MotionSpec = {
   keyframes: { opacity: [0, 1], translateY: [6, 0] },
 };
 
+/** What the view around a control does by itself: labels, pictures and panels are pressed as a whole. */
+function press(node: ViewNode) {
+  if (!node.isClickable || !node.enabled) return undefined;
+  return (e: { clickCount?: number }) => {
+    Installer.click(node.id);
+    if (e.clickCount === 2) Installer.doubleClick(node.id);
+  };
+}
+
 function Node(props: NodeProps) {
   const isPage = untracked(() => props.node.kind === "page");
   const motion = isPage ? createMotion({ enter: PAGE_OPENS }) : null;
   // The pages lie on a surface of their own, above the row of buttons.
   const surface = untracked(() => (props.node.name === "OuterNotebook" ? "bg-surface" : ""));
+  const isPanel = untracked(() => props.node.kind === "panel");
   return (
     <View
-      class={`absolute ${surface}`}
+      class={`absolute ${surface} ${isPanel && props.node.hasBorder ? "border border-border" : ""}`}
+      focusable={false}
+      onPress={press(props.node)}
       style={{
         left: props.node.x,
         top: props.node.y,
@@ -334,6 +442,7 @@ function Node(props: NodeProps) {
         height: props.node.height,
         ...motion?.style,
         ...(props.node.background ? { backgroundColor: props.node.background } : {}),
+        ...(props.node.cursor ? { cursor: props.node.cursor as ViewStyle["cursor"] } : {}),
       }}
     >
       <Content {...props} />

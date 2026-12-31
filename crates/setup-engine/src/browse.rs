@@ -18,15 +18,21 @@ use crate::{
     forms::{Forms, Named, SharedForms, WindowsMetrics},
     messages::Messages,
     path,
-    ui::{Question, ask_with_box},
+    ui::Question,
 };
 
 /// Which folders there are.
+#[derive(Debug)]
 pub(crate) enum Source {
     /// Those on all drives.
     Drives,
-    /// Those in the Start menu: of the user, and of all users.
-    StartMenu(Vec<String>),
+    /// Those in the Start menu.
+    StartMenu {
+        /// The folders of the user, and of all users.
+        roots: Vec<String>,
+        /// Those that start programs with Windows, which are not shown.
+        startups: Vec<String>,
+    },
 }
 
 /// Whether a folder is shown.
@@ -44,7 +50,11 @@ impl Source {
     /// The folders of the Start menu, without those that start programs with Windows.
     pub(crate) fn start_menu() -> Self {
         const PROGRAMS: [i32; 2] = [0x02, 0x17];
-        Self::StartMenu(PROGRAMS.into_iter().filter_map(shell::folder).collect())
+        const STARTUP: [i32; 2] = [0x07, 0x18];
+        Self::StartMenu {
+            roots: PROGRAMS.into_iter().filter_map(shell::folder).collect(),
+            startups: STARTUP.into_iter().filter_map(shell::folder).collect(),
+        }
     }
 
     fn roots(&self) -> Vec<Folder> {
@@ -60,8 +70,8 @@ impl Source {
                     ..Folder::default()
                 })
                 .collect(),
-            Self::StartMenu(directories) => {
-                let Some(first) = directories.first() else {
+            Self::StartMenu { roots, .. } => {
+                let Some(first) = roots.first() else {
                     return Vec::new();
                 };
                 let name = shell::display_name(first);
@@ -78,7 +88,8 @@ impl Source {
     fn directories(&self, folder: &str) -> Vec<String> {
         match self {
             Self::Drives => vec![folder.to_owned()],
-            Self::StartMenu(roots) => roots
+            Self::StartMenu { roots, .. } if folder.is_empty() => roots.clone(),
+            Self::StartMenu { roots, .. } => roots
                 .iter()
                 .map(|root| path::combine(root, folder))
                 .collect(),
@@ -87,16 +98,15 @@ impl Source {
 
     /// The folders in one, in the order of their names. Returns nothing when its drive cannot be read.
     fn children(&self, folder: &str) -> Option<Vec<Folder>> {
-        const STARTUP: [i32; 2] = [0x07, 0x18];
         if matches!(self, Self::Drives) && folder.len() == 3 {
             files::reconnect(folder);
             if !files::dir_exists(folder) {
                 return None;
             }
         }
-        let hidden: Vec<String> = match self {
-            Self::Drives => Vec::new(),
-            Self::StartMenu(_) => STARTUP.into_iter().filter_map(shell::folder).collect(),
+        let hidden: &[String] = match self {
+            Self::Drives => &[],
+            Self::StartMenu { startups, .. } => startups,
         };
         let mut found: Vec<Folder> = Vec::new();
         for directory in self.directories(folder) {
@@ -124,20 +134,31 @@ impl Source {
 }
 
 /// The tree of folders in a window.
-struct Browser {
-    source: Source,
-    tree: Id,
+#[derive(Debug)]
+pub(crate) struct Browser {
+    pub source: Source,
+    pub tree: Id,
 }
 
 impl Browser {
-    fn folders<'a>(&self, forms: &'a mut Forms) -> &'a mut Folders {
+    pub(crate) fn folders<'a>(&self, forms: &'a mut Forms) -> &'a mut Folders {
         match &mut forms.tree[self.tree].data {
             Data::Folders(folders) => folders,
             _ => unreachable!("the control is a tree of folders"),
         }
     }
 
-    fn open(&self, folders: &mut Folders, index: usize) -> bool {
+    /// Fills the tree for the first time.
+    pub(crate) fn fill(&self, folders: &mut Folders) {
+        folders.items = self.source.roots();
+        folders.selected = None;
+        if matches!(self.source, Source::StartMenu { .. }) && !folders.items.is_empty() {
+            self.open(folders, 0);
+        }
+    }
+
+    /// Shows the folders in one. Returns false when they cannot be read.
+    pub(crate) fn open(&self, folders: &mut Folders, index: usize) -> bool {
         let is_known = folders.items.iter().any(|item| item.parent == Some(index));
         if !is_known {
             let Some(children) = self.source.children(&folders.items[index].path) else {
@@ -176,8 +197,9 @@ impl Browser {
         folders.items.len() - 1
     }
 
-    /// Selects a directory, with folders for the parts that are not there yet.
-    fn go_to(&self, folders: &mut Folders, directory: &str) {
+    /// Selects a directory. `creates` is whether there are folders for the parts that do not exist, too.
+    pub(crate) fn go_to(&self, folders: &mut Folders, directory: &str, creates: bool) {
+        folders.selected = None;
         let (mut current, rest) = match self.source {
             Source::Drives => {
                 let Some((root, rest)) = directory.split_at_checked(3) else {
@@ -189,7 +211,7 @@ impl Browser {
                     None => return,
                 }
             }
-            Source::StartMenu(_) => match folders.items.is_empty() {
+            Source::StartMenu { .. } => match folders.items.is_empty() {
                 true => return,
                 false => (0, directory),
             },
@@ -199,14 +221,17 @@ impl Browser {
             if !folders.items[current].is_new && !self.open(folders, current) {
                 break;
             }
-            current = Self::find(folders, Some(current), name)
-                .unwrap_or_else(|| Self::add_new(folders, current, name));
+            current = match Self::find(folders, Some(current), name) {
+                Some(found) => found,
+                None if creates => Self::add_new(folders, current, name),
+                None => break,
+            };
         }
         folders.selected = Some(current);
     }
 
     /// Adds a folder to the selected one, for the user to name.
-    fn create(&self, folders: &mut Folders, name: &str) {
+    pub(crate) fn create(&self, folders: &mut Folders, name: &str) {
         let Some(mut parent) = folders.selected else {
             return;
         };
@@ -243,17 +268,17 @@ impl Browser {
 }
 
 /// What to ask for a folder with.
-struct Browse<'a> {
+pub(crate) struct Browse<'a> {
     /// Whether the name of the app is added to a folder.
-    appends: bool,
+    pub appends: bool,
     /// The name of a new folder.
-    new_name: &'a str,
+    pub new_name: &'a str,
     /// The folder that is selected at first.
-    path: &'a str,
-    source: Source,
+    pub path: &'a str,
+    pub source: Source,
 }
 
-fn error_box(messages: &Messages, text: &str, right_to_left: bool) {
+fn error_box(forms: &mut Forms, messages: &Messages, text: &str, right_to_left: bool) {
     let question = Question {
         instruction: "",
         text,
@@ -263,16 +288,17 @@ fn error_box(messages: &Messages, text: &str, right_to_left: bool) {
         labels: &[],
         verification: "",
         right_to_left,
+        shield: Answer::FAILED,
     };
-    ask_with_box(&question, dialogs::front_window());
+    forms.ask(&question);
 }
 
 impl App {
-    fn browse(&mut self, browse: Browse<'_>) -> Option<String> {
+    pub(crate) fn browse(&mut self, browse: Browse<'_>) -> Option<String> {
         const BAD_CHARACTERS: &str = "\\/:*?\"<>|";
         let messages = self.messages.clone();
         let right_to_left = self.right_to_left;
-        let is_start_menu = matches!(browse.source, Source::StartMenu(_));
+        let is_start_menu = matches!(browse.source, Source::StartMenu { .. });
         let texts = Named {
             messages: &messages,
             expand: &|name| messages.get(name).to_owned(),
@@ -299,11 +325,8 @@ impl App {
             false => browse.path,
         };
         let folders = browser.folders(forms);
-        folders.items = browser.source.roots();
-        if is_start_menu && !folders.items.is_empty() {
-            browser.open(folders, 0);
-        }
-        browser.go_to(folders, first);
+        browser.fill(folders);
+        browser.go_to(folders, first, true);
         let has_directory = !folders.directory().is_empty();
         forms.tree.focus(match is_start_menu || has_directory {
             true => form.folder_tree_view,
@@ -356,7 +379,7 @@ impl App {
                         true => messages.format(bad, &[&shown.join(" ")]),
                         false => messages.get(invalid).to_owned(),
                     };
-                    error_box(&messages, &text, right_to_left);
+                    error_box(forms, &messages, &text, right_to_left);
                     return;
                 }
                 let folder = &mut folders.items[*index];
@@ -446,7 +469,7 @@ pub(crate) fn select_disk(
             if *input == Input::Click(form.browse_button) {
                 let text = messages.get("SelectDirectoryLabel");
                 let window = dialogs::front_window();
-                if let Some(path) = shell::browse_for_folder(window, text, &chosen(forms)) {
+                if let Some(path) = setup_win::browse::folder(text, &chosen(forms), window) {
                     forms.tree.set_edit(form.path_edit, &path);
                 }
             }
@@ -457,7 +480,7 @@ pub(crate) fn select_disk(
                 break Some(path);
             }
             let text = messages.format("FileNotInDir2", &[filename, &path]);
-            error_box(messages, &text, right_to_left);
+            error_box(forms, messages, &text, right_to_left);
             continue;
         }
         let question = Question {
@@ -469,10 +492,10 @@ pub(crate) fn select_disk(
             labels: &[],
             verification: "",
             right_to_left,
+            shield: Answer::FAILED,
         };
         // Without a window there is nobody to ask again.
-        if !forms.has_screen() || ask_with_box(&question, dialogs::front_window()).0 == Answer::YES
-        {
+        if !forms.has_screen() || forms.ask(&question).0 == Answer::YES {
             break None;
         }
     };

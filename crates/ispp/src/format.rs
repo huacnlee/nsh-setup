@@ -7,6 +7,7 @@ pub(crate) enum Arg<'a> {
     Str(&'a str),
 }
 
+/// As in Delphi, the message has the start of the whole format.
 fn fail(kind: &str, spec: &[char]) -> String {
     let spec: String = spec.iter().take(31).collect();
     if kind == "missing" {
@@ -27,7 +28,6 @@ pub(crate) fn format(fmt: &str, args: &[Arg<'_>]) -> Result<String, String> {
             i += 1;
             continue;
         }
-        let spec = &f[i..];
         i += 1;
         if f.get(i) == Some(&'%') {
             out.push('%');
@@ -40,8 +40,8 @@ pub(crate) fn format(fmt: &str, args: &[Arg<'_>]) -> Result<String, String> {
                 *i += 1;
                 let v = match args.get(*next) {
                     Some(Arg::Int(v)) => *v,
-                    Some(_) => return Err(fail("invalid", spec)),
-                    None => return Err(fail("missing", spec)),
+                    Some(_) => return Err(fail("invalid", &f)),
+                    None => return Err(fail("missing", &f)),
                 };
                 *next += 1;
                 return Ok(Some(v));
@@ -74,14 +74,15 @@ pub(crate) fn format(fmt: &str, args: &[Arg<'_>]) -> Result<String, String> {
             i += 1;
             prec = Some(number(&mut i, &mut next)?.unwrap_or(0));
         }
+        // As in Delphi, one that the end of the format cuts off is left out.
         let Some(kind) = f.get(i).map(char::to_ascii_uppercase) else {
-            return Err(fail("invalid", spec));
+            break;
         };
         i += 1;
         if !"DUXSEFGNMP".contains(kind) {
-            return Err(fail("invalid", spec));
+            return Err(fail("invalid", &f));
         }
-        let arg = args.get(next).ok_or_else(|| fail("missing", spec))?;
+        let arg = args.get(next).ok_or_else(|| fail("missing", &f))?;
         next += 1;
         let digits = |s: String, neg: bool| {
             // As in Delphi, a precision larger than the buffer is ignored
@@ -96,7 +97,7 @@ pub(crate) fn format(fmt: &str, args: &[Arg<'_>]) -> Result<String, String> {
                 Some(p) => crate::strutil::copy(s, 1, p),
                 None => (*s).to_owned(),
             },
-            _ => return Err(fail("invalid", spec)),
+            _ => return Err(fail("invalid", &f)),
         };
         let width = width.unwrap_or(0).clamp(0, 1 << 20) as usize;
         let pad = " ".repeat(width.saturating_sub(utf16_len(&text)));
@@ -133,14 +134,14 @@ mod tests {
     fn errors() {
         assert_eq!(
             format("a %s", &[]).unwrap_err(),
-            "No argument for format '%s'"
+            "No argument for format 'a %s'"
         );
         assert_eq!(
             format("%d", &[Str("x")]).unwrap_err(),
             "Format '%d' invalid or incompatible with argument"
         );
         assert!(format("%q", &[Int(1)]).is_err());
-        assert!(format("%", &[Int(1)]).is_err());
+        assert_eq!(format("a%", &[Int(1)]).unwrap(), "a");
         assert!(format("%s", &[Int(1)]).is_err());
         assert!(format("%f", &[Int(1)]).is_err());
     }

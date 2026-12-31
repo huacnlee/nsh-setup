@@ -1,0 +1,67 @@
+# The cases in which our compiler does not report what the original does. The reason stands before them.
+# `| unix` after a name means that only other systems than Windows differ.
+
+# The original with a compiler's directory without the 7-Zip DLLs fails to read them. Ours has a decoder of its own, so
+# it only notes which DLL the script asks for.
+setup/ArchiveExtraction#3
+setup/ArchiveExtraction#4
+setup/ArchiveExtraction#5
+setup/ArchiveExtraction#6
+sections/Files#61
+sections/Files#62
+
+# We follow the source of a version that is a little later than the released one: the value of `Ver`, three constants for
+# results of messages, and an empty {code:}.
+ispp/expressions#54
+ispp/expressions#55
+code_support/constants#149
+code_support/constants#151
+code_support/constants#153
+constants/forms#58
+
+# The type of a static array has at most 2^26 elements.
+code_language/declarations#36
+
+# A constant expression that divides by zero is an error. Here, the original ran where the processor did not report it.
+code_language/statements#114
+
+# Both report an error in `with` before a token that is not a name, but not the same one: when the script has used a
+# member of a class, the original finds a function of its own that has no name.
+code_language/mutated exceptions and classes#224
+code_language/mutated exceptions and classes#226
+code_language/mutated exceptions and classes#235
+code_language/mutated exceptions and classes#239
+code_language/mutated exceptions and classes#240
+code_language/mutated exceptions and classes#241
+code_language/mutated exceptions and classes#242
+code_language/mutated exceptions and classes#244
+
+# There is no registry, and Windows is not there to run on.
+ispp/functions#124 | unix
+ispp/functions#125 | unix
+ispp/functions#127 | unix
+ispp/functions#199 | unix
+
+# These code pages are only in Windows.
+languages/LangOptions in a messages file#25 | unix
+languages/LangOptions in a messages file#26 | unix
+languages/LangOptions without languages#25 | unix
+languages/LangOptions without languages#26 | unix
+
+# The message for a name with a wildcard, `..` after a directory that does not exist, and the message for a missing
+# directory.
+languages/files of texts#6 | unix
+languages/files of texts#18 | unix
+languages/files of texts#30 | unix
+languages/files of texts#7 | unix
+languages/files of texts#19 | unix
+languages/files of texts#31 | unix
+languages/files of texts#8 | unix
+languages/files of texts#20 | unix
+languages/files of texts#32 | unix
+
+# Paths with a drive, the directory of the user, and a space at the end of a name.
+sections/Files#74 | unix
+sections/Files#77 | unix
+sections/Files#81 | unix
+setup/conflicts#39 | unix

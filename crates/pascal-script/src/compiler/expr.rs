@@ -583,7 +583,14 @@ impl Compiler {
                 };
                 let base = self.env.base(own);
                 match expected {
-                    None => expected = Some(own),
+                    // As in the original, no character has a type that fits here.
+                    None => {
+                        expected = Some(match base {
+                            BaseType::Char => self.env.base_type(BaseType::String),
+                            BaseType::WideChar => self.env.base_type(BaseType::UnicodeString),
+                            _ => own,
+                        });
+                    }
                     Some(t) if t == self.env.any_string => {
                         expected = Some(match base {
                             BaseType::Char => self.env.base_type(BaseType::String),

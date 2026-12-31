@@ -137,6 +137,7 @@ export function ListBox(props: {
   index: number | null;
   /** The selected rows, where that can be more than one. */
   selected?: number[] | null;
+  hasBorder?: boolean;
   label?: string;
   disabled?: boolean;
   textStyle?: TextStyle;
@@ -164,7 +165,7 @@ export function ListBox(props: {
     if (!props.selected) props.onSelect(to);
   };
   return (
-    <Frame>
+    <Frame isPlain={props.hasBorder === false}>
       <View role="listbox" accessibilityLabel={props.label} testID={props.testID}>
         <Each of={props.rows} key={(_row: Row, index: number) => index}>
           {(row, index) => (

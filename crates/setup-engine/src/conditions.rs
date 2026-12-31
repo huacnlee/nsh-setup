@@ -106,7 +106,10 @@ impl Scope for Script<'_, '_> {
 
 impl App {
     fn expression_error(&self, error: &ExpressionError) -> Error {
-        self.internal_error(format!("Expression error: {error}"))
+        self.internal_error(format!(
+            "Expression error: {}",
+            crate::delphi::add_period(&error.to_string())
+        ))
     }
 
     fn evaluate_names(

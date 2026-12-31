@@ -34,7 +34,7 @@ const LOCATION_SLACK: u64 = 64;
 const MAIN_ICON: &str = "MAINICON";
 
 fn failed(error: io::Error) -> Failure {
-    error.to_string().into()
+    ispp::system_message(&error).into()
 }
 
 impl Architecture {
@@ -134,7 +134,7 @@ impl Compiler<'_> {
                 if error.kind() == io::ErrorKind::NotFound && architecture == Architecture::X86 =>
             {
                 let Ok(found) = read(self, Architecture::X64) else {
-                    return Err(format!("{base}.e32: {error}").into());
+                    return Err(format!("{base}.e32: {}", ispp::system_message(&error)).into());
                 };
                 self.uses_64bit_program = true;
                 self.warn(
@@ -144,8 +144,14 @@ impl Compiler<'_> {
                 );
                 Ok(found)
             }
-            result => result
-                .map_err(|error| format!("{base}{}: {error}", architecture.extension()).into()),
+            result => result.map_err(|error| {
+                format!(
+                    "{base}{}: {}",
+                    architecture.extension(),
+                    ispp::system_message(&error)
+                )
+                .into()
+            }),
         }
     }
 

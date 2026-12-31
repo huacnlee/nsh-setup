@@ -61,7 +61,9 @@ fn register(app: &mut App, line: &str, created_as_admin: bool) {
     if let Err(error) = result
         && !is_quiet
     {
-        let error = app.messages.format("ErrorRegisterServer", &[error.text()]);
+        let error = app
+            .messages
+            .format("ErrorRegisterServer", &[&error.sentence()]);
         let text = format!("{}\r\n\r\n{error}", path::to_normal(file));
         app.message_box(&text, "", Kind::Error, Buttons::OK, Some(Answer::OK));
     }

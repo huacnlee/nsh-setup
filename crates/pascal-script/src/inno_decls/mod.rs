@@ -10,15 +10,13 @@ use crate::compiler::{Access, ConstValue, Exports, Registry, RegistryError};
 
 /// The name of the attribute which ties a procedure to an event, as in
 /// `<event('InitializeWizard')>`.
-pub const EVENT_ATTRIBUTE: &str = "event";
+pub const EVENT_ATTRIBUTE: &str = "Event";
 
 /// A registration.
 enum Decl {
     Type(&'static str, &'static str),
     Const(&'static str, &'static str, i64),
     Function(&'static str),
-    /// Only in a 64-bit Setup.
-    Function64(&'static str),
     /// The declaration and the hint for a script which uses it.
     Deprecated(&'static str, &'static str),
     /// A class and its parent, `-` if it has none. With an empty parent the
@@ -38,25 +36,20 @@ enum Decl {
 /// and to set the variables `WizardForm` and `UninstallProgressForm`.
 pub fn registry(is_64bit: bool) -> Registry {
     let mut r = Registry::new(is_64bit);
-    match register(&mut r, is_64bit) {
+    match register(&mut r) {
         Ok(()) => r,
         // The table never changes, and a test reads it.
         Err(e) => unreachable!("{e}"),
     }
 }
 
-fn register(r: &mut Registry, is_64bit: bool) -> Result<(), RegistryError> {
+fn register(r: &mut Registry) -> Result<(), RegistryError> {
     let mut class = "";
     for decl in table::DECLS {
         match *decl {
             Decl::Type(name, text) => r.add_type(name, text)?,
             Decl::Const(name, ty, v) => r.add_constant(name, ty, ConstValue::Int(v))?,
             Decl::Function(text) => r.add_function(text)?,
-            Decl::Function64(text) => {
-                if is_64bit {
-                    r.add_function(text)?;
-                }
-            }
             Decl::Deprecated(text, hint) => r.add_deprecated_function(text, hint)?,
             Decl::Class(name, parent) => {
                 class = name;
@@ -90,6 +83,16 @@ pub fn exports() -> Exports {
     Exports::inno_setup()
 }
 
+/// The classes with their parents, the parents first.
+pub fn classes() -> impl Iterator<Item = (&'static str, Option<&'static str>)> {
+    table::DECLS.iter().filter_map(|decl| match *decl {
+        Decl::Class(_, "") => None,
+        Decl::Class(name, "-") => Some((name, None)),
+        Decl::Class(name, parent) => Some((name, Some(parent))),
+        _ => None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -98,7 +101,7 @@ mod tests {
     fn declarations_are_valid() {
         for is_64bit in [false, true] {
             let mut r = Registry::new(is_64bit);
-            register(&mut r, is_64bit).unwrap_or_else(|e| panic!("{e}"));
+            register(&mut r).unwrap_or_else(|e| panic!("{e}"));
             for name in [
                 "RegQueryStringValue",
                 "WizardForm",
@@ -107,7 +110,7 @@ mod tests {
             ] {
                 assert!(r.contains(name), "{name}");
             }
-            assert_eq!(r.contains("TestCreateCallback_InvokeRecRet3RAX"), is_64bit);
+            assert!(classes().any(|class| class == ("TWizardForm", Some("TSetupForm"))));
         }
     }
 }

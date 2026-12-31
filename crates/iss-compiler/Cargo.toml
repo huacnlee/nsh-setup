@@ -20,5 +20,8 @@ pascal-script = { workspace = true, features = ["compiler"] }
 setup-format.workspace = true
 sha2.workspace = true
 
+[dev-dependencies]
+differential.workspace = true
+
 [lints]
 workspace = true

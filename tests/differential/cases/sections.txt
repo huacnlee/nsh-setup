@@ -1,0 +1,2600 @@
+The sections with parameters.
+
+== Types flags
+[Types]
+Name: a; Description: b; Flags: @@
+-- each
+
+bogus
+"iscustom"
+ISCUSTOM
+iscustom,iscustom
+iscustom  iscustom 
+iscustom
+iscustom iscustom
+
+== Components flags
+[Components]
+Name: a; Description: b; Flags: @@
+-- each
+
+bogus
+"fixed"
+FIXED
+fixed,fixed
+fixed  checkablealone 
+fixed
+restart
+disablenouninstallwarning
+exclusive
+dontinheritcheck
+checkablealone
+fixed fixed
+fixed restart
+fixed disablenouninstallwarning
+fixed exclusive
+fixed dontinheritcheck
+fixed checkablealone
+restart restart
+restart disablenouninstallwarning
+restart exclusive
+restart dontinheritcheck
+restart checkablealone
+disablenouninstallwarning disablenouninstallwarning
+disablenouninstallwarning exclusive
+disablenouninstallwarning dontinheritcheck
+disablenouninstallwarning checkablealone
+exclusive exclusive
+exclusive dontinheritcheck
+exclusive checkablealone
+dontinheritcheck dontinheritcheck
+dontinheritcheck checkablealone
+checkablealone checkablealone
+
+== Tasks flags
+[Tasks]
+Name: a; Description: b; Flags: @@
+-- each
+
+bogus
+"exclusive"
+EXCLUSIVE
+exclusive,exclusive
+exclusive  checkablealone 
+exclusive
+unchecked
+restart
+checkedonce
+dontinheritcheck
+checkablealone
+exclusive exclusive
+exclusive unchecked
+exclusive restart
+exclusive checkedonce
+exclusive dontinheritcheck
+exclusive checkablealone
+unchecked unchecked
+unchecked restart
+unchecked checkedonce
+unchecked dontinheritcheck
+unchecked checkablealone
+restart restart
+restart checkedonce
+restart dontinheritcheck
+restart checkablealone
+checkedonce checkedonce
+checkedonce dontinheritcheck
+checkedonce checkablealone
+dontinheritcheck dontinheritcheck
+dontinheritcheck checkablealone
+checkablealone checkablealone
+
+== Dirs flags
+[Dirs]
+Name: {app}\a; Flags: @@
+-- each
+
+bogus
+"uninsneveruninstall"
+UNINSNEVERUNINSTALL
+uninsneveruninstall,uninsneveruninstall
+uninsneveruninstall  unsetntfscompression 
+uninsneveruninstall
+deleteafterinstall
+uninsalwaysuninstall
+setntfscompression
+unsetntfscompression
+uninsneveruninstall uninsneveruninstall
+uninsneveruninstall deleteafterinstall
+uninsneveruninstall uninsalwaysuninstall
+uninsneveruninstall setntfscompression
+uninsneveruninstall unsetntfscompression
+deleteafterinstall deleteafterinstall
+deleteafterinstall uninsalwaysuninstall
+deleteafterinstall setntfscompression
+deleteafterinstall unsetntfscompression
+uninsalwaysuninstall uninsalwaysuninstall
+uninsalwaysuninstall setntfscompression
+uninsalwaysuninstall unsetntfscompression
+setntfscompression setntfscompression
+setntfscompression unsetntfscompression
+unsetntfscompression unsetntfscompression
+
+== Icons flags
+[Icons]
+Name: {group}\a; Filename: b; Flags: @@
+-- each
+
+bogus
+"uninsneveruninstall"
+UNINSNEVERUNINSTALL
+uninsneveruninstall,uninsneveruninstall
+uninsneveruninstall  foldershortcut 
+uninsneveruninstall
+runminimized
+createonlyiffileexists
+useapppaths
+closeonexit
+dontcloseonexit
+runmaximized
+excludefromshowinnewinstall
+preventpinning
+foldershortcut
+uninsneveruninstall uninsneveruninstall
+uninsneveruninstall runminimized
+uninsneveruninstall createonlyiffileexists
+uninsneveruninstall useapppaths
+uninsneveruninstall closeonexit
+uninsneveruninstall dontcloseonexit
+uninsneveruninstall runmaximized
+uninsneveruninstall excludefromshowinnewinstall
+uninsneveruninstall preventpinning
+uninsneveruninstall foldershortcut
+runminimized runminimized
+runminimized createonlyiffileexists
+runminimized useapppaths
+runminimized closeonexit
+runminimized dontcloseonexit
+runminimized runmaximized
+runminimized excludefromshowinnewinstall
+runminimized preventpinning
+runminimized foldershortcut
+createonlyiffileexists createonlyiffileexists
+createonlyiffileexists useapppaths
+createonlyiffileexists closeonexit
+createonlyiffileexists dontcloseonexit
+createonlyiffileexists runmaximized
+createonlyiffileexists excludefromshowinnewinstall
+createonlyiffileexists preventpinning
+createonlyiffileexists foldershortcut
+useapppaths useapppaths
+useapppaths closeonexit
+useapppaths dontcloseonexit
+useapppaths runmaximized
+useapppaths excludefromshowinnewinstall
+useapppaths preventpinning
+useapppaths foldershortcut
+closeonexit closeonexit
+closeonexit dontcloseonexit
+closeonexit runmaximized
+closeonexit excludefromshowinnewinstall
+closeonexit preventpinning
+closeonexit foldershortcut
+dontcloseonexit dontcloseonexit
+dontcloseonexit runmaximized
+dontcloseonexit excludefromshowinnewinstall
+dontcloseonexit preventpinning
+dontcloseonexit foldershortcut
+runmaximized runmaximized
+runmaximized excludefromshowinnewinstall
+runmaximized preventpinning
+runmaximized foldershortcut
+excludefromshowinnewinstall excludefromshowinnewinstall
+excludefromshowinnewinstall preventpinning
+excludefromshowinnewinstall foldershortcut
+preventpinning preventpinning
+preventpinning foldershortcut
+foldershortcut foldershortcut
+
+== INI flags
+[INI]
+Filename: a; Section: b; Flags: @@
+-- each
+
+bogus
+"uninsdeleteentry"
+UNINSDELETEENTRY
+uninsdeleteentry,uninsdeleteentry
+uninsdeleteentry  uninsdeletesectionifempty 
+uninsdeleteentry
+uninsdeletesection
+createkeyifdoesntexist
+uninsdeletesectionifempty
+uninsdeleteentry uninsdeleteentry
+uninsdeleteentry uninsdeletesection
+uninsdeleteentry createkeyifdoesntexist
+uninsdeleteentry uninsdeletesectionifempty
+uninsdeletesection uninsdeletesection
+uninsdeletesection createkeyifdoesntexist
+uninsdeletesection uninsdeletesectionifempty
+createkeyifdoesntexist createkeyifdoesntexist
+createkeyifdoesntexist uninsdeletesectionifempty
+uninsdeletesectionifempty uninsdeletesectionifempty
+
+== Registry flags
+[Registry]
+Root: HKCU; Subkey: a; Flags: @@
+-- each
+
+bogus
+"createvalueifdoesntexist"
+CREATEVALUEIFDOESNTEXIST
+createvalueifdoesntexist,createvalueifdoesntexist
+createvalueifdoesntexist  dontcreatekey 
+createvalueifdoesntexist
+uninsdeletevalue
+uninsdeletekey
+uninsdeletekeyifempty
+uninsclearvalue
+preservestringtype
+deletekey
+deletevalue
+noerror
+dontcreatekey
+createvalueifdoesntexist createvalueifdoesntexist
+createvalueifdoesntexist uninsdeletevalue
+createvalueifdoesntexist uninsdeletekey
+createvalueifdoesntexist uninsdeletekeyifempty
+createvalueifdoesntexist uninsclearvalue
+createvalueifdoesntexist preservestringtype
+createvalueifdoesntexist deletekey
+createvalueifdoesntexist deletevalue
+createvalueifdoesntexist noerror
+createvalueifdoesntexist dontcreatekey
+uninsdeletevalue uninsdeletevalue
+uninsdeletevalue uninsdeletekey
+uninsdeletevalue uninsdeletekeyifempty
+uninsdeletevalue uninsclearvalue
+uninsdeletevalue preservestringtype
+uninsdeletevalue deletekey
+uninsdeletevalue deletevalue
+uninsdeletevalue noerror
+uninsdeletevalue dontcreatekey
+uninsdeletekey uninsdeletekey
+uninsdeletekey uninsdeletekeyifempty
+uninsdeletekey uninsclearvalue
+uninsdeletekey preservestringtype
+uninsdeletekey deletekey
+uninsdeletekey deletevalue
+uninsdeletekey noerror
+uninsdeletekey dontcreatekey
+uninsdeletekeyifempty uninsdeletekeyifempty
+uninsdeletekeyifempty uninsclearvalue
+uninsdeletekeyifempty preservestringtype
+uninsdeletekeyifempty deletekey
+uninsdeletekeyifempty deletevalue
+uninsdeletekeyifempty noerror
+uninsdeletekeyifempty dontcreatekey
+uninsclearvalue uninsclearvalue
+uninsclearvalue preservestringtype
+uninsclearvalue deletekey
+uninsclearvalue deletevalue
+uninsclearvalue noerror
+uninsclearvalue dontcreatekey
+preservestringtype preservestringtype
+preservestringtype deletekey
+preservestringtype deletevalue
+preservestringtype noerror
+preservestringtype dontcreatekey
+deletekey deletekey
+deletekey deletevalue
+deletekey noerror
+deletekey dontcreatekey
+deletevalue deletevalue
+deletevalue noerror
+deletevalue dontcreatekey
+noerror noerror
+noerror dontcreatekey
+dontcreatekey dontcreatekey
+
+== Run flags
+[Run]
+Filename: a; Flags: @@
+-- each
+
+bogus
+"nowait"
+NOWAIT
+nowait,nowait
+nowait  logoutput 
+nowait
+waituntilidle
+shellexec
+skipifdoesntexist
+runminimized
+runmaximized
+showcheckbox
+postinstall
+unchecked
+skipifsilent
+skipifnotsilent
+hidewizard
+runhidden
+waituntilterminated
+32bit
+64bit
+runasoriginaluser
+runascurrentuser
+dontlogparameters
+logoutput
+nowait nowait
+nowait waituntilidle
+nowait shellexec
+nowait skipifdoesntexist
+nowait runminimized
+nowait runmaximized
+nowait showcheckbox
+nowait postinstall
+nowait unchecked
+nowait skipifsilent
+nowait skipifnotsilent
+nowait hidewizard
+nowait runhidden
+nowait waituntilterminated
+nowait 32bit
+nowait 64bit
+nowait runasoriginaluser
+nowait runascurrentuser
+nowait dontlogparameters
+nowait logoutput
+waituntilidle waituntilidle
+waituntilidle shellexec
+waituntilidle skipifdoesntexist
+waituntilidle runminimized
+waituntilidle runmaximized
+waituntilidle showcheckbox
+waituntilidle postinstall
+waituntilidle unchecked
+waituntilidle skipifsilent
+waituntilidle skipifnotsilent
+waituntilidle hidewizard
+waituntilidle runhidden
+waituntilidle waituntilterminated
+waituntilidle 32bit
+waituntilidle 64bit
+waituntilidle runasoriginaluser
+waituntilidle runascurrentuser
+waituntilidle dontlogparameters
+waituntilidle logoutput
+shellexec shellexec
+shellexec skipifdoesntexist
+shellexec runminimized
+shellexec runmaximized
+shellexec showcheckbox
+shellexec postinstall
+shellexec unchecked
+shellexec skipifsilent
+shellexec skipifnotsilent
+shellexec hidewizard
+shellexec runhidden
+shellexec waituntilterminated
+shellexec 32bit
+shellexec 64bit
+shellexec runasoriginaluser
+shellexec runascurrentuser
+shellexec dontlogparameters
+shellexec logoutput
+skipifdoesntexist skipifdoesntexist
+skipifdoesntexist runminimized
+skipifdoesntexist runmaximized
+skipifdoesntexist showcheckbox
+skipifdoesntexist postinstall
+skipifdoesntexist unchecked
+skipifdoesntexist skipifsilent
+skipifdoesntexist skipifnotsilent
+skipifdoesntexist hidewizard
+skipifdoesntexist runhidden
+skipifdoesntexist waituntilterminated
+skipifdoesntexist 32bit
+skipifdoesntexist 64bit
+skipifdoesntexist runasoriginaluser
+skipifdoesntexist runascurrentuser
+skipifdoesntexist dontlogparameters
+skipifdoesntexist logoutput
+runminimized runminimized
+runminimized runmaximized
+runminimized showcheckbox
+runminimized postinstall
+runminimized unchecked
+runminimized skipifsilent
+runminimized skipifnotsilent
+runminimized hidewizard
+runminimized runhidden
+runminimized waituntilterminated
+runminimized 32bit
+runminimized 64bit
+runminimized runasoriginaluser
+runminimized runascurrentuser
+runminimized dontlogparameters
+runminimized logoutput
+runmaximized runmaximized
+runmaximized showcheckbox
+runmaximized postinstall
+runmaximized unchecked
+runmaximized skipifsilent
+runmaximized skipifnotsilent
+runmaximized hidewizard
+runmaximized runhidden
+runmaximized waituntilterminated
+runmaximized 32bit
+runmaximized 64bit
+runmaximized runasoriginaluser
+runmaximized runascurrentuser
+runmaximized dontlogparameters
+runmaximized logoutput
+showcheckbox showcheckbox
+showcheckbox postinstall
+showcheckbox unchecked
+showcheckbox skipifsilent
+showcheckbox skipifnotsilent
+showcheckbox hidewizard
+showcheckbox runhidden
+showcheckbox waituntilterminated
+showcheckbox 32bit
+showcheckbox 64bit
+showcheckbox runasoriginaluser
+showcheckbox runascurrentuser
+showcheckbox dontlogparameters
+showcheckbox logoutput
+postinstall postinstall
+postinstall unchecked
+postinstall skipifsilent
+postinstall skipifnotsilent
+postinstall hidewizard
+postinstall runhidden
+postinstall waituntilterminated
+postinstall 32bit
+postinstall 64bit
+postinstall runasoriginaluser
+postinstall runascurrentuser
+postinstall dontlogparameters
+postinstall logoutput
+unchecked unchecked
+unchecked skipifsilent
+unchecked skipifnotsilent
+unchecked hidewizard
+unchecked runhidden
+unchecked waituntilterminated
+unchecked 32bit
+unchecked 64bit
+unchecked runasoriginaluser
+unchecked runascurrentuser
+unchecked dontlogparameters
+unchecked logoutput
+skipifsilent skipifsilent
+skipifsilent skipifnotsilent
+skipifsilent hidewizard
+skipifsilent runhidden
+skipifsilent waituntilterminated
+skipifsilent 32bit
+skipifsilent 64bit
+skipifsilent runasoriginaluser
+skipifsilent runascurrentuser
+skipifsilent dontlogparameters
+skipifsilent logoutput
+skipifnotsilent skipifnotsilent
+skipifnotsilent hidewizard
+skipifnotsilent runhidden
+skipifnotsilent waituntilterminated
+skipifnotsilent 32bit
+skipifnotsilent 64bit
+skipifnotsilent runasoriginaluser
+skipifnotsilent runascurrentuser
+skipifnotsilent dontlogparameters
+skipifnotsilent logoutput
+hidewizard hidewizard
+hidewizard runhidden
+hidewizard waituntilterminated
+hidewizard 32bit
+hidewizard 64bit
+hidewizard runasoriginaluser
+hidewizard runascurrentuser
+hidewizard dontlogparameters
+hidewizard logoutput
+runhidden runhidden
+runhidden waituntilterminated
+runhidden 32bit
+runhidden 64bit
+runhidden runasoriginaluser
+runhidden runascurrentuser
+runhidden dontlogparameters
+runhidden logoutput
+waituntilterminated waituntilterminated
+waituntilterminated 32bit
+waituntilterminated 64bit
+waituntilterminated runasoriginaluser
+waituntilterminated runascurrentuser
+waituntilterminated dontlogparameters
+waituntilterminated logoutput
+32bit 32bit
+32bit 64bit
+32bit runasoriginaluser
+32bit runascurrentuser
+32bit dontlogparameters
+32bit logoutput
+64bit 64bit
+64bit runasoriginaluser
+64bit runascurrentuser
+64bit dontlogparameters
+64bit logoutput
+runasoriginaluser runasoriginaluser
+runasoriginaluser runascurrentuser
+runasoriginaluser dontlogparameters
+runasoriginaluser logoutput
+runascurrentuser runascurrentuser
+runascurrentuser dontlogparameters
+runascurrentuser logoutput
+dontlogparameters dontlogparameters
+dontlogparameters logoutput
+logoutput logoutput
+
+== UninstallRun flags
+[UninstallRun]
+Filename: a; RunOnceId: b; Flags: @@
+-- each
+
+bogus
+"nowait"
+NOWAIT
+nowait,nowait
+nowait  logoutput 
+nowait
+waituntilidle
+shellexec
+skipifdoesntexist
+runminimized
+runmaximized
+showcheckbox
+postinstall
+unchecked
+skipifsilent
+skipifnotsilent
+hidewizard
+runhidden
+waituntilterminated
+32bit
+64bit
+runasoriginaluser
+runascurrentuser
+dontlogparameters
+logoutput
+nowait nowait
+nowait waituntilidle
+nowait shellexec
+nowait skipifdoesntexist
+nowait runminimized
+nowait runmaximized
+nowait showcheckbox
+nowait postinstall
+nowait unchecked
+nowait skipifsilent
+nowait skipifnotsilent
+nowait hidewizard
+nowait runhidden
+nowait waituntilterminated
+nowait 32bit
+nowait 64bit
+nowait runasoriginaluser
+nowait runascurrentuser
+nowait dontlogparameters
+nowait logoutput
+waituntilidle waituntilidle
+waituntilidle shellexec
+waituntilidle skipifdoesntexist
+waituntilidle runminimized
+waituntilidle runmaximized
+waituntilidle showcheckbox
+waituntilidle postinstall
+waituntilidle unchecked
+waituntilidle skipifsilent
+waituntilidle skipifnotsilent
+waituntilidle hidewizard
+waituntilidle runhidden
+waituntilidle waituntilterminated
+waituntilidle 32bit
+waituntilidle 64bit
+waituntilidle runasoriginaluser
+waituntilidle runascurrentuser
+waituntilidle dontlogparameters
+waituntilidle logoutput
+shellexec shellexec
+shellexec skipifdoesntexist
+shellexec runminimized
+shellexec runmaximized
+shellexec showcheckbox
+shellexec postinstall
+shellexec unchecked
+shellexec skipifsilent
+shellexec skipifnotsilent
+shellexec hidewizard
+shellexec runhidden
+shellexec waituntilterminated
+shellexec 32bit
+shellexec 64bit
+shellexec runasoriginaluser
+shellexec runascurrentuser
+shellexec dontlogparameters
+shellexec logoutput
+skipifdoesntexist skipifdoesntexist
+skipifdoesntexist runminimized
+skipifdoesntexist runmaximized
+skipifdoesntexist showcheckbox
+skipifdoesntexist postinstall
+skipifdoesntexist unchecked
+skipifdoesntexist skipifsilent
+skipifdoesntexist skipifnotsilent
+skipifdoesntexist hidewizard
+skipifdoesntexist runhidden
+skipifdoesntexist waituntilterminated
+skipifdoesntexist 32bit
+skipifdoesntexist 64bit
+skipifdoesntexist runasoriginaluser
+skipifdoesntexist runascurrentuser
+skipifdoesntexist dontlogparameters
+skipifdoesntexist logoutput
+runminimized runminimized
+runminimized runmaximized
+runminimized showcheckbox
+runminimized postinstall
+runminimized unchecked
+runminimized skipifsilent
+runminimized skipifnotsilent
+runminimized hidewizard
+runminimized runhidden
+runminimized waituntilterminated
+runminimized 32bit
+runminimized 64bit
+runminimized runasoriginaluser
+runminimized runascurrentuser
+runminimized dontlogparameters
+runminimized logoutput
+runmaximized runmaximized
+runmaximized showcheckbox
+runmaximized postinstall
+runmaximized unchecked
+runmaximized skipifsilent
+runmaximized skipifnotsilent
+runmaximized hidewizard
+runmaximized runhidden
+runmaximized waituntilterminated
+runmaximized 32bit
+runmaximized 64bit
+runmaximized runasoriginaluser
+runmaximized runascurrentuser
+runmaximized dontlogparameters
+runmaximized logoutput
+showcheckbox showcheckbox
+showcheckbox postinstall
+showcheckbox unchecked
+showcheckbox skipifsilent
+showcheckbox skipifnotsilent
+showcheckbox hidewizard
+showcheckbox runhidden
+showcheckbox waituntilterminated
+showcheckbox 32bit
+showcheckbox 64bit
+showcheckbox runasoriginaluser
+showcheckbox runascurrentuser
+showcheckbox dontlogparameters
+showcheckbox logoutput
+postinstall postinstall
+postinstall unchecked
+postinstall skipifsilent
+postinstall skipifnotsilent
+postinstall hidewizard
+postinstall runhidden
+postinstall waituntilterminated
+postinstall 32bit
+postinstall 64bit
+postinstall runasoriginaluser
+postinstall runascurrentuser
+postinstall dontlogparameters
+postinstall logoutput
+unchecked unchecked
+unchecked skipifsilent
+unchecked skipifnotsilent
+unchecked hidewizard
+unchecked runhidden
+unchecked waituntilterminated
+unchecked 32bit
+unchecked 64bit
+unchecked runasoriginaluser
+unchecked runascurrentuser
+unchecked dontlogparameters
+unchecked logoutput
+skipifsilent skipifsilent
+skipifsilent skipifnotsilent
+skipifsilent hidewizard
+skipifsilent runhidden
+skipifsilent waituntilterminated
+skipifsilent 32bit
+skipifsilent 64bit
+skipifsilent runasoriginaluser
+skipifsilent runascurrentuser
+skipifsilent dontlogparameters
+skipifsilent logoutput
+skipifnotsilent skipifnotsilent
+skipifnotsilent hidewizard
+skipifnotsilent runhidden
+skipifnotsilent waituntilterminated
+skipifnotsilent 32bit
+skipifnotsilent 64bit
+skipifnotsilent runasoriginaluser
+skipifnotsilent runascurrentuser
+skipifnotsilent dontlogparameters
+skipifnotsilent logoutput
+hidewizard hidewizard
+hidewizard runhidden
+hidewizard waituntilterminated
+hidewizard 32bit
+hidewizard 64bit
+hidewizard runasoriginaluser
+hidewizard runascurrentuser
+hidewizard dontlogparameters
+hidewizard logoutput
+runhidden runhidden
+runhidden waituntilterminated
+runhidden 32bit
+runhidden 64bit
+runhidden runasoriginaluser
+runhidden runascurrentuser
+runhidden dontlogparameters
+runhidden logoutput
+waituntilterminated waituntilterminated
+waituntilterminated 32bit
+waituntilterminated 64bit
+waituntilterminated runasoriginaluser
+waituntilterminated runascurrentuser
+waituntilterminated dontlogparameters
+waituntilterminated logoutput
+32bit 32bit
+32bit 64bit
+32bit runasoriginaluser
+32bit runascurrentuser
+32bit dontlogparameters
+32bit logoutput
+64bit 64bit
+64bit runasoriginaluser
+64bit runascurrentuser
+64bit dontlogparameters
+64bit logoutput
+runasoriginaluser runasoriginaluser
+runasoriginaluser runascurrentuser
+runasoriginaluser dontlogparameters
+runasoriginaluser logoutput
+runascurrentuser runascurrentuser
+runascurrentuser dontlogparameters
+runascurrentuser logoutput
+dontlogparameters dontlogparameters
+dontlogparameters logoutput
+logoutput logoutput
+
+== Files flags
+[Files]
+Source: a.txt; DestDir: {app}; Flags: @@
+-- each
+
+bogus
+"confirmoverwrite"
+CONFIRMOVERWRITE
+confirmoverwrite,confirmoverwrite
+confirmoverwrite  notimestamp 
+confirmoverwrite
+uninsneveruninstall
+isreadme
+regserver
+sharedfile
+restartreplace
+deleteafterinstall
+comparetimestamp
+fontisnttruetype
+regtypelib
+external
+skipifsourcedoesntexist
+overwritereadonly
+onlyifdestfileexists
+recursesubdirs
+noregerror
+allowunsafefiles
+uninsrestartdelete
+onlyifdoesntexist
+ignoreversion
+promptifolder
+dontcopy
+uninsremovereadonly
+sortfilesbyextension
+touch
+replacesameversion
+noencryption
+nocompression
+dontverifychecksum
+uninsnosharedfileprompt
+createallsubdirs
+32bit
+64bit
+solidbreak
+setntfscompression
+unsetntfscompression
+sortfilesbyname
+gacinstall
+sign
+signonce
+signcheck
+issigverify
+download
+extractarchive
+notimestamp
+confirmoverwrite confirmoverwrite
+confirmoverwrite uninsneveruninstall
+confirmoverwrite isreadme
+confirmoverwrite regserver
+confirmoverwrite sharedfile
+confirmoverwrite restartreplace
+confirmoverwrite deleteafterinstall
+confirmoverwrite comparetimestamp
+confirmoverwrite fontisnttruetype
+confirmoverwrite regtypelib
+confirmoverwrite external
+confirmoverwrite skipifsourcedoesntexist
+confirmoverwrite overwritereadonly
+confirmoverwrite onlyifdestfileexists
+confirmoverwrite recursesubdirs
+confirmoverwrite noregerror
+confirmoverwrite allowunsafefiles
+confirmoverwrite uninsrestartdelete
+confirmoverwrite onlyifdoesntexist
+confirmoverwrite ignoreversion
+confirmoverwrite promptifolder
+confirmoverwrite dontcopy
+confirmoverwrite uninsremovereadonly
+confirmoverwrite sortfilesbyextension
+confirmoverwrite touch
+confirmoverwrite replacesameversion
+confirmoverwrite noencryption
+confirmoverwrite nocompression
+confirmoverwrite dontverifychecksum
+confirmoverwrite uninsnosharedfileprompt
+confirmoverwrite createallsubdirs
+confirmoverwrite 32bit
+confirmoverwrite 64bit
+confirmoverwrite solidbreak
+confirmoverwrite setntfscompression
+confirmoverwrite unsetntfscompression
+confirmoverwrite sortfilesbyname
+confirmoverwrite gacinstall
+confirmoverwrite sign
+confirmoverwrite signonce
+confirmoverwrite signcheck
+confirmoverwrite issigverify
+confirmoverwrite download
+confirmoverwrite extractarchive
+confirmoverwrite notimestamp
+uninsneveruninstall uninsneveruninstall
+uninsneveruninstall isreadme
+uninsneveruninstall regserver
+uninsneveruninstall sharedfile
+uninsneveruninstall restartreplace
+uninsneveruninstall deleteafterinstall
+uninsneveruninstall comparetimestamp
+uninsneveruninstall fontisnttruetype
+uninsneveruninstall regtypelib
+uninsneveruninstall external
+uninsneveruninstall skipifsourcedoesntexist
+uninsneveruninstall overwritereadonly
+uninsneveruninstall onlyifdestfileexists
+uninsneveruninstall recursesubdirs
+uninsneveruninstall noregerror
+uninsneveruninstall allowunsafefiles
+uninsneveruninstall uninsrestartdelete
+uninsneveruninstall onlyifdoesntexist
+uninsneveruninstall ignoreversion
+uninsneveruninstall promptifolder
+uninsneveruninstall dontcopy
+uninsneveruninstall uninsremovereadonly
+uninsneveruninstall sortfilesbyextension
+uninsneveruninstall touch
+uninsneveruninstall replacesameversion
+uninsneveruninstall noencryption
+uninsneveruninstall nocompression
+uninsneveruninstall dontverifychecksum
+uninsneveruninstall uninsnosharedfileprompt
+uninsneveruninstall createallsubdirs
+uninsneveruninstall 32bit
+uninsneveruninstall 64bit
+uninsneveruninstall solidbreak
+uninsneveruninstall setntfscompression
+uninsneveruninstall unsetntfscompression
+uninsneveruninstall sortfilesbyname
+uninsneveruninstall gacinstall
+uninsneveruninstall sign
+uninsneveruninstall signonce
+uninsneveruninstall signcheck
+uninsneveruninstall issigverify
+uninsneveruninstall download
+uninsneveruninstall extractarchive
+uninsneveruninstall notimestamp
+isreadme isreadme
+isreadme regserver
+isreadme sharedfile
+isreadme restartreplace
+isreadme deleteafterinstall
+isreadme comparetimestamp
+isreadme fontisnttruetype
+isreadme regtypelib
+isreadme external
+isreadme skipifsourcedoesntexist
+isreadme overwritereadonly
+isreadme onlyifdestfileexists
+isreadme recursesubdirs
+isreadme noregerror
+isreadme allowunsafefiles
+isreadme uninsrestartdelete
+isreadme onlyifdoesntexist
+isreadme ignoreversion
+isreadme promptifolder
+isreadme dontcopy
+isreadme uninsremovereadonly
+isreadme sortfilesbyextension
+isreadme touch
+isreadme replacesameversion
+isreadme noencryption
+isreadme nocompression
+isreadme dontverifychecksum
+isreadme uninsnosharedfileprompt
+isreadme createallsubdirs
+isreadme 32bit
+isreadme 64bit
+isreadme solidbreak
+isreadme setntfscompression
+isreadme unsetntfscompression
+isreadme sortfilesbyname
+isreadme gacinstall
+isreadme sign
+isreadme signonce
+isreadme signcheck
+isreadme issigverify
+isreadme download
+isreadme extractarchive
+isreadme notimestamp
+regserver regserver
+regserver sharedfile
+regserver restartreplace
+regserver deleteafterinstall
+regserver comparetimestamp
+regserver fontisnttruetype
+regserver regtypelib
+regserver external
+regserver skipifsourcedoesntexist
+regserver overwritereadonly
+regserver onlyifdestfileexists
+regserver recursesubdirs
+regserver noregerror
+regserver allowunsafefiles
+regserver uninsrestartdelete
+regserver onlyifdoesntexist
+regserver ignoreversion
+regserver promptifolder
+regserver dontcopy
+regserver uninsremovereadonly
+regserver sortfilesbyextension
+regserver touch
+regserver replacesameversion
+regserver noencryption
+regserver nocompression
+regserver dontverifychecksum
+regserver uninsnosharedfileprompt
+regserver createallsubdirs
+regserver 32bit
+regserver 64bit
+regserver solidbreak
+regserver setntfscompression
+regserver unsetntfscompression
+regserver sortfilesbyname
+regserver gacinstall
+regserver sign
+regserver signonce
+regserver signcheck
+regserver issigverify
+regserver download
+regserver extractarchive
+regserver notimestamp
+sharedfile sharedfile
+sharedfile restartreplace
+sharedfile deleteafterinstall
+sharedfile comparetimestamp
+sharedfile fontisnttruetype
+sharedfile regtypelib
+sharedfile external
+sharedfile skipifsourcedoesntexist
+sharedfile overwritereadonly
+sharedfile onlyifdestfileexists
+sharedfile recursesubdirs
+sharedfile noregerror
+sharedfile allowunsafefiles
+sharedfile uninsrestartdelete
+sharedfile onlyifdoesntexist
+sharedfile ignoreversion
+sharedfile promptifolder
+sharedfile dontcopy
+sharedfile uninsremovereadonly
+sharedfile sortfilesbyextension
+sharedfile touch
+sharedfile replacesameversion
+sharedfile noencryption
+sharedfile nocompression
+sharedfile dontverifychecksum
+sharedfile uninsnosharedfileprompt
+sharedfile createallsubdirs
+sharedfile 32bit
+sharedfile 64bit
+sharedfile solidbreak
+sharedfile setntfscompression
+sharedfile unsetntfscompression
+sharedfile sortfilesbyname
+sharedfile gacinstall
+sharedfile sign
+sharedfile signonce
+sharedfile signcheck
+sharedfile issigverify
+sharedfile download
+sharedfile extractarchive
+sharedfile notimestamp
+restartreplace restartreplace
+restartreplace deleteafterinstall
+restartreplace comparetimestamp
+restartreplace fontisnttruetype
+restartreplace regtypelib
+restartreplace external
+restartreplace skipifsourcedoesntexist
+restartreplace overwritereadonly
+restartreplace onlyifdestfileexists
+restartreplace recursesubdirs
+restartreplace noregerror
+restartreplace allowunsafefiles
+restartreplace uninsrestartdelete
+restartreplace onlyifdoesntexist
+restartreplace ignoreversion
+restartreplace promptifolder
+restartreplace dontcopy
+restartreplace uninsremovereadonly
+restartreplace sortfilesbyextension
+restartreplace touch
+restartreplace replacesameversion
+restartreplace noencryption
+restartreplace nocompression
+restartreplace dontverifychecksum
+restartreplace uninsnosharedfileprompt
+restartreplace createallsubdirs
+restartreplace 32bit
+restartreplace 64bit
+restartreplace solidbreak
+restartreplace setntfscompression
+restartreplace unsetntfscompression
+restartreplace sortfilesbyname
+restartreplace gacinstall
+restartreplace sign
+restartreplace signonce
+restartreplace signcheck
+restartreplace issigverify
+restartreplace download
+restartreplace extractarchive
+restartreplace notimestamp
+deleteafterinstall deleteafterinstall
+deleteafterinstall comparetimestamp
+deleteafterinstall fontisnttruetype
+deleteafterinstall regtypelib
+deleteafterinstall external
+deleteafterinstall skipifsourcedoesntexist
+deleteafterinstall overwritereadonly
+deleteafterinstall onlyifdestfileexists
+deleteafterinstall recursesubdirs
+deleteafterinstall noregerror
+deleteafterinstall allowunsafefiles
+deleteafterinstall uninsrestartdelete
+deleteafterinstall onlyifdoesntexist
+deleteafterinstall ignoreversion
+deleteafterinstall promptifolder
+deleteafterinstall dontcopy
+deleteafterinstall uninsremovereadonly
+deleteafterinstall sortfilesbyextension
+deleteafterinstall touch
+deleteafterinstall replacesameversion
+deleteafterinstall noencryption
+deleteafterinstall nocompression
+deleteafterinstall dontverifychecksum
+deleteafterinstall uninsnosharedfileprompt
+deleteafterinstall createallsubdirs
+deleteafterinstall 32bit
+deleteafterinstall 64bit
+deleteafterinstall solidbreak
+deleteafterinstall setntfscompression
+deleteafterinstall unsetntfscompression
+deleteafterinstall sortfilesbyname
+deleteafterinstall gacinstall
+deleteafterinstall sign
+deleteafterinstall signonce
+deleteafterinstall signcheck
+deleteafterinstall issigverify
+deleteafterinstall download
+deleteafterinstall extractarchive
+deleteafterinstall notimestamp
+comparetimestamp comparetimestamp
+comparetimestamp fontisnttruetype
+comparetimestamp regtypelib
+comparetimestamp external
+comparetimestamp skipifsourcedoesntexist
+comparetimestamp overwritereadonly
+comparetimestamp onlyifdestfileexists
+comparetimestamp recursesubdirs
+comparetimestamp noregerror
+comparetimestamp allowunsafefiles
+comparetimestamp uninsrestartdelete
+comparetimestamp onlyifdoesntexist
+comparetimestamp ignoreversion
+comparetimestamp promptifolder
+comparetimestamp dontcopy
+comparetimestamp uninsremovereadonly
+comparetimestamp sortfilesbyextension
+comparetimestamp touch
+comparetimestamp replacesameversion
+comparetimestamp noencryption
+comparetimestamp nocompression
+comparetimestamp dontverifychecksum
+comparetimestamp uninsnosharedfileprompt
+comparetimestamp createallsubdirs
+comparetimestamp 32bit
+comparetimestamp 64bit
+comparetimestamp solidbreak
+comparetimestamp setntfscompression
+comparetimestamp unsetntfscompression
+comparetimestamp sortfilesbyname
+comparetimestamp gacinstall
+comparetimestamp sign
+comparetimestamp signonce
+comparetimestamp signcheck
+comparetimestamp issigverify
+comparetimestamp download
+comparetimestamp extractarchive
+comparetimestamp notimestamp
+fontisnttruetype fontisnttruetype
+fontisnttruetype regtypelib
+fontisnttruetype external
+fontisnttruetype skipifsourcedoesntexist
+fontisnttruetype overwritereadonly
+fontisnttruetype onlyifdestfileexists
+fontisnttruetype recursesubdirs
+fontisnttruetype noregerror
+fontisnttruetype allowunsafefiles
+fontisnttruetype uninsrestartdelete
+fontisnttruetype onlyifdoesntexist
+fontisnttruetype ignoreversion
+fontisnttruetype promptifolder
+fontisnttruetype dontcopy
+fontisnttruetype uninsremovereadonly
+fontisnttruetype sortfilesbyextension
+fontisnttruetype touch
+fontisnttruetype replacesameversion
+fontisnttruetype noencryption
+fontisnttruetype nocompression
+fontisnttruetype dontverifychecksum
+fontisnttruetype uninsnosharedfileprompt
+fontisnttruetype createallsubdirs
+fontisnttruetype 32bit
+fontisnttruetype 64bit
+fontisnttruetype solidbreak
+fontisnttruetype setntfscompression
+fontisnttruetype unsetntfscompression
+fontisnttruetype sortfilesbyname
+fontisnttruetype gacinstall
+fontisnttruetype sign
+fontisnttruetype signonce
+fontisnttruetype signcheck
+fontisnttruetype issigverify
+fontisnttruetype download
+fontisnttruetype extractarchive
+fontisnttruetype notimestamp
+regtypelib regtypelib
+regtypelib external
+regtypelib skipifsourcedoesntexist
+regtypelib overwritereadonly
+regtypelib onlyifdestfileexists
+regtypelib recursesubdirs
+regtypelib noregerror
+regtypelib allowunsafefiles
+regtypelib uninsrestartdelete
+regtypelib onlyifdoesntexist
+regtypelib ignoreversion
+regtypelib promptifolder
+regtypelib dontcopy
+regtypelib uninsremovereadonly
+regtypelib sortfilesbyextension
+regtypelib touch
+regtypelib replacesameversion
+regtypelib noencryption
+regtypelib nocompression
+regtypelib dontverifychecksum
+regtypelib uninsnosharedfileprompt
+regtypelib createallsubdirs
+regtypelib 32bit
+regtypelib 64bit
+regtypelib solidbreak
+regtypelib setntfscompression
+regtypelib unsetntfscompression
+regtypelib sortfilesbyname
+regtypelib gacinstall
+regtypelib sign
+regtypelib signonce
+regtypelib signcheck
+regtypelib issigverify
+regtypelib download
+regtypelib extractarchive
+regtypelib notimestamp
+external external
+external skipifsourcedoesntexist
+external overwritereadonly
+external onlyifdestfileexists
+external recursesubdirs
+external noregerror
+external allowunsafefiles
+external uninsrestartdelete
+external onlyifdoesntexist
+external ignoreversion
+external promptifolder
+external dontcopy
+external uninsremovereadonly
+external sortfilesbyextension
+external touch
+external replacesameversion
+external noencryption
+external nocompression
+external dontverifychecksum
+external uninsnosharedfileprompt
+external createallsubdirs
+external 32bit
+external 64bit
+external solidbreak
+external setntfscompression
+external unsetntfscompression
+external sortfilesbyname
+external gacinstall
+external sign
+external signonce
+external signcheck
+external issigverify
+external download
+external extractarchive
+external notimestamp
+skipifsourcedoesntexist skipifsourcedoesntexist
+skipifsourcedoesntexist overwritereadonly
+skipifsourcedoesntexist onlyifdestfileexists
+skipifsourcedoesntexist recursesubdirs
+skipifsourcedoesntexist noregerror
+skipifsourcedoesntexist allowunsafefiles
+skipifsourcedoesntexist uninsrestartdelete
+skipifsourcedoesntexist onlyifdoesntexist
+skipifsourcedoesntexist ignoreversion
+skipifsourcedoesntexist promptifolder
+skipifsourcedoesntexist dontcopy
+skipifsourcedoesntexist uninsremovereadonly
+skipifsourcedoesntexist sortfilesbyextension
+skipifsourcedoesntexist touch
+skipifsourcedoesntexist replacesameversion
+skipifsourcedoesntexist noencryption
+skipifsourcedoesntexist nocompression
+skipifsourcedoesntexist dontverifychecksum
+skipifsourcedoesntexist uninsnosharedfileprompt
+skipifsourcedoesntexist createallsubdirs
+skipifsourcedoesntexist 32bit
+skipifsourcedoesntexist 64bit
+skipifsourcedoesntexist solidbreak
+skipifsourcedoesntexist setntfscompression
+skipifsourcedoesntexist unsetntfscompression
+skipifsourcedoesntexist sortfilesbyname
+skipifsourcedoesntexist gacinstall
+skipifsourcedoesntexist sign
+skipifsourcedoesntexist signonce
+skipifsourcedoesntexist signcheck
+skipifsourcedoesntexist issigverify
+skipifsourcedoesntexist download
+skipifsourcedoesntexist extractarchive
+skipifsourcedoesntexist notimestamp
+overwritereadonly overwritereadonly
+overwritereadonly onlyifdestfileexists
+overwritereadonly recursesubdirs
+overwritereadonly noregerror
+overwritereadonly allowunsafefiles
+overwritereadonly uninsrestartdelete
+overwritereadonly onlyifdoesntexist
+overwritereadonly ignoreversion
+overwritereadonly promptifolder
+overwritereadonly dontcopy
+overwritereadonly uninsremovereadonly
+overwritereadonly sortfilesbyextension
+overwritereadonly touch
+overwritereadonly replacesameversion
+overwritereadonly noencryption
+overwritereadonly nocompression
+overwritereadonly dontverifychecksum
+overwritereadonly uninsnosharedfileprompt
+overwritereadonly createallsubdirs
+overwritereadonly 32bit
+overwritereadonly 64bit
+overwritereadonly solidbreak
+overwritereadonly setntfscompression
+overwritereadonly unsetntfscompression
+overwritereadonly sortfilesbyname
+overwritereadonly gacinstall
+overwritereadonly sign
+overwritereadonly signonce
+overwritereadonly signcheck
+overwritereadonly issigverify
+overwritereadonly download
+overwritereadonly extractarchive
+overwritereadonly notimestamp
+onlyifdestfileexists onlyifdestfileexists
+onlyifdestfileexists recursesubdirs
+onlyifdestfileexists noregerror
+onlyifdestfileexists allowunsafefiles
+onlyifdestfileexists uninsrestartdelete
+onlyifdestfileexists onlyifdoesntexist
+onlyifdestfileexists ignoreversion
+onlyifdestfileexists promptifolder
+onlyifdestfileexists dontcopy
+onlyifdestfileexists uninsremovereadonly
+onlyifdestfileexists sortfilesbyextension
+onlyifdestfileexists touch
+onlyifdestfileexists replacesameversion
+onlyifdestfileexists noencryption
+onlyifdestfileexists nocompression
+onlyifdestfileexists dontverifychecksum
+onlyifdestfileexists uninsnosharedfileprompt
+onlyifdestfileexists createallsubdirs
+onlyifdestfileexists 32bit
+onlyifdestfileexists 64bit
+onlyifdestfileexists solidbreak
+onlyifdestfileexists setntfscompression
+onlyifdestfileexists unsetntfscompression
+onlyifdestfileexists sortfilesbyname
+onlyifdestfileexists gacinstall
+onlyifdestfileexists sign
+onlyifdestfileexists signonce
+onlyifdestfileexists signcheck
+onlyifdestfileexists issigverify
+onlyifdestfileexists download
+onlyifdestfileexists extractarchive
+onlyifdestfileexists notimestamp
+recursesubdirs recursesubdirs
+recursesubdirs noregerror
+recursesubdirs allowunsafefiles
+recursesubdirs uninsrestartdelete
+recursesubdirs onlyifdoesntexist
+recursesubdirs ignoreversion
+recursesubdirs promptifolder
+recursesubdirs dontcopy
+recursesubdirs uninsremovereadonly
+recursesubdirs sortfilesbyextension
+recursesubdirs touch
+recursesubdirs replacesameversion
+recursesubdirs noencryption
+recursesubdirs nocompression
+recursesubdirs dontverifychecksum
+recursesubdirs uninsnosharedfileprompt
+recursesubdirs createallsubdirs
+recursesubdirs 32bit
+recursesubdirs 64bit
+recursesubdirs solidbreak
+recursesubdirs setntfscompression
+recursesubdirs unsetntfscompression
+recursesubdirs sortfilesbyname
+recursesubdirs gacinstall
+recursesubdirs sign
+recursesubdirs signonce
+recursesubdirs signcheck
+recursesubdirs issigverify
+recursesubdirs download
+recursesubdirs extractarchive
+recursesubdirs notimestamp
+noregerror noregerror
+noregerror allowunsafefiles
+noregerror uninsrestartdelete
+noregerror onlyifdoesntexist
+noregerror ignoreversion
+noregerror promptifolder
+noregerror dontcopy
+noregerror uninsremovereadonly
+noregerror sortfilesbyextension
+noregerror touch
+noregerror replacesameversion
+noregerror noencryption
+noregerror nocompression
+noregerror dontverifychecksum
+noregerror uninsnosharedfileprompt
+noregerror createallsubdirs
+noregerror 32bit
+noregerror 64bit
+noregerror solidbreak
+noregerror setntfscompression
+noregerror unsetntfscompression
+noregerror sortfilesbyname
+noregerror gacinstall
+noregerror sign
+noregerror signonce
+noregerror signcheck
+noregerror issigverify
+noregerror download
+noregerror extractarchive
+noregerror notimestamp
+allowunsafefiles allowunsafefiles
+allowunsafefiles uninsrestartdelete
+allowunsafefiles onlyifdoesntexist
+allowunsafefiles ignoreversion
+allowunsafefiles promptifolder
+allowunsafefiles dontcopy
+allowunsafefiles uninsremovereadonly
+allowunsafefiles sortfilesbyextension
+allowunsafefiles touch
+allowunsafefiles replacesameversion
+allowunsafefiles noencryption
+allowunsafefiles nocompression
+allowunsafefiles dontverifychecksum
+allowunsafefiles uninsnosharedfileprompt
+allowunsafefiles createallsubdirs
+allowunsafefiles 32bit
+allowunsafefiles 64bit
+allowunsafefiles solidbreak
+allowunsafefiles setntfscompression
+allowunsafefiles unsetntfscompression
+allowunsafefiles sortfilesbyname
+allowunsafefiles gacinstall
+allowunsafefiles sign
+allowunsafefiles signonce
+allowunsafefiles signcheck
+allowunsafefiles issigverify
+allowunsafefiles download
+allowunsafefiles extractarchive
+allowunsafefiles notimestamp
+uninsrestartdelete uninsrestartdelete
+uninsrestartdelete onlyifdoesntexist
+uninsrestartdelete ignoreversion
+uninsrestartdelete promptifolder
+uninsrestartdelete dontcopy
+uninsrestartdelete uninsremovereadonly
+uninsrestartdelete sortfilesbyextension
+uninsrestartdelete touch
+uninsrestartdelete replacesameversion
+uninsrestartdelete noencryption
+uninsrestartdelete nocompression
+uninsrestartdelete dontverifychecksum
+uninsrestartdelete uninsnosharedfileprompt
+uninsrestartdelete createallsubdirs
+uninsrestartdelete 32bit
+uninsrestartdelete 64bit
+uninsrestartdelete solidbreak
+uninsrestartdelete setntfscompression
+uninsrestartdelete unsetntfscompression
+uninsrestartdelete sortfilesbyname
+uninsrestartdelete gacinstall
+uninsrestartdelete sign
+uninsrestartdelete signonce
+uninsrestartdelete signcheck
+uninsrestartdelete issigverify
+uninsrestartdelete download
+uninsrestartdelete extractarchive
+uninsrestartdelete notimestamp
+onlyifdoesntexist onlyifdoesntexist
+onlyifdoesntexist ignoreversion
+onlyifdoesntexist promptifolder
+onlyifdoesntexist dontcopy
+onlyifdoesntexist uninsremovereadonly
+onlyifdoesntexist sortfilesbyextension
+onlyifdoesntexist touch
+onlyifdoesntexist replacesameversion
+onlyifdoesntexist noencryption
+onlyifdoesntexist nocompression
+onlyifdoesntexist dontverifychecksum
+onlyifdoesntexist uninsnosharedfileprompt
+onlyifdoesntexist createallsubdirs
+onlyifdoesntexist 32bit
+onlyifdoesntexist 64bit
+onlyifdoesntexist solidbreak
+onlyifdoesntexist setntfscompression
+onlyifdoesntexist unsetntfscompression
+onlyifdoesntexist sortfilesbyname
+onlyifdoesntexist gacinstall
+onlyifdoesntexist sign
+onlyifdoesntexist signonce
+onlyifdoesntexist signcheck
+onlyifdoesntexist issigverify
+onlyifdoesntexist download
+onlyifdoesntexist extractarchive
+onlyifdoesntexist notimestamp
+ignoreversion ignoreversion
+ignoreversion promptifolder
+ignoreversion dontcopy
+ignoreversion uninsremovereadonly
+ignoreversion sortfilesbyextension
+ignoreversion touch
+ignoreversion replacesameversion
+ignoreversion noencryption
+ignoreversion nocompression
+ignoreversion dontverifychecksum
+ignoreversion uninsnosharedfileprompt
+ignoreversion createallsubdirs
+ignoreversion 32bit
+ignoreversion 64bit
+ignoreversion solidbreak
+ignoreversion setntfscompression
+ignoreversion unsetntfscompression
+ignoreversion sortfilesbyname
+ignoreversion gacinstall
+ignoreversion sign
+ignoreversion signonce
+ignoreversion signcheck
+ignoreversion issigverify
+ignoreversion download
+ignoreversion extractarchive
+ignoreversion notimestamp
+promptifolder promptifolder
+promptifolder dontcopy
+promptifolder uninsremovereadonly
+promptifolder sortfilesbyextension
+promptifolder touch
+promptifolder replacesameversion
+promptifolder noencryption
+promptifolder nocompression
+promptifolder dontverifychecksum
+promptifolder uninsnosharedfileprompt
+promptifolder createallsubdirs
+promptifolder 32bit
+promptifolder 64bit
+promptifolder solidbreak
+promptifolder setntfscompression
+promptifolder unsetntfscompression
+promptifolder sortfilesbyname
+promptifolder gacinstall
+promptifolder sign
+promptifolder signonce
+promptifolder signcheck
+promptifolder issigverify
+promptifolder download
+promptifolder extractarchive
+promptifolder notimestamp
+dontcopy dontcopy
+dontcopy uninsremovereadonly
+dontcopy sortfilesbyextension
+dontcopy touch
+dontcopy replacesameversion
+dontcopy noencryption
+dontcopy nocompression
+dontcopy dontverifychecksum
+dontcopy uninsnosharedfileprompt
+dontcopy createallsubdirs
+dontcopy 32bit
+dontcopy 64bit
+dontcopy solidbreak
+dontcopy setntfscompression
+dontcopy unsetntfscompression
+dontcopy sortfilesbyname
+dontcopy gacinstall
+dontcopy sign
+dontcopy signonce
+dontcopy signcheck
+dontcopy issigverify
+dontcopy download
+dontcopy extractarchive
+dontcopy notimestamp
+uninsremovereadonly uninsremovereadonly
+uninsremovereadonly sortfilesbyextension
+uninsremovereadonly touch
+uninsremovereadonly replacesameversion
+uninsremovereadonly noencryption
+uninsremovereadonly nocompression
+uninsremovereadonly dontverifychecksum
+uninsremovereadonly uninsnosharedfileprompt
+uninsremovereadonly createallsubdirs
+uninsremovereadonly 32bit
+uninsremovereadonly 64bit
+uninsremovereadonly solidbreak
+uninsremovereadonly setntfscompression
+uninsremovereadonly unsetntfscompression
+uninsremovereadonly sortfilesbyname
+uninsremovereadonly gacinstall
+uninsremovereadonly sign
+uninsremovereadonly signonce
+uninsremovereadonly signcheck
+uninsremovereadonly issigverify
+uninsremovereadonly download
+uninsremovereadonly extractarchive
+uninsremovereadonly notimestamp
+sortfilesbyextension sortfilesbyextension
+sortfilesbyextension touch
+sortfilesbyextension replacesameversion
+sortfilesbyextension noencryption
+sortfilesbyextension nocompression
+sortfilesbyextension dontverifychecksum
+sortfilesbyextension uninsnosharedfileprompt
+sortfilesbyextension createallsubdirs
+sortfilesbyextension 32bit
+sortfilesbyextension 64bit
+sortfilesbyextension solidbreak
+sortfilesbyextension setntfscompression
+sortfilesbyextension unsetntfscompression
+sortfilesbyextension sortfilesbyname
+sortfilesbyextension gacinstall
+sortfilesbyextension sign
+sortfilesbyextension signonce
+sortfilesbyextension signcheck
+sortfilesbyextension issigverify
+sortfilesbyextension download
+sortfilesbyextension extractarchive
+sortfilesbyextension notimestamp
+touch touch
+touch replacesameversion
+touch noencryption
+touch nocompression
+touch dontverifychecksum
+touch uninsnosharedfileprompt
+touch createallsubdirs
+touch 32bit
+touch 64bit
+touch solidbreak
+touch setntfscompression
+touch unsetntfscompression
+touch sortfilesbyname
+touch gacinstall
+touch sign
+touch signonce
+touch signcheck
+touch issigverify
+touch download
+touch extractarchive
+touch notimestamp
+replacesameversion replacesameversion
+replacesameversion noencryption
+replacesameversion nocompression
+replacesameversion dontverifychecksum
+replacesameversion uninsnosharedfileprompt
+replacesameversion createallsubdirs
+replacesameversion 32bit
+replacesameversion 64bit
+replacesameversion solidbreak
+replacesameversion setntfscompression
+replacesameversion unsetntfscompression
+replacesameversion sortfilesbyname
+replacesameversion gacinstall
+replacesameversion sign
+replacesameversion signonce
+replacesameversion signcheck
+replacesameversion issigverify
+replacesameversion download
+replacesameversion extractarchive
+replacesameversion notimestamp
+noencryption noencryption
+noencryption nocompression
+noencryption dontverifychecksum
+noencryption uninsnosharedfileprompt
+noencryption createallsubdirs
+noencryption 32bit
+noencryption 64bit
+noencryption solidbreak
+noencryption setntfscompression
+noencryption unsetntfscompression
+noencryption sortfilesbyname
+noencryption gacinstall
+noencryption sign
+noencryption signonce
+noencryption signcheck
+noencryption issigverify
+noencryption download
+noencryption extractarchive
+noencryption notimestamp
+nocompression nocompression
+nocompression dontverifychecksum
+nocompression uninsnosharedfileprompt
+nocompression createallsubdirs
+nocompression 32bit
+nocompression 64bit
+nocompression solidbreak
+nocompression setntfscompression
+nocompression unsetntfscompression
+nocompression sortfilesbyname
+nocompression gacinstall
+nocompression sign
+nocompression signonce
+nocompression signcheck
+nocompression issigverify
+nocompression download
+nocompression extractarchive
+nocompression notimestamp
+dontverifychecksum dontverifychecksum
+dontverifychecksum uninsnosharedfileprompt
+dontverifychecksum createallsubdirs
+dontverifychecksum 32bit
+dontverifychecksum 64bit
+dontverifychecksum solidbreak
+dontverifychecksum setntfscompression
+dontverifychecksum unsetntfscompression
+dontverifychecksum sortfilesbyname
+dontverifychecksum gacinstall
+dontverifychecksum sign
+dontverifychecksum signonce
+dontverifychecksum signcheck
+dontverifychecksum issigverify
+dontverifychecksum download
+dontverifychecksum extractarchive
+dontverifychecksum notimestamp
+uninsnosharedfileprompt uninsnosharedfileprompt
+uninsnosharedfileprompt createallsubdirs
+uninsnosharedfileprompt 32bit
+uninsnosharedfileprompt 64bit
+uninsnosharedfileprompt solidbreak
+uninsnosharedfileprompt setntfscompression
+uninsnosharedfileprompt unsetntfscompression
+uninsnosharedfileprompt sortfilesbyname
+uninsnosharedfileprompt gacinstall
+uninsnosharedfileprompt sign
+uninsnosharedfileprompt signonce
+uninsnosharedfileprompt signcheck
+uninsnosharedfileprompt issigverify
+uninsnosharedfileprompt download
+uninsnosharedfileprompt extractarchive
+uninsnosharedfileprompt notimestamp
+createallsubdirs createallsubdirs
+createallsubdirs 32bit
+createallsubdirs 64bit
+createallsubdirs solidbreak
+createallsubdirs setntfscompression
+createallsubdirs unsetntfscompression
+createallsubdirs sortfilesbyname
+createallsubdirs gacinstall
+createallsubdirs sign
+createallsubdirs signonce
+createallsubdirs signcheck
+createallsubdirs issigverify
+createallsubdirs download
+createallsubdirs extractarchive
+createallsubdirs notimestamp
+32bit 32bit
+32bit 64bit
+32bit solidbreak
+32bit setntfscompression
+32bit unsetntfscompression
+32bit sortfilesbyname
+32bit gacinstall
+32bit sign
+32bit signonce
+32bit signcheck
+32bit issigverify
+32bit download
+32bit extractarchive
+32bit notimestamp
+64bit 64bit
+64bit solidbreak
+64bit setntfscompression
+64bit unsetntfscompression
+64bit sortfilesbyname
+64bit gacinstall
+64bit sign
+64bit signonce
+64bit signcheck
+64bit issigverify
+64bit download
+64bit extractarchive
+64bit notimestamp
+solidbreak solidbreak
+solidbreak setntfscompression
+solidbreak unsetntfscompression
+solidbreak sortfilesbyname
+solidbreak gacinstall
+solidbreak sign
+solidbreak signonce
+solidbreak signcheck
+solidbreak issigverify
+solidbreak download
+solidbreak extractarchive
+solidbreak notimestamp
+setntfscompression setntfscompression
+setntfscompression unsetntfscompression
+setntfscompression sortfilesbyname
+setntfscompression gacinstall
+setntfscompression sign
+setntfscompression signonce
+setntfscompression signcheck
+setntfscompression issigverify
+setntfscompression download
+setntfscompression extractarchive
+setntfscompression notimestamp
+unsetntfscompression unsetntfscompression
+unsetntfscompression sortfilesbyname
+unsetntfscompression gacinstall
+unsetntfscompression sign
+unsetntfscompression signonce
+unsetntfscompression signcheck
+unsetntfscompression issigverify
+unsetntfscompression download
+unsetntfscompression extractarchive
+unsetntfscompression notimestamp
+sortfilesbyname sortfilesbyname
+sortfilesbyname gacinstall
+sortfilesbyname sign
+sortfilesbyname signonce
+sortfilesbyname signcheck
+sortfilesbyname issigverify
+sortfilesbyname download
+sortfilesbyname extractarchive
+sortfilesbyname notimestamp
+gacinstall gacinstall
+gacinstall sign
+gacinstall signonce
+gacinstall signcheck
+gacinstall issigverify
+gacinstall download
+gacinstall extractarchive
+gacinstall notimestamp
+sign sign
+sign signonce
+sign signcheck
+sign issigverify
+sign download
+sign extractarchive
+sign notimestamp
+signonce signonce
+signonce signcheck
+signonce issigverify
+signonce download
+signonce extractarchive
+signonce notimestamp
+signcheck signcheck
+signcheck issigverify
+signcheck download
+signcheck extractarchive
+signcheck notimestamp
+issigverify issigverify
+issigverify download
+issigverify extractarchive
+issigverify notimestamp
+download download
+download extractarchive
+download notimestamp
+extractarchive extractarchive
+extractarchive notimestamp
+notimestamp notimestamp
+-- file a.txt
+x
+
+== common parameters
+[Types]
+Name: ty; Description: ty
+[Components]
+Name: a; Description: a
+Name: a\b; Description: b
+Name: b; Description: b
+[Tasks]
+Name: t; Description: t
+Name: t\v; Description: v
+Name: u; Description: u
+@@; %%
+[Code]
+function F: Boolean; begin Result := True end;
+function G: Boolean; begin Result := True end;
+procedure P; begin end;
+-- each
+[Types]\nName: a; Description: b
+[Components]\nName: a; Description: b
+[Tasks]\nName: a; Description: b
+[Dirs]\nName: {app}\\a
+[Icons]\nName: {group}\\a; Filename: b
+[INI]\nFilename: a; Section: b
+[Registry]\nRoot: HKCU; Subkey: a
+[Run]\nFilename: a
+[UninstallRun]\nFilename: a; RunOnceId: b
+[Files]\nSource: a.txt; DestDir: {app}
+[InstallDelete]\nType: files; Name: a
+[UninstallDelete]\nType: dirifempty; Name: a
+[Languages]\nName: x; MessagesFile: "compiler:Default.isl"
+[ISSigKeys]\nName: k; RuntimeID: k
+-- across
+Check: "F"
+Check: "F()"
+Check: "F and G"
+Check: "not F"
+Check: ""
+Check: "F("
+Check: "F(1)"
+Check: "F('a')"
+Check: "F('{app}')"
+Check: "F('{x}')"
+Check: "F or"
+Check: "bogus"
+Check: "ButtonOK"
+Check: "F G"
+Check: "IsAdmin"
+Check: "IsX64Compatible"
+Check: "True"
+Check: "(F)"
+Check: "F; "
+BeforeInstall: "P"
+BeforeInstall: "P()"
+BeforeInstall: "P(1)"
+BeforeInstall: ""
+BeforeInstall: "P and P"
+BeforeInstall: "F"
+BeforeInstall: "nope"
+BeforeInstall: "not P"
+BeforeInstall: "P('a',2)"
+AfterInstall: "P"
+AfterInstall: "P('{app}')"
+AfterInstall: "nope"
+AfterInstall: ""
+Components: ""
+Components: "a"
+Components: "a b"
+Components: "a\\b"
+Components: "a or b"
+Components: "not a"
+Components: "nope"
+Components: "*"
+Components: "a\\*"
+Components: "A"
+Components: "a and"
+Components: "a,b"
+Tasks: ""
+Tasks: "t"
+Tasks: "t u"
+Tasks: "t\\v"
+Tasks: "nope"
+Tasks: "not t"
+Tasks: "t or"
+Tasks: "T"
+Languages: ""
+Languages: "l"
+Languages: "L"
+Languages: "nope"
+Languages: "not l"
+Languages: "l m"
+Languages: "default"
+MinVersion: "0"
+MinVersion: "6.1"
+MinVersion: "6.0"
+MinVersion: "6.1sp1"
+MinVersion: "6.1sp01"
+MinVersion: "6.1.7601"
+MinVersion: "6.1.7600sp1"
+MinVersion: "6.1.7601sp1"
+MinVersion: "10.0"
+MinVersion: "10"
+MinVersion: "10.0.19041"
+MinVersion: "10.0.99999"
+MinVersion: "10.0.65536"
+MinVersion: "5.1"
+MinVersion: "4.0,5.0"
+MinVersion: "0,6.1"
+MinVersion: "4.1,6.1"
+MinVersion: "0,0"
+MinVersion: "6.2"
+MinVersion: "6.3"
+MinVersion: "11.0"
+MinVersion: "6"
+MinVersion: "6."
+MinVersion: ".1"
+MinVersion: "6.1."
+MinVersion: "6.1 sp1"
+MinVersion: "6.1sp"
+MinVersion: "6.1sp256"
+MinVersion: "256.0"
+MinVersion: "6.256"
+MinVersion: "-1"
+MinVersion: "a"
+MinVersion: "6.1,"
+MinVersion: "0,"
+MinVersion: "0,6.1,1"
+OnlyBelowVersion: "0"
+OnlyBelowVersion: "6.1"
+OnlyBelowVersion: "6.0"
+OnlyBelowVersion: "6.1sp1"
+OnlyBelowVersion: "6.1sp01"
+OnlyBelowVersion: "6.1.7601"
+OnlyBelowVersion: "6.1.7600sp1"
+OnlyBelowVersion: "6.1.7601sp1"
+OnlyBelowVersion: "10.0"
+OnlyBelowVersion: "10"
+OnlyBelowVersion: "10.0.19041"
+OnlyBelowVersion: "10.0.99999"
+OnlyBelowVersion: "10.0.65536"
+OnlyBelowVersion: "5.1"
+OnlyBelowVersion: "4.0,5.0"
+OnlyBelowVersion: "0,6.1"
+OnlyBelowVersion: "4.1,6.1"
+OnlyBelowVersion: "0,0"
+OnlyBelowVersion: "6.2"
+OnlyBelowVersion: "6.3"
+OnlyBelowVersion: "11.0"
+OnlyBelowVersion: "6"
+OnlyBelowVersion: "6."
+OnlyBelowVersion: ".1"
+OnlyBelowVersion: "6.1."
+OnlyBelowVersion: "6.1 sp1"
+OnlyBelowVersion: "6.1sp"
+OnlyBelowVersion: "6.1sp256"
+OnlyBelowVersion: "256.0"
+OnlyBelowVersion: "6.256"
+OnlyBelowVersion: "-1"
+OnlyBelowVersion: "a"
+OnlyBelowVersion: "6.1,"
+OnlyBelowVersion: "0,"
+OnlyBelowVersion: "0,6.1,1"
+Permissions: ""
+Permissions: "users-modify"
+Permissions: "users-full"
+Permissions: "everyone-readexec"
+Permissions: "admins-full system-full"
+Permissions: "users"
+Permissions: "users-"
+Permissions: "-full"
+Permissions: "users-write"
+Permissions: "nope-full"
+Permissions: "guests-modify"
+Permissions: "authusers-modify"
+Permissions: "powerusers-modify"
+Permissions: "creatorowner-full"
+Permissions: "s-1-5-32-545-modify"
+Permissions: "S-1-1-0-full"
+Permissions: "s-1-x-full"
+Permissions: "users-modify users-full"
+Permissions: "ownerrights-full"
+Permissions: "users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full"
+Permissions: "users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full users-full"
+Attribs: ""
+Attribs: "readonly"
+Attribs: "hidden system"
+Attribs: "notcontentindexed"
+Attribs: "x"
+Attribs: "readonly readonly"
+Attribs: "archive"
+Bogus: "x"
+Flags: ""
+-- file a.txt
+x
+
+== parameter syntax
+[INI]
+@@
+-- each
+Filename: a; Section: b
+Filename: a; Section: b;
+Filename: a; Section: b;;
+Filename: a Section: b
+Filename a; Section: b
+Filename: a;; Section: b
+: a
+; Filename: a
+Filename: "a; Section: b
+Filename: "a"x; Section: b
+Filename: a"b; Section: b
+Filename: "a""b"; Section: b
+Filename: ""; Section: b
+Filename:; Section: b
+Filename: ; Section: 
+Filename: a
+Section: b
+Filename: a; Filename: b; Section: c
+filename: a; SECTION: b
+Filename: a; Section: b; Bogus: c
+Filename: a; Section: b; Key: ""
+Filename: a; Section: b; String: c
+Filename: a; Section: b; Key: k; String: "a""b;c"
+Filename : a; Section: b
+Filename:a;Section:b
+Filename: "a" ; Section: "b"
+Filename: 'a'; Section: b
+x
+x:
+"Filename": a; Section: b
+Filename: a; Section: b ; ; c
+Source: a; Section: b
+
+== Types
+[Types]
+@@
+-- each
+Name: a; Description: b\nName: a; Description: c
+Name: a; Description: b; Flags: iscustom\nName: b; Description: c; Flags: iscustom
+Name: "a b"; Description: c
+Name: a-b; Description: c
+Name: ""; Description: c
+Name: a; Description: ""
+Name: a
+Description: a
+Name: 1a; Description: b
+Name: "a\\b"; Description: c
+Name: a; Description: {cm:x}
+Name: "é"; Description: c
+
+== Components
+[Components]
+@@
+-- each
+Name: a; Description: a; Types: full
+Name: a; Description: a; Types: full compact custom
+Name: a; Description: a; Types: nope
+Name: a\\b; Description: b
+Name: a; Description: a\nName: a\\b\\c; Description: c
+Name: a; Description: a\nName: a; Description: c
+Name: a; Description: a\nName: c\\b; Description: c
+Name: "a b"; Description: c
+Name: "a/b"; Description: c
+Name: a\\; Description: c
+Name: \\a; Description: c
+Name: a; Description: a; ExtraDiskSpaceRequired: 5
+Name: a; Description: a; ExtraDiskSpaceRequired: x
+Name: a; Description: a; ExtraDiskSpaceRequired: -1
+Name: a; Description: a; ExtraDiskSpaceRequired: 9223372036854775807
+Name: a; Description: a; ExtraDiskSpaceRequired: ""
+Name: 1; Description: c
+Name: not; Description: c
+Name: a.b; Description: c
+Name: a\\b\\c\\d\\e\\f; Description: c
+
+== Tasks
+[Tasks]
+@@
+-- each
+Name: a; Description: a; GroupDescription: g
+Name: a; Description: a; GroupDescription: ""
+Name: a\\b; Description: b
+Name: a; Description: a\nName: a\\b; Description: b\nName: a\\b\\c; Description: c
+Name: a; Description: a\nName: a\\b\\c; Description: c
+Name: a; Description: a\nName: a; Description: c
+Name: "a""b"; Description: c
+Name: a; Description: a; Components: nope
+Name: "é"; Description: c
+
+== Icons
+[Icons]
+@@
+-- each
+Name: a; Filename: b
+Name: \\a; Filename: b
+Name: {group}; Filename: b
+Name: {group}\\a; Filename: b; HotKey: "@"
+Name: {group}\\a; Filename: b; IconIndex: x
+Name: {group}\\a; Filename: b; IconIndex: -1
+Name: {group}\\a; Filename: b; IconIndex: ""
+Name: {group}\\a; Filename: b; IconIndex: 5; IconFilename: c
+Name: {group}\\a; Filename: b; WorkingDir: "a""b"
+Name: {group}\\a; Filename: b; Parameters: "a""b"
+Name: {group}\\a; Filename: b; AppUserModelToastActivatorCLSID: x
+Name: {group}\\a; Filename: b; AppUserModelToastActivatorCLSID: "{{00000000-0000-0000-0000-000000000001}"
+Name: {group}\\a; Filename: b; AppUserModelToastActivatorCLSID: 00000000-0000-0000-0000-000000000001
+Name: {userdesktop}\\a; Filename: b
+Name: {commondesktop}\\a; Filename: {pf}\\b
+Name: {autodesktop}\\a; Filename: b; IconFilename: "x""y"
+
+== Icons hotkeys
+[Icons]
+Name: {group}\a; Filename: b; HotKey: "@@"
+-- each
+a
+A
+ctrl+a
+Ctrl+Alt+K
+ctrl+ctrl+a
+alt
+shift+f1
+f12
+f13
+f24
+f25
+ctrl+shift+alt+x
+ctrl-
+ctrl+
++a
+num1
+numlock
+space
+esc
+del
+ins
+home
+pgup
+left
+up
+enter
+tab
+bksp
+ctrl+1
+ctrl+;
+win+a
+none
+ctrl + a
+
+== Registry
+[Registry]
+@@
+-- each
+Root: x; Subkey: a
+Root: HKCU64; Subkey: a
+Root: HKLM32; Subkey: a
+Root: HKCU16; Subkey: a
+Root: HKPD; Subkey: a
+Root: hkcu; Subkey: a
+Root: HKA; Subkey: a
+Root: HKCR; Subkey: a
+Root: HKU; Subkey: a
+Root: HKCC; Subkey: a
+Root: HKEY_LOCAL_MACHINE; Subkey: a
+Root: ""; Subkey: a
+Root: HKCU; Subkey: \\a
+Root: HKCU; Subkey: ""
+Root: HKCU; Subkey: a; ValueName: b
+Root: HKCU; Subkey: a; ValueData: b
+Root: HKCU; Subkey: a; ValueType: ""
+Root: HKCU; Subkey: a; ValueType: none; ValueName: x
+Root: HKCU; Subkey: SOFTWARE; Flags: uninsdeletekey
+Root: HKLM; Subkey: SOFTWARE\\Microsoft; Flags: deletekey
+Root: HKCR; Subkey: CLSID; Flags: uninsdeletekey
+Root: HKLM; Subkey: "SYSTEM"; Flags: uninsdeletekeyifempty
+Root: HKCU; Subkey: SOFTWARE\\; Flags: uninsdeletekey
+
+== Registry values
+[Registry]
+Root: HKCU; Subkey: a; ValueType: @@; ValueName: v; ValueData: "%%"
+-- each
+none
+string
+expandsz
+multisz
+dword
+qword
+binary
+STRING
+x
+-- across
+
+0
+1
+-1
+$FF
+$FFFFFFFF
+$100000000
+4294967295
+4294967296
+-2147483648
+-2147483649
+18446744073709551615
+18446744073709551616
+-9223372036854775808
+0x1
+abc
+ab cd
+1 2
+abcd
+gg
+a
+00 ff 1
+{olddata}{break}x
+a{break}b
+"" ""
+%PATH%
+
+== Delete
+[InstallDelete]
+@@
+-- each
+Type: files; Name: a
+Type: FILES; Name: a
+Type: x; Name: a
+Type: ; Name: a
+Type: filesandordirs; Name: ""
+Type: dirifempty
+Name: a
+Type: files; Name: "a""b"
+Type: files; Name: {app}\\*
+
+== Run
+[Run]
+@@
+-- each
+Filename: a; RunOnceId: b
+Filename: a; Verb: open
+Filename: a; Verb: ""; Flags: shellexec
+Filename: a; Verb: open; Flags: shellexec
+Filename: a; Description: b
+Filename: a; Description: b; Flags: postinstall
+Filename: a; Flags: unchecked
+Filename: a; StatusMsg: b; Flags: postinstall
+Filename: a; WorkingDir: "x""y"
+Filename: a; OnLog: P
+Filename: a; OnLog: P; Flags: logoutput\n[Code]\nprocedure P(const S: String; const Error, FirstLine: Boolean); begin end;
+Filename: a; OnLog: P; Flags: logoutput\n[Code]\nprocedure P(S: String); begin end;
+Filename: a; OnLog: ""; Flags: logoutput
+Filename: "a""b"
+Filename: ""
+Filename: a; Flags: shellexec runasoriginaluser
+Filename: a; Flags: shellexec 32bit
+Filename: a; Flags: shellexec logoutput
+
+== UninstallRun
+[UninstallRun]
+@@
+-- each
+Filename: a
+Filename: a; RunOnceId: ""
+Filename: a; Description: b; RunOnceId: c
+Filename: a; StatusMsg: b; RunOnceId: c
+Filename: a; Verb: open; Flags: shellexec; RunOnceId: c
+Filename: a; RunOnceId: a\nFilename: a; RunOnceId: a
+Filename: a; OnLog: P; RunOnceId: c
+Filename: a\nFilename: b
+
+== INI
+[INI]
+@@
+-- each
+Filename: ""; Section: a; Key: b
+Filename: ""; Section: a
+Filename: a; Section: ""
+Filename: a; Section: b; Key: c
+Filename: a; Section: b; String: c
+Filename: a; Section: b; Flags: createkeyifdoesntexist
+Filename: a; Section: b; Flags: uninsdeleteentry
+Filename: a; Section: b; Key: k; Flags: uninsdeletesection uninsdeleteentry
+
+== Files
+[Files]
+@@
+-- each
+Source: nope.txt; DestDir: x
+Source: nope*.txt; DestDir: x
+Source: nope*; DestDir: x; Flags: skipifsourcedoesntexist
+Source: *; DestDir: x
+Source: *.txt; DestDir: x
+Source: *.txt; DestDir: x; Excludes: a.txt
+Source: *; DestDir: x; Flags: recursesubdirs
+Source: *; DestDir: x; Flags: recursesubdirs; Excludes: "\\d"
+Source: *; DestDir: x; Flags: recursesubdirs; Excludes: "e\\*, *.ttf"
+Source: *; DestDir: x; Flags: recursesubdirs createallsubdirs; Excludes: "*.txt"
+Source: "d\\*"; DestDir: x; Flags: createallsubdirs recursesubdirs
+Source: d; DestDir: x
+Source: "d\\"; DestDir: x
+Source: "?.txt"; DestDir: x
+Source: "a*.*"; DestDir: x
+Source: "*.*"; DestDir: x
+Source: a.txt
+Source: a.txt; DestDir: ""
+Source: a.txt; DestDir: x; DestName: y
+Source: a.txt; DestDir: x; DestName: y\\z
+Source: *.txt; DestDir: x; DestName: y
+Source: a.txt; Flags: dontcopy
+Source: a.txt; Flags: dontcopy; DestName: b
+Source: *.txt; Flags: dontcopy
+Source: a.txt; DestDir: x; Flags: dontcopy
+Source: a.txt; DestDir: x; CopyMode: normal
+Source: a.txt; DestDir: x; CopyMode: alwaysoverwrite
+Source: a.txt; DestDir: x; CopyMode: onlyifdoesntexist
+Source: a.txt; DestDir: x; CopyMode: alwaysskipifsameorolder
+Source: a.txt; DestDir: x; CopyMode: dontcopy
+Source: a.txt; DestDir: x; CopyMode: x
+Source: a.txt; DestDir: x; Flags: external
+Source: "{src}\\a.txt"; DestDir: x
+Source: "{src}\\a.txt"; DestDir: x; Flags: external
+Source: "{tmp}\\*"; DestDir: x; Flags: external recursesubdirs; ExternalSize: 5
+Source: a.txt; DestDir: x; ExternalSize: 5
+Source: "{src}\\a"; DestDir: x; Flags: external; ExternalSize: x
+Source: "{src}\\a"; DestDir: x; Flags: external; Excludes: b
+Source: "{src}\\a*"; DestDir: x; Flags: external; Excludes: b
+Source: g.dll; DestDir: {sys}; Flags: regserver
+Source: g.dll; DestDir: x; Flags: regserver
+Source: g.dll; DestDir: {sys}; Flags: sharedfile
+Source: g.dll; DestDir: {syswow64}; Flags: sharedfile
+Source: g.dll; DestDir: {sys}; Flags: ignoreversion
+Source: h.ttf; DestDir: {autofonts}; FontInstall: h
+Source: h.ttf; DestDir: x; FontInstall: ""
+Source: h.ttf; DestDir: x; FontInstall: "a""b"
+Source: a.txt; DestDir: x; Flags: fontisnttruetype
+Source: a.txt; DestDir: x; StrongAssemblyName: y
+Source: g.dll; DestDir: x; StrongAssemblyName: "a, b"; Flags: gacinstall
+Source: a.txt; DestDir: x; Hash: abc
+Source: a.txt; DestDir: x; Hash: 0000000000000000000000000000000000000000000000000000000000000000
+Source: a.txt; DestDir: x; Hash: gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+Source: a.txt; DestDir: x; Hash: 73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac
+Source: "https://x/y"; DestDir: x
+Source: "https://x/y"; DestDir: x; Flags: external download
+Source: "https://x/y"; DestDir: x; DestName: z; Flags: external download; ExternalSize: 5
+Source: "https://x/y"; DestDir: x; DestName: z; Flags: external download
+Source: "https://x/y"; DestName: z; DestDir: x; Flags: external download ignoreversion; ExternalSize: 5; Hash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Source: "{src}\\a.7z"; DestDir: x; Flags: external extractarchive
+Source: "{src}\\a.7z"; DestDir: x; Flags: external extractarchive recursesubdirs ignoreversion
+Source: "{src}\\a.7z"; DestDir: x; Flags: external extractarchive recursesubdirs ignoreversion; ExtractArchivePassword: p
+Source: a.txt; DestDir: x; ExtractArchivePassword: p
+Source: a.txt; DestDir: x; DownloadUserName: p
+Source: "https://x/y"; DestDir: x; DestName: z; Flags: external download; ExternalSize: 5; DownloadUserName: a; DownloadPassword: b
+Source: "https://x/y"; DestDir: x; DestName: z; Flags: external download; ExternalSize: 5; DownloadISSigSource: a
+Source: a.txt; DestDir: x; ISSigAllowedKeys: a
+Source: a.txt; DestDir: x; Flags: issigverify; ISSigAllowedKeys: a
+Source: a.txt; DestDir: x\nSource: a.txt; DestDir: x
+Source: a.txt; DestDir: x\nSource: a.txt; DestDir: y; Flags: nocompression
+Source: a.txt; DestDir: x\nSource: a.txt; DestDir: y; Flags: noencryption
+Source: a.txt; DestDir: x; Flags: touch\nSource: a.txt; DestDir: y
+Source: "a"".txt"; DestDir: x
+Source: x:a.txt; DestDir: x
+Source: "compiler:nope"; DestDir: x
+Source: "compiler:Default.isl"; DestDir: x
+Source: "userdocs:nope"; DestDir: x
+Source: d\\..\\a.txt; DestDir: x
+Source: "d/c.txt"; DestDir: x
+Source: ".\\a.txt"; DestDir: x
+Source: "a.txt "; DestDir: x
+Source: a.txt; DestDir: x; Excludes: "a.txt"
+Source: a.txt; DestDir: x; Excludes: ""
+Source: "*"; DestDir: x; Excludes: "*"
+Source: "*"; DestDir: x; Excludes: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+Source: g.dll; DestDir: x; Flags: signcheck
+Source: g.dll; DestDir: x; Flags: sign
+-- file a.txt
+x
+-- file b.txt
+y
+-- file d/c.txt
+z
+-- file d/e/f.dll
+MZ
+-- file g.dll
+not a dll
+-- file h.ttf
+t
+
+== Files, unsafe names
+[Files]
+@@
+-- each
+Source: kernel32.dll; DestDir: {sys}
+Source: kernel32.dll; DestDir: {sys}; Flags: allowunsafefiles
+Source: kernel32.dll; DestDir: {sys}; Flags: ignoreversion
+Source: kernel32.dll; DestDir: {sys}; Flags: external
+Source: kernel32.dll; DestDir: {app}
+Source: kernel32.dll; DestDir: {app}; Flags: allowunsafefiles
+Source: kernel32.dll; DestDir: {app}; Flags: ignoreversion
+Source: kernel32.dll; DestDir: {app}; Flags: external
+Source: user32.dll; DestDir: {sys}
+Source: user32.dll; DestDir: {sys}; Flags: allowunsafefiles
+Source: user32.dll; DestDir: {sys}; Flags: ignoreversion
+Source: user32.dll; DestDir: {sys}; Flags: external
+Source: user32.dll; DestDir: {app}
+Source: user32.dll; DestDir: {app}; Flags: allowunsafefiles
+Source: user32.dll; DestDir: {app}; Flags: ignoreversion
+Source: user32.dll; DestDir: {app}; Flags: external
+Source: comctl32.dll; DestDir: {sys}
+Source: comctl32.dll; DestDir: {sys}; Flags: allowunsafefiles
+Source: comctl32.dll; DestDir: {sys}; Flags: ignoreversion
+Source: comctl32.dll; DestDir: {sys}; Flags: external
+Source: comctl32.dll; DestDir: {app}
+Source: comctl32.dll; DestDir: {app}; Flags: allowunsafefiles
+Source: comctl32.dll; DestDir: {app}; Flags: ignoreversion
+Source: comctl32.dll; DestDir: {app}; Flags: external
+Source: msvcrt.dll; DestDir: {sys}
+Source: msvcrt.dll; DestDir: {sys}; Flags: allowunsafefiles
+Source: msvcrt.dll; DestDir: {sys}; Flags: ignoreversion
+Source: msvcrt.dll; DestDir: {sys}; Flags: external
+Source: msvcrt.dll; DestDir: {app}
+Source: msvcrt.dll; DestDir: {app}; Flags: allowunsafefiles
+Source: msvcrt.dll; DestDir: {app}; Flags: ignoreversion
+Source: msvcrt.dll; DestDir: {app}; Flags: external
+Source: ole32.dll; DestDir: {sys}
+Source: ole32.dll; DestDir: {sys}; Flags: allowunsafefiles
+Source: ole32.dll; DestDir: {sys}; Flags: ignoreversion
+Source: ole32.dll; DestDir: {sys}; Flags: external
+Source: ole32.dll; DestDir: {app}
+Source: ole32.dll; DestDir: {app}; Flags: allowunsafefiles
+Source: ole32.dll; DestDir: {app}; Flags: ignoreversion
+Source: ole32.dll; DestDir: {app}; Flags: external
+Source: mfc42.dll; DestDir: {sys}
+Source: mfc42.dll; DestDir: {sys}; Flags: allowunsafefiles
+Source: mfc42.dll; DestDir: {sys}; Flags: ignoreversion
+Source: mfc42.dll; DestDir: {sys}; Flags: external
+Source: mfc42.dll; DestDir: {app}
+Source: mfc42.dll; DestDir: {app}; Flags: allowunsafefiles
+Source: mfc42.dll; DestDir: {app}; Flags: ignoreversion
+Source: mfc42.dll; DestDir: {app}; Flags: external
+Source: shell32.dll; DestDir: {sys}
+Source: shell32.dll; DestDir: {sys}; Flags: allowunsafefiles
+Source: shell32.dll; DestDir: {sys}; Flags: ignoreversion
+Source: shell32.dll; DestDir: {sys}; Flags: external
+Source: shell32.dll; DestDir: {app}
+Source: shell32.dll; DestDir: {app}; Flags: allowunsafefiles
+Source: shell32.dll; DestDir: {app}; Flags: ignoreversion
+Source: shell32.dll; DestDir: {app}; Flags: external
+Source: ctl3d32.dll; DestDir: {sys}
+Source: ctl3d32.dll; DestDir: {sys}; Flags: allowunsafefiles
+Source: ctl3d32.dll; DestDir: {sys}; Flags: ignoreversion
+Source: ctl3d32.dll; DestDir: {sys}; Flags: external
+Source: ctl3d32.dll; DestDir: {app}
+Source: ctl3d32.dll; DestDir: {app}; Flags: allowunsafefiles
+Source: ctl3d32.dll; DestDir: {app}; Flags: ignoreversion
+Source: ctl3d32.dll; DestDir: {app}; Flags: external
+Source: msvbvm60.dll; DestDir: {sys}
+Source: msvbvm60.dll; DestDir: {sys}; Flags: allowunsafefiles
+Source: msvbvm60.dll; DestDir: {sys}; Flags: ignoreversion
+Source: msvbvm60.dll; DestDir: {sys}; Flags: external
+Source: msvbvm60.dll; DestDir: {app}
+Source: msvbvm60.dll; DestDir: {app}; Flags: allowunsafefiles
+Source: msvbvm60.dll; DestDir: {app}; Flags: ignoreversion
+Source: msvbvm60.dll; DestDir: {app}; Flags: external
+Source: x.ocx; DestDir: {sys}
+Source: x.ocx; DestDir: {sys}; Flags: allowunsafefiles
+Source: x.ocx; DestDir: {sys}; Flags: ignoreversion
+Source: x.ocx; DestDir: {sys}; Flags: external
+Source: x.ocx; DestDir: {app}
+Source: x.ocx; DestDir: {app}; Flags: allowunsafefiles
+Source: x.ocx; DestDir: {app}; Flags: ignoreversion
+Source: x.ocx; DestDir: {app}; Flags: external
+-- file kernel32.dll
+x
+-- file user32.dll
+x
+-- file comctl32.dll
+x
+-- file msvcrt.dll
+x
+-- file ole32.dll
+x
+-- file mfc42.dll
+x
+-- file shell32.dll
+x
+-- file ctl3d32.dll
+x
+-- file msvbvm60.dll
+x
+-- file x.ocx
+x
+
+== ISSigKeys
+[ISSigKeys]
+@@
+-- each
+Name: k
+Name: "a b"; KeyFile: x
+Name: k; KeyFile: nope
+Name: k; KeyFile: k.ispublickey
+Name: k; KeyFile: bad.ispublickey
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Name: k; PublicX: x; PublicY: y
+Name: k; KeyFile: nope; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Name: k; KeyID: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; KeyID: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; KeyID: x
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; Group: "a b"
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; Group: "a-b"
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; RuntimeID: r
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; RuntimeID: "r s"
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nName: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; RuntimeID: r\nName: l; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; RuntimeID: r
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n[Files]\nSource: a.txt; DestDir: x; Flags: issigverify
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n[Files]\nSource: b.txt; DestDir: x; Flags: issigverify; ISSigAllowedKeys: k
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n[Files]\nSource: b.txt; DestDir: x; Flags: issigverify; ISSigAllowedKeys: z
+Name: k; PublicX: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; PublicY: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n[Files]\nSource: b.txt; DestDir: x; Flags: issigverify; Hash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+-- file a.txt
+x
+-- file a.txt.issig
+format issig-v1
+-- file b.txt
+x
+-- file bad.ispublickey
+x
+-- file k.ispublickey
+format issig-public-key
+key-id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+public-x aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+public-y aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

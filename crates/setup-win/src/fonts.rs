@@ -30,6 +30,10 @@ pub struct Font<'a> {
     pub is_bold: bool,
     /// Whether it is slanted.
     pub is_italic: bool,
+    /// Whether it is underlined.
+    pub is_underlined: bool,
+    /// Whether it is struck out.
+    pub is_struck_out: bool,
 }
 
 /// The screen, as far as texts are measured on it.
@@ -49,32 +53,40 @@ impl Drop for Screen {
     }
 }
 
-/// Uses a font for as long as `measure` runs.
-fn with_font<Value>(font: Font<'_>, measure: impl FnOnce(HDC) -> Value) -> Value {
-    let screen = Screen::new();
+/// Creates a font, which the caller deletes.
+pub(crate) fn create(font: Font<'_>) -> HFONT {
     let name = wide_zero(font.name);
     let weight = match font.is_bold {
         true => FW_BOLD,
         false => FW_NORMAL,
     };
-    // SAFETY: the name ends with a zero. The font is not selected any more when it is deleted.
+    // SAFETY: the name ends with a zero.
     unsafe {
-        let handle: HFONT = CreateFontW(
+        CreateFontW(
             -font.height,
             0,
             0,
             0,
             weight as i32,
             font.is_italic.into(),
-            0,
-            0,
+            font.is_underlined.into(),
+            font.is_struck_out.into(),
             DEFAULT_CHARSET.into(),
             OUT_DEFAULT_PRECIS.into(),
             CLIP_DEFAULT_PRECIS.into(),
             DEFAULT_QUALITY.into(),
             FF_DONTCARE.into(),
             name.as_ptr(),
-        );
+        )
+    }
+}
+
+/// Uses a font for as long as `measure` runs.
+fn with_font<Value>(font: Font<'_>, measure: impl FnOnce(HDC) -> Value) -> Value {
+    let screen = Screen::new();
+    let handle = create(font);
+    // SAFETY: the font is not selected any more when it is deleted.
+    unsafe {
         let before = SelectObject(screen.0, handle);
         let value = measure(screen.0);
         SelectObject(screen.0, before);

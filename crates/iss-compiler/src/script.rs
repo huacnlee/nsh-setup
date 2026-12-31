@@ -10,7 +10,7 @@ use ispp::{ErrorKind, Event};
 use iss::text::trim;
 
 use crate::{
-    compiler::{Compiler, Progress},
+    compiler::{Compiler, IncludedFile, Progress},
     encoding,
     error::{Failure, Position, Result, abort, message},
     path,
@@ -162,13 +162,30 @@ impl<'h> Compiler<'h> {
             }
         }
         let host = &mut *self.host;
+        let included_files = &mut self.included_files;
         let mut environment = ispp::StdHost::with_handler(|event| match event {
             Event::Message(message) => host.status(
                 &message!(STATUS_PREPROCESSOR_STATUS, message.text),
                 message.warning,
             ),
-            Event::ReadingFile(file) => host.status(&message!(STATUS_READING_IN_FILE, file), false),
-            _ => host.progress(Progress::default()),
+            Event::ReadingFile(file) => {
+                let file = file.to_owned();
+                if !host.status(&message!(STATUS_READING_IN_FILE, file), false) {
+                    return false;
+                }
+                let modified =
+                    std::fs::metadata(path::on_disk(&file)).and_then(|data| data.modified());
+                included_files.push(IncludedFile {
+                    path: file,
+                    modified: modified.ok(),
+                });
+                true
+            }
+            _ => {
+                // The preprocessor only stops at a message.
+                host.progress(Progress::default());
+                true
+            }
         });
         let result = ispp::preprocess(&self.settings.script, &options, &mut environment);
         let output = match result {
@@ -196,17 +213,19 @@ impl<'h> Compiler<'h> {
             },
         });
         let lines = lines.collect();
-        self.preprocessed = Some(output);
         if passed {
+            self.preprocessed = Some(output);
             Ok(lines)
         } else {
+            output.delete_temp_files(&mut environment);
             Err(Failure::Aborted)
         }
     }
 
     fn read_messages_file(&mut self, file: &str, code_page: u16) -> Result<Vec<Line>> {
         let read = || -> Result<Vec<String>> {
-            let data = std::fs::read(path::on_disk(file)).map_err(|error| error.to_string())?;
+            let data =
+                std::fs::read(path::on_disk(file)).map_err(|error| ispp::system_message(&error))?;
             let text = encoding::decode_script(&data, code_page).ok_or(
                 "No mapping for the Unicode character exists in the target multi-byte code page.",
             )?;
@@ -245,7 +264,7 @@ impl<'h> Compiler<'h> {
     ) -> Result<Vec<u8>> {
         let data = match std::fs::read(path::on_disk(file)) {
             Ok(data) => data,
-            Err(error) => abort!(READ_ERROR, file, error),
+            Err(error) => abort!(READ_ERROR, file, ispp::system_message(&error)),
         };
         let code_page = language
             .and_then(|index| self.language_codes.get(index))

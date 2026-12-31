@@ -274,6 +274,23 @@ pub fn wildcard_match(text: &str, pattern: &str) -> bool {
     pattern[p..].iter().all(|&c| c == '*')
 }
 
+/// Ends a sentence that has no end.
+pub fn add_period(text: &str) -> String {
+    let ends = |last: char| {
+        matches!(last,
+            '\0'..='\u{1f}' | '!' | '.' | '?' | '\u{589}' | '\u{61f}' | '\u{6d4}'
+            | '\u{964}'..='\u{965}'
+            // Thai and Lao sentences do not end with a full stop.
+            | '\u{e00}'..='\u{eff}'
+            | '\u{104a}'..='\u{104b}' | '\u{1362}' | '\u{1367}' | '\u{17d4}'..='\u{17d5}'
+            | '\u{17da}' | '\u{3002}' | '\u{ff01}' | '\u{ff0e}' | '\u{ff1f}')
+    };
+    match text.chars().last() {
+        Some(last) if !ends(last) => format!("{text}."),
+        _ => text.to_owned(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

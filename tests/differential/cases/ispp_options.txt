@@ -1,0 +1,617 @@
+Options for the preprocessor.
+
+== option 1
+-- raw
+-- preprocess
+-- option ISPP:Options=vc
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 2
+-- raw
+-- preprocess
+-- option ISPP:Options=x
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 3
+-- raw
+-- preprocess
+-- option ISPP:Options=$v+,-c
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 4
+-- raw
+-- preprocess
+-- option ISPP:Definitions=x=5\1
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 5
+-- raw
+-- preprocess
+-- option ISPP:Definitions=x
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 6
+-- raw
+-- preprocess
+-- option ISPP:Definitions=x=5\1y=6
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 7
+-- raw
+-- preprocess
+-- option ISPP:Definitions=x=5;y=6
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 8
+-- raw
+-- preprocess
+-- option ISPP:Definitions=x="a"
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 9
+-- raw
+-- preprocess
+-- option ISPP:Definitions==5
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 10
+-- raw
+-- preprocess
+-- option ISPP:Definitions=1x=5
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 11
+-- raw
+-- preprocess
+-- option ISPP:Definitions=
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 12
+-- raw
+-- preprocess
+-- option ISPP:IncludePath=d
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 13
+-- raw
+-- preprocess
+-- option ISPP:IncludePath=nope;d
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 14
+-- raw
+-- preprocess
+-- option ISPP:IncludeFiles=a.txt
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 15
+-- raw
+-- preprocess
+-- option ISPP:IncludeFiles=nope
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 16
+-- raw
+-- preprocess
+-- option ISPP:InlineStart=<%
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 17
+-- raw
+-- preprocess
+-- option ISPP:InlineEnd=%>
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 18
+-- raw
+-- preprocess
+-- option ISPP:InlineStart=
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 19
+-- raw
+-- preprocess
+-- option ISPP:SpanSymbol=_
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 20
+-- raw
+-- preprocess
+-- option ISPP:SpanSymbol=ab
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 21
+-- raw
+-- preprocess
+-- option ISPP:ParserOptions=p-
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 22
+-- raw
+-- preprocess
+-- option ISPP:ParserOptions=u+
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 23
+-- raw
+-- preprocess
+-- option ISPP:VerboseLevel=9
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 24
+-- raw
+-- preprocess
+-- option ISPP:VerboseLevel=x
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 25
+-- raw
+-- preprocess
+-- option ISPP:Bogus=1
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 26
+-- raw
+-- preprocess
+-- option ISPP:=
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 27
+-- raw
+-- preprocess
+-- option ispp:definitions=x=5
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a
+
+== option 28
+-- raw
+-- preprocess
+-- option PreprocessOnly=1
+#ifdef x
+x is {#x} {#TypeOf(x)}
+#endif
+#ifdef y
+y is {#y}
+#endif
+{#__INCLUDE__} {#"a\\b"} <%1%> {#1}
+#include <c.txt>
+a _
+b \
+c
+-- file c.txt
+root
+-- file d/c.txt
+in d
+-- file a.txt
+an a

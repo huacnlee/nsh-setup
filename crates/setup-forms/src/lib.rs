@@ -55,8 +55,8 @@ pub mod images {
 }
 
 pub use control::{
-    Align, Anchors, Control, Data, Folder, Folders, Font, ImageBox, Kind, ListBox, ProgressState,
-    Rect, Weight,
+    Align, Alignment, Anchors, Control, Data, Folder, Folders, Font, ImageBox, Kind, LetterCase,
+    ListBox, Look, ProgressState, Rect, Selection, Shape, Weight,
 };
 pub use dialogs::{DiskForm, FolderForm, LanguageForm, SharedFileForm, modal_result};
 pub use input::Input;

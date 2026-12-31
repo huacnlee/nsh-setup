@@ -79,6 +79,9 @@ fn native(path: &str) -> String {
 
 /// Makes a path absolute, and resolves `.` and `..` in it.
 pub(crate) fn expand(path: &str) -> String {
+    if path.is_empty() {
+        return String::new();
+    }
     let path = native(path);
     if cfg!(windows) {
         return std::path::absolute(&path).map_or(path, |p| p.to_string_lossy().into_owned());

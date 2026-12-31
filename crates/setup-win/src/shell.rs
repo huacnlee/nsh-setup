@@ -16,8 +16,9 @@ use windows::{
         },
         System::{
             Com::{
-                CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
-                CoTaskMemFree, IPersistFile, StructuredStorage::PROPVARIANT,
+                CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance,
+                CoFreeUnusedLibraries, CoInitializeEx, CoTaskMemFree, IPersistFile,
+                StructuredStorage::PROPVARIANT,
             },
             Ole::{LoadTypeLib, RegisterTypeLib, UnRegisterTypeLib},
         },
@@ -29,7 +30,7 @@ use windows::{
             WindowsAndMessaging::SHOW_WINDOW_CMD,
         },
     },
-    core::{GUID, HRESULT, Interface, PCWSTR},
+    core::{GUID, Interface, PCWSTR},
 };
 use windows_sys::Win32::{
     Graphics::Gdi::{AddFontResourceW, RemoveFontResourceW},
@@ -44,9 +45,7 @@ use windows_sys::Win32::{
 };
 
 use crate::{
-    files,
-    messages::Window,
-    system,
+    files, system,
     text::{from_pointer, from_wide, wide_zero},
 };
 
@@ -380,17 +379,17 @@ pub fn unregister_type_library(file: &str) -> Result<(), ComError> {
     }
 }
 
-/// Unpins a shortcut from the start menu and the taskbar.
-pub fn unpin(file: &str) {
+/// Unpins a shortcut from the start menu and the taskbar. Returns false when Windows did not do it.
+pub fn unpin(file: &str) -> bool {
     // SAFETY: the text ends with a zero, and the objects are released with their values.
     unsafe {
         let item: windows::core::Result<IShellItem> =
             SHCreateItemFromParsingName(PCWSTR(wide_zero(file).as_ptr()), None);
         let list: windows::core::Result<IStartMenuPinnedList> =
             CoCreateInstance(&StartMenuPin, None, CLSCTX_INPROC_SERVER);
-        if let (Ok(item), Ok(list)) = (item, list) {
-            // A shortcut that was not pinned is as good as unpinned.
-            let _: Result<(), _> = list.RemoveFromList(&item).map_err(|_| HRESULT(0));
+        match (item, list) {
+            (Ok(item), Ok(list)) => list.RemoveFromList(&item).is_ok(),
+            _ => true,
         }
     }
 }
@@ -416,55 +415,19 @@ pub fn display_name(path: &str) -> Option<String> {
         .filter(|name| !name.is_empty())
 }
 
-/// Asks for a directory in a window of Windows. `directory` is selected at first.
-pub fn browse_for_folder(owner: Window, text: &str, directory: &str) -> Option<String> {
-    use windows_sys::Win32::{
-        Foundation::{HWND, LPARAM},
-        UI::{
-            Shell::{
-                BFFM_INITIALIZED, BFFM_SETSELECTIONW, BIF_NEWDIALOGSTYLE, BIF_RETURNONLYFSDIRS,
-                BROWSEINFOW, SHBrowseForFolderW, SHGetPathFromIDListW,
-            },
-            WindowsAndMessaging::SendMessageW,
-        },
-    };
-    unsafe extern "system" fn select(
-        window: HWND,
-        message: u32,
-        _: LPARAM,
-        directory: LPARAM,
-    ) -> i32 {
-        const IS_PATH: usize = 1;
-        if message == BFFM_INITIALIZED && directory != 0 {
-            // SAFETY: the text outlives the window.
-            unsafe { SendMessageW(window, BFFM_SETSELECTIONW, IS_PATH, directory) };
-        }
-        0
-    }
-    let (text, first) = (wide_zero(text), wide_zero(directory));
-    let mut name = [0; 260];
+/// The path of a folder by its old number and flags, or the code of the failure.
+pub fn folder_path(number: i32) -> Result<String, i32> {
     let mut path = [0; 260];
-    // SAFETY: the texts end with a zero and outlive the call. The buffers are as long as Windows wants. The list is
-    // freed once.
-    unsafe {
-        let info = BROWSEINFOW {
-            hwndOwner: owner.handle(),
-            pszDisplayName: name.as_mut_ptr(),
-            lpszTitle: text.as_ptr(),
-            ulFlags: BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE,
-            lpfn: Some(select),
-            lParam: match directory {
-                "" => 0,
-                _ => first.as_ptr() as LPARAM,
-            },
-            ..BROWSEINFOW::default()
-        };
-        let list = SHBrowseForFolderW(&raw const info);
-        if list.is_null() {
-            return None;
-        }
-        let is_path = SHGetPathFromIDListW(list, path.as_mut_ptr()) != 0;
-        CoTaskMemFree(Some(list.cast()));
-        is_path.then(|| from_wide(&path))
+    // SAFETY: there is room for the longest path that the function returns.
+    let result = unsafe { SHGetFolderPathW(null_mut(), number, null_mut(), 0, path.as_mut_ptr()) };
+    match result {
+        0 => Ok(from_wide(&path)),
+        code => Err(code),
     }
+}
+
+/// Unloads the libraries of objects that are not used anymore.
+pub fn free_unused_libraries() {
+    // SAFETY: the function has no conditions.
+    unsafe { CoFreeUnusedLibraries() };
 }

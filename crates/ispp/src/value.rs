@@ -61,7 +61,7 @@ impl From<std::io::Error> for Exc {
     fn from(e: std::io::Error) -> Self {
         Exc::Other {
             class: "EFileError",
-            msg: e.to_string(),
+            msg: crate::system_message(&e),
         }
     }
 }

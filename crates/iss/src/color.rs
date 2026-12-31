@@ -4,12 +4,12 @@
 
 //! Colors, as the values of Delphi's `TColor`: `$00BBGGRR`, or a system color.
 
-use iss::number::str_to_int;
+use crate::number::str_to_int;
 
 /// No color.
-pub(crate) const NONE: i32 = 0x1fff_ffff;
+pub const NONE: i32 = 0x1fff_ffff;
 /// The background of windows.
-pub(crate) const WINDOW: i32 = system(5);
+pub const WINDOW: i32 = system(5);
 
 const fn system(index: i32) -> i32 {
     0xff00_0000_u32 as i32 | index
@@ -89,6 +89,7 @@ const NAMED: &[(&str, i32)] = &[
     ("lavender", 0xe6e6fa),
     ("lavenderblush", 0xfff0f5),
     ("lawngreen", 0x7cfc00),
+    ("legacyskyblue", 0xa6caf0),
     ("lemonchiffon", 0xfffacd),
     ("lightblue", 0xadd8e6),
     ("lightcoral", 0xf08080),
@@ -211,19 +212,14 @@ const SYSTEM: &[(&str, i32)] = &[
 ];
 
 /// Reads a color: a name with or without `cl`, `#rrggbb`, `#rgb`, or a number such as `$bbggrr`.
-pub(crate) fn parse(text: &str) -> Option<i32> {
+#[must_use]
+pub fn parse(text: &str) -> Option<i32> {
     let lower = text.to_ascii_lowercase();
     let name = lower.strip_prefix("cl").unwrap_or(&lower);
     if name == "none" {
         return Some(NONE);
     }
     if let Ok(at) = NAMED.binary_search_by_key(&name, |(name, _)| name) {
-        return Some(rgb(NAMED[at].1));
-    }
-    let web = name
-        .strip_prefix("web")
-        .and_then(|name| NAMED.binary_search_by_key(&name, |(name, _)| name).ok());
-    if let Some(at) = web.filter(|_| lower.starts_with("cl")) {
         return Some(rgb(NAMED[at].1));
     }
     if let Some((_, index)) = SYSTEM.iter().find(|(system, _)| *system == name) {
@@ -236,9 +232,9 @@ pub(crate) fn parse(text: &str) -> Option<i32> {
         let value = i32::from_str_radix(digits, 16).ok()?;
         return match digits.len() {
             6 => Some(rgb(value)),
-            3 => Some(rgb((value >> 8) * 0x11_0000
-                | (value >> 4 & 15) * 0x1100
-                | (value & 15) * 0x11)),
+            3 => Some(rgb(((value >> 8) * 0x11_0000)
+                | (((value >> 4) & 15) * 0x1100)
+                | ((value & 15) * 0x11))),
             _ => None,
         };
     }
@@ -257,7 +253,8 @@ mod tests {
         assert_eq!(parse("Red"), Some(0xff));
         assert_eq!(parse("clSkyBlue"), Some(0xebce87));
         assert_eq!(parse("clRebeccaPurple"), Some(0x993366));
-        assert_eq!(parse("clWebOrange"), Some(0x00a5ff));
+        assert_eq!(parse("clLegacySkyBlue"), Some(0xf0caa6));
+        assert_eq!(parse("clWebOrange"), None);
         assert_eq!(parse("#123456"), Some(0x563412));
         assert_eq!(parse("#abc"), Some(0xccbbaa));
         assert_eq!(parse("$563412"), Some(0x563412));

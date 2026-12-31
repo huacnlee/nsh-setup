@@ -27,6 +27,8 @@ pub enum Kind {
     /// A memo that shows RTF, and opens links.
     RichText,
     Button,
+    /// A picture that is a button.
+    BitmapButton,
     CheckBox,
     RadioButton,
     ComboBox,
@@ -197,6 +199,10 @@ pub struct ListBox {
     pub selects_many: bool,
     /// The selected items, where that can be more than one.
     pub selected: Vec<usize>,
+    /// The most letters that can be typed, or 0.
+    pub max_length: u32,
+    /// Counts how often the program set the text.
+    pub revision: u32,
 }
 
 /// A picture.
@@ -212,6 +218,90 @@ pub struct ImageBox {
     pub is_centered: bool,
     /// How much of it can be seen, up to 255.
     pub opacity: u8,
+}
+
+/// Where the text of a control starts.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[allow(missing_docs, reason = "the names say it")]
+pub enum Alignment {
+    #[default]
+    Left,
+    Right,
+    Center,
+}
+
+/// The case of what is typed.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[allow(missing_docs, reason = "the names say it")]
+pub enum LetterCase {
+    #[default]
+    Any,
+    Upper,
+    Lower,
+}
+
+/// What a bevel draws.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[allow(missing_docs, reason = "the names say it")]
+pub enum Shape {
+    #[default]
+    Box,
+    Frame,
+    TopLine,
+    BottomLine,
+    LeftLine,
+    RightLine,
+    /// Nothing.
+    Spacer,
+}
+
+/// Selected letters, counted in units of UTF-16.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Selection {
+    /// The place of the first one.
+    pub start: usize,
+    /// How many there are.
+    pub length: usize,
+    /// Counts how often the program selected something.
+    pub revision: u32,
+}
+
+/// What a picture that is a button does.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct PictureButton {
+    /// Whether the Enter key presses it.
+    pub is_default: bool,
+    /// Whether the Escape key presses it.
+    pub is_cancel: bool,
+    /// What a window that is waited for ends with when it is pressed, or 0.
+    pub modal_result: i32,
+}
+
+/// What only scripts change about a control.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Look {
+    /// The mouse pointer above it, by its number in Delphi, or 0 for the usual one.
+    pub cursor: i32,
+    /// Where its text starts.
+    pub alignment: Alignment,
+    /// Whether it has no border.
+    pub is_borderless: bool,
+    /// Whether a panel has an edge.
+    pub has_edge: bool,
+    /// The case of what is typed into it.
+    pub letter_case: LetterCase,
+    /// The selected letters of a box for text.
+    pub selection: Selection,
+    /// Whether the user changed its text.
+    pub is_modified: bool,
+    /// What a bevel draws.
+    pub shape: Shape,
+    /// Whether a label, a picture or a panel hears of clicks.
+    pub is_clickable: bool,
+    /// Whether the user can also set a check box to neither checked nor unchecked.
+    pub allows_neither: bool,
+    /// What a picture that is a button does.
+    pub button: PictureButton,
 }
 
 /// What only some controls have.
@@ -230,6 +320,20 @@ pub enum Data {
         /// Whether its close button works.
         can_close: bool,
         is_dialog: bool,
+        /// Whether the windows before it wait for it.
+        is_modal: bool,
+        /// Where it is on the screen, or nothing for the middle.
+        place: Option<(i32, i32)>,
+        /// The size that it had before the script's percentage made it larger.
+        base_size: (i32, i32),
+        /// The smallest and the largest size with its frame, or 0 for none.
+        limits: [(i32, i32); 2],
+        /// Whether its controls are mirrored when it is shown.
+        flips: bool,
+        /// Whether they are.
+        is_flipped: bool,
+        /// Whether it goes to the middle of the screen when it is shown.
+        centers: bool,
         /// The control with the keyboard, as the program wants it.
         active: Option<Id>,
         /// Counts how often the program set that.
@@ -373,6 +477,8 @@ pub struct Control {
     pub anchors: Anchors,
     /// What it fills.
     pub align: Align,
+    /// Its place before it filled a part of its parent.
+    pub own_bounds: Option<Rect>,
     /// Whether it is shown, if its parent is.
     pub is_visible: bool,
     /// Whether it can be used, if its parent can.
@@ -391,6 +497,8 @@ pub struct Control {
     pub tab_order: i32,
     /// Whether the Tab key goes to it.
     pub is_tab_stop: bool,
+    /// What only scripts change.
+    pub look: Look,
     /// What only its kind has.
     pub data: Data,
 }
@@ -404,6 +512,13 @@ impl Control {
                 can_minimize: false,
                 can_close: true,
                 is_dialog: true,
+                is_modal: false,
+                place: None,
+                base_size: (0, 0),
+                limits: [(0, 0); 2],
+                flips: false,
+                is_flipped: false,
+                centers: true,
                 active: None,
                 activations: 0,
                 back_image: ImageBox::default(),
@@ -444,7 +559,7 @@ impl Control {
                 has_border: true,
                 min_item_height: 16,
             },
-            Kind::Image => Data::Image(ImageBox {
+            Kind::Image | Kind::BitmapButton => Data::Image(ImageBox {
                 opacity: 255,
                 ..ImageBox::default()
             }),
@@ -467,6 +582,7 @@ impl Control {
             bounds: Rect::default(),
             anchors: Anchors::default(),
             align: Align::None,
+            own_bounds: None,
             is_visible: true,
             is_enabled: true,
             text: String::new(),
@@ -476,6 +592,14 @@ impl Control {
             font: None,
             tab_order: -1,
             is_tab_stop: kind.takes_focus(),
+            look: Look {
+                shape: match kind {
+                    // Those of the wizard are lines.
+                    Kind::Bevel if !name.is_empty() => Shape::TopLine,
+                    _ => Shape::Box,
+                },
+                ..Look::default()
+            },
             data,
         }
     }

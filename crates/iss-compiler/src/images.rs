@@ -4,10 +4,10 @@
 
 //! The images of the wizard.
 
+use iss::color;
 use setup_format::model::DarkStyle;
 
 use crate::{
-    color,
     compiler::{Compiler, same_text, wildcards},
     error::{Result, abort, message},
     path,
@@ -191,7 +191,10 @@ impl Compiler<'_> {
 
     fn read_image_file(&mut self, file: &str) -> Result<Vec<u8>> {
         self.status(&message!(STATUS_READING_IN_FILE, file))?;
-        Ok(std::fs::read(path::on_disk(file)).map_err(|error| error.to_string())?)
+        match std::fs::read(path::on_disk(file)) {
+            Ok(data) => Ok(data),
+            Err(error) => abort!(READ_ERROR, file, ispp::system_message(&error)),
+        }
     }
 }
 

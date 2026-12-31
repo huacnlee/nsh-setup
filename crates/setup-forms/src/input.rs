@@ -5,7 +5,7 @@
 //! What the user does, and what controls do by themselves then.
 
 use crate::{
-    control::{Data, Kind},
+    control::{Data, Kind, LetterCase, Rect},
     tree::{Id, Tree},
 };
 
@@ -31,6 +31,14 @@ pub enum Input {
     Rename(Id, usize, String),
     /// A link in a label was pressed.
     Link(Id, String),
+    /// Letters were selected: the place of the first one, and how many, in units of UTF-16.
+    Selection(Id, usize, usize),
+    /// A window was moved: its place on the screen.
+    Move(Id, i32, i32),
+    /// A window got another size inside.
+    Resize(Id, i32, i32),
+    /// A window came to the front, or something else did.
+    Activate(Id, bool),
     /// A control got the keyboard.
     Focus(Id),
     /// The close button of a window was pressed.
@@ -50,6 +58,10 @@ impl Input {
             | Self::Expand(id, ..)
             | Self::Rename(id, ..)
             | Self::Link(id, _)
+            | Self::Selection(id, ..)
+            | Self::Move(id, ..)
+            | Self::Resize(id, ..)
+            | Self::Activate(id, _)
             | Self::Focus(id)
             | Self::Close(id) => *id,
         }
@@ -79,8 +91,13 @@ impl Tree {
         match input {
             Input::Click(_) => match self[id].data {
                 Data::Check(checked) if self[id].kind == Kind::CheckBox => {
-                    self[id].data = Data::Check(Some(checked != Some(true)));
+                    self[id].data = Data::Check(match checked {
+                        Some(false) if self[id].look.allows_neither => None,
+                        Some(is_checked) => Some(!is_checked),
+                        None => Some(true),
+                    });
                 }
+                Data::Check(Some(true)) => return false,
                 Data::Check(_) => self.check_radio(id),
                 _ => {}
             },
@@ -91,7 +108,24 @@ impl Tree {
                 {
                     return false;
                 }
-                self[id].text.clone_from(text);
+                // What draws the memo may end lines as it likes.
+                let text = &match self[id].kind {
+                    Kind::Memo => text.replace("\r\n", "\n").replace('\n', "\r\n"),
+                    _ => text.clone(),
+                };
+                let cased = match self[id].look.letter_case {
+                    LetterCase::Any => text.clone(),
+                    LetterCase::Upper => text.to_uppercase(),
+                    LetterCase::Lower => text.to_lowercase(),
+                };
+                match cased == *text {
+                    true => self[id].text = cased,
+                    false => self.set_edit(id, &cased),
+                }
+                self[id].look.is_modified = true;
+                if let Data::List(list) = &mut self[id].data {
+                    list.index = None;
+                }
             }
             Input::Select(_, index) => match &mut self[id].data {
                 Data::List(list) if *index < list.items.len() => {
@@ -121,6 +155,26 @@ impl Tree {
                 }
                 _ => return false,
             },
+            Input::Selection(_, start, length) => {
+                let selection = &mut self[id].look.selection;
+                (selection.start, selection.length) = (*start, *length);
+            }
+            Input::Move(_, left, top) => {
+                if let Data::Form { place, .. } = &mut self[id].data {
+                    *place = Some((*left, *top));
+                }
+            }
+            Input::Resize(_, width, height) => {
+                let bounds = Rect {
+                    width: *width,
+                    height: *height,
+                    ..self[id].bounds
+                };
+                if bounds == self[id].bounds {
+                    return false;
+                }
+                self.set_bounds(id, bounds);
+            }
             Input::Focus(_) => {
                 if let Some(form) = self.form_of(id) {
                     if let Data::Form { active, .. } = &mut self[form].data {

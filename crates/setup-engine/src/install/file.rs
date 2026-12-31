@@ -12,7 +12,9 @@ use std::{
 
 use setup_format::{
     issig::{self, PublicKey, VerifyError},
-    model::{File, FileKind, FileOptions, HeaderOptions, LocationFlags, VerificationKind},
+    model::{
+        File, FileKind, FileOptions, HeaderOptions, LocationFlags, Verification, VerificationKind,
+    },
     program,
 };
 use setup_win::{
@@ -29,6 +31,9 @@ use super::{ForAll, Installation, Registration, UninstallerFile, dirs::MakeDir};
 use crate::{
     Error, Result,
     app::{App, Cx, RETRY_SKIP_CANCEL, bits},
+    archive,
+    delphi::add_period,
+    download::{Login, Received, signature_url},
     path,
     ui::Question,
     uninstall_log::{FileFlags, Kind, SHARED_COUNT_64BIT},
@@ -44,6 +49,10 @@ enum Source<'a> {
     Packed(usize),
     /// It is copied.
     External(&'a str),
+    /// It is downloaded.
+    Download(&'a str),
+    /// It is in an archive.
+    Archive(&'a archive::Search, &'a archive::Found),
 }
 
 /// What is known about a try to install a file, for when it fails.
@@ -122,6 +131,18 @@ impl App {
         self.messages.error("SourceVerificationFailed", &[&reason])
     }
 
+    /// The keys that a file can be signed with, by their indexes. All are allowed without an index.
+    pub(crate) fn public_keys(&self, allowed: &[u32]) -> Result<Vec<PublicKey>> {
+        Ok(self
+            .setup
+            .issig_keys
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| allowed.is_empty() || allowed.contains(&(*index as u32)))
+            .map(|(_, key)| PublicKey::new(&key.public_x, &key.public_y))
+            .collect::<std::result::Result<_, _>>()?)
+    }
+
     /// Checks the signature next to a file, and returns the digest that the file must have.
     pub(crate) fn verify_signature(
         &mut self,
@@ -139,14 +160,7 @@ impl App {
                 &signature,
             ));
         };
-        let setup = self.setup.clone();
-        let keys: Vec<PublicKey> = setup
-            .issig_keys
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| allowed.is_empty() || allowed.contains(&(*index as u32)))
-            .map(|(_, key)| PublicKey::new(&key.public_x, &key.public_y))
-            .collect::<std::result::Result<_, _>>()?;
+        let keys = self.public_keys(allowed)?;
         let signed = issig::verify(issig::decode(&data), &keys).map_err(|error| {
             let (text, message) = match error {
                 VerifyError::Malformed => {
@@ -196,7 +210,7 @@ impl Cx<'_> {
         &mut self,
         source: &str,
         to: &mut fs::File,
-        verification: Option<&setup_format::model::Verification>,
+        verification: Option<&Verification>,
         size: i64,
     ) -> Result<()> {
         let mut from = open(source).map_err(|error| self.io_error("CreateFile", &error))?;
@@ -234,6 +248,59 @@ impl Cx<'_> {
             self.log("Verification successful.");
         }
         self.set_done(maximum)
+    }
+
+    /// Downloads the file of an entry. `path` is where `to` is.
+    fn download_entry(
+        &mut self,
+        file: &File,
+        url: &str,
+        to: &mut fs::File,
+        path: &str,
+        size: i64,
+    ) -> Result<()> {
+        let login = Login {
+            user: self.expand(&file.download_user_name)?,
+            password: self.expand(&file.download_password)?,
+        };
+        let maximum = self.done + size;
+        let mut last = 0;
+        let mut on_progress = |cx: &mut Cx<'_>, _: &str, received: Option<Received>| {
+            if let Some(Received { progress, .. }) = received {
+                let added = progress - last;
+                last = progress;
+                cx.set_done((cx.done + added).min(maximum))?;
+            }
+            cx.process_events().map(|()| true)
+        };
+        if file.verification.kind != VerificationKind::IsSig {
+            return self.download_file(url, &login, to, "", &file.verification, &mut on_progress);
+        }
+        let signature = format!("{path}.issig");
+        let result = (|| {
+            let mut signature_file = fs::File::options()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .share_mode(0)
+                .open(&signature)
+                .map_err(|error| self.io_error("CreateFile", &error))?;
+            let source = self.expand(&file.download_issig_source)?;
+            let source = signature_url(url, &source)?;
+            self.download_file(
+                &source,
+                &login,
+                &mut signature_file,
+                "",
+                &Verification::default(),
+                &mut |cx, _, _| cx.process_events().map(|()| true),
+            )?;
+            drop(signature_file);
+            self.download_file(url, &login, to, path, &file.verification, &mut on_progress)
+        })();
+        let _ = files::delete(&signature);
+        result
     }
 }
 
@@ -304,6 +371,7 @@ impl Installation<'_, '_> {
             labels: &[first, second],
             verification,
             right_to_left: false,
+            shield: Answer::FAILED,
         };
         let (answer, checked) = self.cx.ask(&question, Some(default));
         let keeps = answer != overwrites;
@@ -358,6 +426,8 @@ impl Installation<'_, '_> {
                     has_version.then_some(location.file_version)
                 }
                 Source::External(path) => files::version(path),
+                Source::Download(_) => return Err(self.unexpected("Download")),
+                Source::Archive(..) => return Err(self.unexpected("ExtractArchive")),
             };
             self.cx
                 .log(format!("Version of our file: {}", version_text(version)));
@@ -422,6 +492,10 @@ impl Installation<'_, '_> {
         self.make_writable(file, attempt)
     }
 
+    fn unexpected(&self, flag: &str) -> Error {
+        self.cx.internal_error(format!("Unexpected {flag} flag"))
+    }
+
     fn has_same_contents(
         &mut self,
         source: Source<'_>,
@@ -442,6 +516,8 @@ impl Installation<'_, '_> {
                     .and_then(|mut file| digest(&mut file))
                     .map_err(|error| self.cx.io_error("ReadFile", &error))?
             }
+            Source::Download(_) => return Err(self.unexpected("Download")),
+            Source::Archive(..) => return Err(self.unexpected("ExtractArchive")),
         };
         attempt.operation = Some("ErrorReadingExistingDest");
         let is_same = existing == own;
@@ -575,6 +651,20 @@ impl Installation<'_, '_> {
                 self.cx
                     .copy_file(path, &mut to, Some(&file.verification), size)
             }
+            Source::Download(url) => {
+                attempt.operation = Some("ErrorDownloading");
+                self.cx
+                    .download_entry(file, url, &mut to, &attempt.temp, size)
+            }
+            Source::Archive(search, found) => {
+                attempt.operation = Some("ErrorExtracting");
+                let maximum = done + size;
+                self.cx
+                    .extract_found(search, found.index, &to, &mut |cx, added| {
+                        cx.add_expected(added, maximum)
+                    })
+                    .and_then(|()| self.cx.set_done(maximum))
+            }
         };
         if let Err(error) = result {
             attempt.counted = false;
@@ -697,12 +787,15 @@ impl Installation<'_, '_> {
                 self.cx.redirect(is_64bit, &dest)?
             }
         };
-        let status = self.cx.messages.get("StatusExtractFiles").to_owned();
-        self.cx.ui.change().set_status(&status);
-        self.cx
-            .ui
-            .change()
-            .set_filename(&path::to_normal(&attempt.dest));
+        let status = match source {
+            Source::Download(_) => "StatusDownloadFiles",
+            _ => "StatusExtractFiles",
+        };
+        let status = self.cx.messages.get(status).to_owned();
+        let mut forms = self.cx.ui.change();
+        forms.set_status(&status);
+        forms.set_filename(&path::to_normal(&attempt.dest));
+        drop(forms);
         self.cx.log(format!("Dest filename: {}", attempt.dest));
         if is_64bit != self.cx.is_64bit_install_mode {
             self.cx
@@ -734,6 +827,8 @@ impl Installation<'_, '_> {
                 }
                 time
             }
+            Source::Download(_) => None,
+            Source::Archive(_, found) => found.item.written,
         };
         if let Some(time) = time {
             self.cx
@@ -974,7 +1069,7 @@ impl Installation<'_, '_> {
             let text = match result {
                 Ok(()) => break attempt.counted,
                 Err(Error::Abort) => return Err(Error::Abort),
-                Err(Error::Message(text)) => text,
+                Err(error) => error.sentence(),
             };
             if file.kind == FileKind::Uninstaller
                 && let Some(file) = self.new_uninstaller.take()
@@ -998,7 +1093,7 @@ impl Installation<'_, '_> {
         if !counted {
             let size = match source {
                 Source::Packed(index) => self.cx.setup.locations[index].original_size as i64,
-                Source::External(_) => size,
+                Source::External(_) | Source::Download(_) | Source::Archive(..) => size,
             };
             self.cx.add_done(size)?;
         }
@@ -1070,6 +1165,107 @@ impl Installation<'_, '_> {
         Ok(found_any)
     }
 
+    /// Opens an archive to install its files, after checking that it is the right one. The file stays open, so that nobody
+    /// changes it.
+    fn open_archive(
+        &mut self,
+        file: &File,
+        archive: &str,
+        dest: &str,
+        verified: &mut Option<fs::File>,
+    ) -> Result<(archive::Search, Option<archive::Found>)> {
+        let verification = &file.verification;
+        if verification.kind != VerificationKind::None {
+            let opened = match verified {
+                Some(opened) => opened,
+                None => verified
+                    .insert(open(archive).map_err(|error| self.cx.io_error("CreateFile", &error))?),
+            };
+            let expected = match verification.kind {
+                VerificationKind::IsSig => {
+                    self.cx
+                        .verify_signature(opened, archive, true, &verification.allowed_keys)?
+                }
+                _ => verification.hash,
+            };
+            let found = digest(opened).map_err(|error| self.cx.io_error("ReadFile", &error))?;
+            if found != expected {
+                return Err(self.cx.hash_error());
+            }
+            self.cx.log("Verification successful.");
+        }
+        let password = self.cx.expand(&file.extract_archive_password)?;
+        let recurses = file
+            .options
+            .contains(FileOptions::RECURSE_SUB_DIRS_EXTERNAL);
+        let mut search = self
+            .cx
+            .search_archive(archive, dest, &password, recurses, true)?;
+        let first = search.next_found()?;
+        Ok((search, first))
+    }
+
+    /// Installs the files of an archive. Returns false when the archive does not exist.
+    fn install_archive(
+        &mut self,
+        file: &File,
+        is_64bit: bool,
+        source: &str,
+        left: &mut i64,
+    ) -> Result<bool> {
+        if !files::file_exists(source) {
+            return Ok(false);
+        }
+        if file.options.contains(FileOptions::CUSTOM_DEST_NAME) {
+            return Err(self.cx.internal_error("Unexpected custom DestName"));
+        }
+        let dest = self.cx.expand(&file.dest_name)?;
+        let dest = self.cx.redirect(is_64bit, &dest)?;
+        self.cx.log("-- Archive entry --");
+        let mut verified = None;
+        let (mut search, mut next) = loop {
+            let text = match self.open_archive(file, source, &dest, &mut verified) {
+                Ok((search, Some(found))) => break (search, found),
+                Ok((_, None)) => {
+                    self.cx.log("Found no files to extract.");
+                    return Ok(true);
+                }
+                Err(Error::Abort) => return Err(Error::Abort),
+                Err(error) => error.sentence(),
+            };
+            let text = format!(
+                "{}\r\n\r\n{}\r\n{text}",
+                path::to_normal(source),
+                self.cx.messages.get("ErrorExtracting")
+            );
+            if self.cx.ignore_or_retry(&text, RETRY_SKIP_CANCEL)? {
+                self.cx.log("Found no files to extract.");
+                return Ok(true);
+            }
+        };
+        let excludes = excludes(file);
+        loop {
+            let place = format!("{dest}{}", next.name);
+            if next.item.is_dir {
+                if file.options.contains(FileOptions::CREATE_ALL_SUB_DIRS) {
+                    self.make_dir(&place, dir_options(file))?;
+                }
+            } else if !iss::text::is_excluded(&next.name, &excludes) {
+                // More than expected must not overflow the progress bar.
+                let size = (next.item.size.unwrap_or_default() as i64).min(*left);
+                let source = Source::Archive(&search, &next);
+                self.install_file(file, is_64bit, source, Some(&place), size)?;
+                *left -= size;
+            }
+            match search.next_found()? {
+                Some(found) => next = found,
+                None => break,
+            }
+        }
+        self.cx.log("Successfully extracted the archive.");
+        Ok(true)
+    }
+
     /// Where a file of an entry goes. The entry only has a name when `DestName` was set.
     fn external_dest(&mut self, file: &File, subdir: &str, name: &str) -> Result<String> {
         let dest = self.cx.expand(&file.dest_name)?;
@@ -1084,18 +1280,38 @@ impl Installation<'_, '_> {
         Ok(format!("{}{subdir}{own}", path::dir_with_slash(&dest)))
     }
 
+    /// Installs a file that is downloaded.
+    fn install_download(&mut self, file: &File, is_64bit: bool) -> Result<()> {
+        let options = file.options;
+        let unexpected = if options.contains(FileOptions::SKIP_IF_SOURCE_DOESNT_EXIST) {
+            "Unexpected SkipIfSourceDoesntExist flag"
+        } else if !options.contains(FileOptions::CUSTOM_DEST_NAME) {
+            "Expected CustomDestName flag"
+        } else {
+            ""
+        };
+        if !unexpected.is_empty() {
+            return Err(self.cx.internal_error(unexpected));
+        }
+        let url = self.cx.external_source(file)?;
+        let done = self.cx.done;
+        let dest = self.cx.expand(&file.dest_name)?;
+        let dest = self.cx.redirect(is_64bit, &dest)?;
+        let source = Source::Download(&url);
+        self.install_file(file, is_64bit, source, Some(&dest), file.external_size)?;
+        self.cx.set_done(done + file.external_size)
+    }
+
     /// Installs the files of an entry that the installer does not have.
     fn install_external(&mut self, file: &File, is_64bit: bool) -> Result<()> {
         let options = file.options;
-        for (option, name) in [
-            (FileOptions::DOWNLOAD, "download"),
-            (FileOptions::EXTRACT_ARCHIVE, "extractarchive"),
-        ] {
-            if options.contains(option) {
-                return Err(self
-                    .cx
-                    .internal_error(format!("The \"{name}\" flag is not implemented yet")));
+        let is_archive = options.contains(FileOptions::EXTRACT_ARCHIVE);
+        if options.contains(FileOptions::DOWNLOAD) {
+            if is_archive {
+                // It was downloaded before the installation.
+                return Err(self.unexpected("Download"));
             }
+            return self.install_download(file, is_64bit);
         }
         let source = match file.kind {
             FileKind::Uninstaller => self.cx.self_exe.clone(),
@@ -1118,9 +1334,12 @@ impl Installation<'_, '_> {
         loop {
             self.cx.set_done(done)?;
             let mut left = file.external_size;
-            if !source.is_empty() && self.install_matches(&search, "", &mut left)?
-                || options.contains(FileOptions::SKIP_IF_SOURCE_DOESNT_EXIST)
-            {
+            let found_any = match is_archive {
+                _ if source.is_empty() => false,
+                true => self.install_archive(file, is_64bit, &source, &mut left)?,
+                false => self.install_matches(&search, "", &mut left)?,
+            };
+            if found_any || options.contains(FileOptions::SKIP_IF_SOURCE_DOESNT_EXIST) {
                 break;
             }
             let messages = &self.cx.messages;
@@ -1186,23 +1405,6 @@ fn dir_options(file: &File) -> MakeDir {
         stays: file.options.contains(FileOptions::UNINS_NEVER_UNINSTALL),
         temporary: file.options.contains(FileOptions::DELETE_AFTER_INSTALL),
         ..MakeDir::default()
-    }
-}
-
-/// Ends a sentence that has no end.
-pub(crate) fn add_period(text: &str) -> String {
-    let ends = |last: char| {
-        matches!(last,
-            '\0'..='\u{1f}' | '!' | '.' | '?' | '\u{589}' | '\u{61f}' | '\u{6d4}'
-            | '\u{964}'..='\u{965}'
-            // Thai and Lao sentences do not end with a full stop.
-            | '\u{e00}'..='\u{eff}'
-            | '\u{104a}'..='\u{104b}' | '\u{1362}' | '\u{1367}' | '\u{17d4}'..='\u{17d5}'
-            | '\u{17da}' | '\u{3002}' | '\u{ff01}' | '\u{ff0e}' | '\u{ff1f}')
-    };
-    match text.chars().last() {
-        Some(last) if !ends(last) => format!("{text}."),
-        _ => text.to_owned(),
     }
 }
 

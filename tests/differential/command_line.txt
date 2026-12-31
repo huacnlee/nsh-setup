@@ -1,0 +1,246 @@
+# Command lines for ISCC, one on each line, as command_line.sh runs them. Before some, there is a mark:
+# < the standard input is a.iss    ! writes an installer, so it needs the programs of the compiler
+/?
+-?
+--help
+/? /Q
+/? --nope
+--nope /?
+--version
+-version
+/version
+--version --nope
+
+/Q
+/QP
+/E
+/MJ
+--messages-jsonl
+/O-
+/O- a.iss
+-o- a.iss
+--output=no a.iss
+--output=yes --output=no a.iss
+--output=maybe a.iss
+--output a.iss
+--Output=no a.iss
+-output=no a.iss
+/output-dir=x a.iss
+/OUTPUT-FILENAME=x a.iss
+-signtool=x=y a.iss
+-include-dirs=x a.iss
+-include=x a.iss
+-define=x a.iss
+-inline-start=x a.iss
+-inline-end=x a.iss
+-verbose=x a.iss
+a.iss /O-
+a /O-
+a.iss a.iss
+a.iss a.iss /Q
+a.iss b.iss --nope
+--nope a.iss b.iss
+"" a.iss /O-
+"a.iss" "/O-"
+a.iss /"O"-
+"a b.iss" /O-
+a" "b.iss /O-
+.\sub\..\a.iss /O-
+sub\c.iss /O-
+nope.iss /O-
+nope.iss /O- /Q
+nope.iss /O- /MJ
+nope\a.iss /O-
+sub /O-
+. /O-
+"" /O-
+/ /O-
+/ a.iss /O-
+/x a.iss
+/x a.iss /Q
+/x a.iss /MJ
+/x a.iss /Q /MJ
+-- a.iss /O-
+--- a.iss /O-
+/Q a.iss /O-
+/q a.iss /O-
+--quiet a.iss /O-
+/QP a.iss /O-
+--quiet-progress a.iss /O-
+/Qx a.iss /O-
+/Q- a.iss /O-
+bad.iss /O-
+bad.iss /O- /Q
+bad.iss /O- /QP
+bad.iss /O- /MJ
+bad.iss /O- /MJ /Q
+noline.iss /O-
+noline.iss /O- /Q
+noline.iss /O- /MJ
+include.iss /O- /Q
+include.iss /O- /MJ /Q
+warn.iss /O-
+warn.iss /O- /Q
+warn.iss /O- /QP
+warn.iss /O- /MJ
+warn.iss /O- /MJ /Q
+warn.iss /E
+warn.iss /E /MJ
+a.iss /E
+a.iss --preprocess
+a.iss /E /O+
+a.iss /E /DX=1
+error.iss /E
+error.iss /E /MJ
+error.iss /O- /Q
+emit.iss /E
+emit.iss /E /DX
+emit.iss /E /DX=
+emit.iss /E /DX=""
+emit.iss /E /DX=5
+emit.iss /E /dX=a=b
+emit.iss /E "/DX=a b"
+emit.iss /E /DX="a b"
+emit.iss /E /D"X=a b"
+emit.iss /E --define=X=q
+emit.iss /E "--define=X=a b"
+emit.iss /E /DX=1 /DX=2
+emit.iss /E /D
+emit.iss /E /D=
+emit.iss /E /D=5
+emit.iss /E "/D X = 7"
+emit.iss /E /D1=5
+emit.iss /E /DX\Y=5
+emit.iss /E /DX="C:\a b\"
+emit.iss /E /DX="C:\a b\" /DY=2
+emit.iss /E /DVer=1
+include2.iss /E
+include2.iss /E /Isub
+include2.iss /E /I
+include2.iss /E /Inope;sub
+include2.iss /E --include-dirs=sub
+include2.iss /E "/Inope" "/Isub"
+emit.iss /E /Jsub\j.iss
+emit.iss /E --include=sub\j.iss
+emit.iss /E /J"sub\j.iss"
+emit.iss /E /Jnope.iss
+emit.iss /E /J
+emit.iss /E /Jj.iss /Isub
+emit.iss /E /Jsub\j.iss /Jsub\k.iss
+emit.iss /E /$c-
+emit.iss /O- /$c-
+emit.iss /E /$e-
+emit.iss /E -$E+
+emit.iss /E /$v+
+emit.iss /O- /DX /$v+
+emit.iss /O- /DX /$v+ /V9
+emit.iss /O- /DX /$v+ /V1
+emit.iss /O- /DX /$v+ --verbose=5
+emit.iss /O- /DX /V9
+emit.iss /O- /DX /$v+ /Vx
+emit.iss /O- /DX /$v+ /V
+emit.iss /O- /DX /$v+ /V$5
+emit.iss /O- /DX /$v+ "/V 5"
+emit.iss /O- /DX /$v+ "/V5 "
+emit.iss /O- /DX /$v+ /V+5
+emit.iss /O- /DX /$v+ /V0x5
+emit.iss /O- /DX /$v+ /V-5
+emit.iss /O- /DX /$v+ /V99999999999
+emit.iss /$ /E
+emit.iss /$c /E
+emit.iss /$c= /E
+emit.iss /$1+ /E
+emit.iss /$cc+ /E
+emit.iss /$z+ /E
+emit.iss /P /E
+emit.iss /Pu /E
+emit.iss /Pu+ /E
+emit.iss /pU+ /E
+emit.iss /Pu- /E
+emit.iss /Pp- /E
+emit.iss /Ppp- /E
+emit.iss "/$c -" /E
+inline.iss /E /DX=1
+inline.iss /E /DX=1 /{#[[
+inline.iss /E /DX=1 "/{#[[" "/}]]"
+inline.iss /E /DX=1 --inline-start=[[ --inline-end=]]
+inline.iss /E /DX=1 /{# /}
+inline.iss /E /DX=1 --inline-start= --inline-end=
+/S a.iss
+/Sx a.iss
+/S= a.iss /O-
+/Sx= a.iss /O-
+/Sx=y a.iss /O-
+/Sx=y=z a.iss /O-
+--signtool a.iss
+--signtool=x a.iss
+--signtool=x=y a.iss /O-
+/Sx=y /Sx=z a.iss /O-
+sign.iss /O-
+sign.iss /O- /St=x
+sign.iss /O- /ST=x
+sign.iss /O- /St=
+sign.iss /O- "/S t=x"
+sign.iss /O- /NS
+sign.iss /O- /St=x /NI
+/NC a.iss /O-
+/NSC a.iss /O-
+/NS a.iss /O-
+/NI a.iss /O-
+--no-compression --no-signcheck --no-signing --no-ide-signtools a.iss /O-
+/NX a.iss /O-
+/N a.iss /O-
+/NCx a.iss /O-
+--no-signingx a.iss /O-
+--quiet=yes a.iss /O-
+/Oout a.iss /O-
+/O"out dir" a.iss /O-
+/Fx a.iss /O-
+/F"x y" a.iss /O-
+/Fx\y a.iss /O-
+/F a.iss /O-
+/Fx? a.iss /O-
+/F" " a.iss /O-
+--output-filename= a.iss /O-
+--output-dir= a.iss /O-
+output.iss /Q
+output.iss
+! output.iss /O+ /Q
+output.iss /O-
+noiss /O-
+utf8.iss /O- /Q
+ansi.iss /O- /Q
+utf8.iss /O- /MJ
+control.iss /O- /MJ
+utf16.iss /E
+bom.iss /E
+empty.iss /O-
+nonl.iss /E
+<- /O-
+<- /Q /O-
+<- /E
+<-- /O-
+<- a.iss /O-
+<- /MJ /O- /DBAD
+! a.iss
+! /Oout a.iss
+! /O"out dir" a.iss /Q
+! /O"%CD%\abs\" a.iss
+! /Fx a.iss
+! /F"x y" a.iss
+! /F"x.y" a.iss
+! /Fx.exe a.iss
+! --output-dir=o2 --output-filename=n a.iss /NC
+! output.iss
+! output.iss /O+
+! /QP a.iss
+! /Oa.iss a.iss
+! "/Ox*y" a.iss
+! /Oa.iss\b a.iss
+<!- /Fstdin
+! sub\c.iss
+! sub\c.iss /Orel
+! sign.iss /NS
+! sign.iss /St=nope.exe
+! sign.iss "/St=cmd /c echo $f" /NI
+! signbad.iss "/St=cmd /c exit 3"

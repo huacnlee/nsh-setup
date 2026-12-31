@@ -71,12 +71,12 @@ fn finds_support_functions_without_code() {
 #[test]
 fn reports_missing_functions_where_they_are_used() {
     let entry = "CreateAppDir=no\n[Run]\nFilename: a; Check: Missing\n";
-    let missing = "Required function or procedure 'Missing' not found";
+    let missing = "Required function or procedure 'Missing' not found.";
     assert_eq!(run("missing1", entry).unwrap_err(), (missing.to_owned(), 6));
     let code = format!("{entry}[Code]\nfunction Other: Boolean;\nbegin\n  Result := True;\nend;\n");
     assert_eq!(run("missing2", &code).unwrap_err(), (missing.to_owned(), 6));
     let procedure = format!("{entry}[Code]\nprocedure Missing;\nbegin\nend;\n");
-    let invalid = "Column 11:\r\nInvalid prototype for 'Missing'";
+    let invalid = "Column 11:\r\nInvalid prototype for 'Missing'.";
     assert_eq!(
         run("prototype", &procedure).unwrap_err(),
         (invalid.to_owned(), 8)
@@ -89,7 +89,7 @@ fn reports_errors_at_the_line_of_the_script() {
     let (message, line) = run("error", code).unwrap_err();
     assert_eq!(
         (message.as_str(), line),
-        ("Column 3:\r\nUnknown identifier 'Nope'", 8)
+        ("Column 3:\r\nUnknown identifier 'Nope'.", 8)
     );
 }
 

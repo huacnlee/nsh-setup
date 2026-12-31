@@ -164,6 +164,29 @@ pub fn read_text(text: &str) -> Vec<Paragraph> {
     lines.collect()
 }
 
+/// Reads a document in the Rich Text Format, or a plain text in Unicode or in the code page of the system.
+pub fn read_document(document: &[u8], decode: Decode<'_>) -> Vec<Paragraph> {
+    match is_rtf(document) {
+        true => read_rtf(document, decode),
+        false => read_text(&decode_text(document, decode)),
+    }
+}
+
+/// The letters of a plain text. The first bytes say whether it is in Unicode.
+pub fn decode_text(text: &[u8], decode: Decode<'_>) -> String {
+    /// The number for the code page of the system.
+    const SYSTEM: u32 = 0;
+    if let Some(units) = text.strip_prefix(b"\xff\xfe") {
+        let units = units.as_chunks().0.iter();
+        let units: Vec<u16> = units.map(|unit| u16::from_le_bytes(*unit)).collect();
+        return String::from_utf16_lossy(&units);
+    }
+    match text.strip_prefix(b"\xef\xbb\xbf") {
+        Some(text) => String::from_utf8_lossy(text).into_owned(),
+        None => decode(SYSTEM, text),
+    }
+}
+
 /// Reads a document in the Rich Text Format.
 pub fn read_rtf(document: &[u8], decode: Decode<'_>) -> Vec<Paragraph> {
     let mut reader = Reader {
@@ -459,6 +482,25 @@ impl Reader<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_plain_texts() {
+        let utf16: Vec<u8> = "\u{feff}caf\u{e9}\r\n\u{4e2d}"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        for (document, second) in [
+            (utf16.as_slice(), "\u{4e2d}"),
+            ("\u{feff}caf\u{e9}\r\n\u{4e2d}".as_bytes(), "\u{4e2d}"),
+            (b"caf\xe9\r\nend", "end"),
+        ] {
+            let texts: Vec<String> = read_document(document, &decode_latin)
+                .iter()
+                .map(Paragraph::text)
+                .collect();
+            assert_eq!(texts, ["caf\u{e9}", second]);
+        }
+    }
 
     fn read(text: &str) -> Vec<Paragraph> {
         read_rtf(text.as_bytes(), &decode_latin)

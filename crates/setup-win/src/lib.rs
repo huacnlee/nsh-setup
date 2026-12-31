@@ -8,21 +8,36 @@
 
 #![cfg(windows)]
 
+pub mod browse;
+pub mod canvas;
 pub mod dialogs;
 pub mod error;
 pub mod files;
 pub mod fonts;
+pub mod http;
 pub mod icons;
 pub mod ini;
+pub mod installer;
+pub mod library;
 pub mod messages;
+pub mod ole;
 pub mod phases;
 pub mod process;
 pub mod registry;
 pub mod restart_manager;
 pub mod security;
+pub mod seven_zip;
 pub mod shell;
 pub mod system;
 pub mod temp;
 pub mod text;
 
 pub use error::{Code, Result};
+
+/// The path of a library of Windows, so that none in another directory is loaded.
+fn path_in_system(name: &str) -> String {
+    format!(
+        r"{}\{name}",
+        system::system_directory().trim_end_matches('\\')
+    )
+}

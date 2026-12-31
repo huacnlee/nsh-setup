@@ -80,7 +80,7 @@ fn append<T: Clone>(a: &mut Rc<Vec<T>>, b: &[T]) -> Result<()> {
 /// A program with what the operations need.
 #[derive(Debug)]
 pub(crate) struct Runtime {
-    pub program: Program,
+    pub program: Rc<Program>,
     pub code_page: Cell<CodePage>,
     defaults: Vec<OnceCell<Value>>,
 }
@@ -89,7 +89,7 @@ impl Runtime {
     pub(crate) fn new(program: Program, code_page: CodePage) -> Self {
         let defaults = program.types.iter().map(|_| OnceCell::new()).collect();
         Runtime {
-            program,
+            program: Rc::new(program),
             code_page: Cell::new(code_page),
             defaults,
         }

@@ -126,6 +126,8 @@ pub struct Options {
     pub definitions: Vec<(String, Option<String>)>,
     /// Files included before the script (`/J`).
     pub include_files: Vec<String>,
+    /// Whether the option with these files does not end as it should, which is only an error after them.
+    has_open_include_files: bool,
     /// Parser options, `bp` by default.
     pub parser_options: OptionSet,
     /// Preprocessor options, `ce` by default.
@@ -162,6 +164,7 @@ impl Options {
             include_path: None,
             definitions: Vec::new(),
             include_files: Vec::new(),
+            has_open_include_files: false,
             parser_options: OptionSet(OptionSet::bit('b') | OptionSet::bit('p')),
             options: OptionSet(OptionSet::bit('c') | OptionSet::bit('e')),
             verbose_level: 0,
@@ -221,18 +224,16 @@ impl Options {
             "ISPP:IncludePath" => self.include_path = Some(value.to_owned()),
             "ISPP:Definitions" | "ISPP:IncludeFiles" => {
                 // Each item needs its terminator, the last one too
-                let Some(items) = value
-                    .strip_suffix('\u{1}')
-                    .or(value.is_empty().then_some(""))
-                else {
-                    return false;
-                };
+                let (items, rest) = value.rsplit_once('\u{1}').unwrap_or(("", value));
                 let items = items.split('\u{1}').filter(|i| !i.is_empty());
                 if name == "ISPP:IncludeFiles" {
                     self.include_files = items.map(str::to_owned).collect();
-                } else {
+                    self.has_open_include_files = !rest.is_empty();
+                } else if rest.is_empty() {
                     self.definitions.clear();
                     items.for_each(|i| self.define_arg(i));
+                } else {
+                    return false;
                 }
             }
             _ => return false,
@@ -277,12 +278,10 @@ impl Output {
         self.files.get(line.file).map_or("", String::as_str)
     }
 
-    /// The whole output, with CRLF after each line.
+    /// The whole output, with CRLF between the lines.
     pub fn text(&self) -> String {
-        self.lines
-            .iter()
-            .flat_map(|l| [l.text.as_str(), "\r\n"])
-            .collect()
+        let lines: Vec<&str> = self.lines.iter().map(|line| line.text.as_str()).collect();
+        lines.join("\r\n")
     }
 
     /// Deletes the files made by `#file` or registered with `DeleteFile`. Missing files are ignored.
@@ -378,6 +377,29 @@ pub fn preprocess_builtin(
     host: &mut dyn Host,
 ) -> Result<Output, Error> {
     builtin_preproc::run(&strutil::split_lines(source), options, host)
+}
+
+/// The message of the system for an error, as the compiler shows it.
+///
+/// Other systems than Windows have other texts, so the common ones are replaced.
+pub fn system_message(error: &std::io::Error) -> String {
+    let known = match error.kind() {
+        std::io::ErrorKind::NotFound => "The system cannot find the file specified.",
+        std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::IsADirectory => {
+            "Access is denied."
+        }
+        _ => "",
+    };
+    // An error without a code of the system only has a kind.
+    let has_text = cfg!(windows) && error.raw_os_error().is_some() || error.get_ref().is_some();
+    if !known.is_empty() && !has_text {
+        return known.to_owned();
+    }
+    let text = error.to_string();
+    match (error.raw_os_error(), text.rsplit_once(" (os error ")) {
+        (Some(_), Some((text, _))) => text.to_owned(),
+        _ => text,
+    }
 }
 
 /// Decodes a script file by the compiler's rules: UTF-8, with or without a BOM, else the system's ANSI code page.

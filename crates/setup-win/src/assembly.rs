@@ -31,6 +31,28 @@ struct Methods {
     install: unsafe extern "system" fn(*mut c_void, u32, *const u16, *const c_void) -> Hresult,
 }
 
+/// What became of an assembly that was to leave the cache.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Disposition(pub u32);
+
+impl Disposition {
+    /// It is gone.
+    pub const UNINSTALLED: Self = Self(2);
+
+    /// Its name in the documentation of Fusion.
+    pub fn name(self) -> &'static str {
+        match self.0 {
+            1 => "still in use",
+            2 => "uninstalled",
+            3 => "already uninstalled",
+            4 => "delete pending",
+            5 => "has install references",
+            6 => "reference not found",
+            _ => "unknown",
+        }
+    }
+}
+
 /// Why the cache cannot be used.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OpenError {
@@ -95,13 +117,15 @@ impl AssemblyCache {
         })
     }
 
-    /// Takes an assembly out of the cache, by its full name. An error is an `HRESULT`.
-    pub fn uninstall(&self, name: &str) -> Result<(), i32> {
+    /// Takes an assembly out of the cache, by its full name, and returns what became of it. An error is an `HRESULT`.
+    pub fn uninstall(&self, name: &str) -> Result<Disposition, i32> {
         let name = wide_zero(name);
-        // SAFETY: the name ends with a zero, and the last values may be null.
+        let mut disposition = 0;
+        // SAFETY: the name ends with a zero, the third value may be null, and there is room for the number.
         self.call(|methods, cache| unsafe {
-            (methods.uninstall)(cache, 0, name.as_ptr(), null(), null_mut())
-        })
+            (methods.uninstall)(cache, 0, name.as_ptr(), null(), &raw mut disposition)
+        })?;
+        Ok(Disposition(disposition))
     }
 }
 

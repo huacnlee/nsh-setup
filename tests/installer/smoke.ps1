@@ -117,4 +117,5 @@ Assert (Test-Path "$cached\*\NshSetupSmoke.dll") 'the assembly is in the cache'
 $log = "$Output\assembly-uninstall.log"
 Wait-Program (Start-Program "$env:ProgramFiles\Smoke Assembly\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES') $log) 'the uninstaller' $log
 for ($i = 0; $i -lt 50 -and (Test-Path "$cached\*\NshSetupSmoke.dll"); $i++) { Start-Sleep -Milliseconds 200 }
+if (Test-Path $cached) { Get-ChildItem -Recurse $cached | Write-Host; Select-String 'GAC' $log | Write-Host }
 Assert (-not (Test-Path "$cached\*\NshSetupSmoke.dll")) 'the assembly is not in the cache any more'

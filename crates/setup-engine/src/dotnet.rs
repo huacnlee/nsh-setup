@@ -6,7 +6,7 @@
 
 use setup_win::{
     Code,
-    assembly::{AssemblyCache, OpenError},
+    assembly::{AssemblyCache, Disposition, OpenError},
     files,
     registry::{Access, Key, Root, View, key_exists},
     system::Architecture,
@@ -215,9 +215,19 @@ impl App {
     }
 
     /// Takes an assembly out of the global assembly cache.
-    pub fn uninstall_assembly(&self, name: &str) -> Result<()> {
-        self.open_assembly_cache()?
+    pub fn uninstall_assembly(&mut self, name: &str) -> Result<()> {
+        let disposition = self
+            .open_assembly_cache()?
             .uninstall(name)
-            .map_err(|result| self.assembly_error("UninstallAssembly", result))
+            .map_err(|result| self.assembly_error("UninstallAssembly", result))?;
+        // This is no error, and the original does not say it.
+        if disposition != Disposition::UNINSTALLED {
+            self.log(format!(
+                "The assembly was not removed from the GAC: {} ({}).",
+                disposition.name(),
+                disposition.0
+            ));
+        }
+        Ok(())
     }
 }

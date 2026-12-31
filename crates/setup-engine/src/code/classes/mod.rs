@@ -146,8 +146,8 @@ fn missing<T>(class: &str, name: &str) -> std::result::Result<T, vm::Error> {
     Err(vm::Error::cannot_import(format!("{class}.{name}")))
 }
 
-/// Events that nothing calls yet, so that a handler would wait in vain.
-const SILENT_EVENTS: &[&str] = &[
+/// Events that not every screen tells of. Where it does not, a handler would wait in vain.
+const RARE_EVENTS: &[&str] = &[
     "ondragdrop",
     "ondragover",
     "ondropdown",
@@ -231,6 +231,21 @@ impl App {
             self.log(format!("Property {class}.{key} has no effect"));
         }
         Ok(())
+    }
+
+    /// Whether a box for lines keeps the Enter key. Only some boxes of the program do not.
+    pub(crate) fn keeps_returns(&self, id: Id) -> bool {
+        let object = self.code.objects.controls.get(&id);
+        let own = object.and_then(|object| self.code.objects.get(*object));
+        let value = own.and_then(|own| own.values.get("wantreturns")?.as_bool());
+        value.unwrap_or(true)
+    }
+
+    /// Says once in the log that a key was not changed by the script, whose control uses it already.
+    pub(crate) fn set_without_effect(&mut self, class: &'static str, event: &str) {
+        if self.code.quiet.insert((class, event.to_owned())) {
+            self.log(format!("The key that {class}.{event} sets has no effect"));
+        }
     }
 
     /// Notes a property that has no effect, for a script that reads it.
@@ -534,8 +549,13 @@ pub(super) fn set(call: &mut Call<'_>, object: ObjectRef, class: &str) -> Answer
             Value::Proc(proc) => proc,
             _ => ProcRef::Nil,
         };
-        if SILENT_EVENTS.contains(&key.as_str()) && proc != ProcRef::Nil {
-            return missing(class, call.name);
+        if RARE_EVENTS.contains(&key.as_str()) && proc != ProcRef::Nil {
+            let kind = call
+                .control_of(object)
+                .map(|id| call.read_tree(|tree| tree[id].kind));
+            if !kind.is_some_and(|kind| call.ui.get().tells(kind, &key)) {
+                return missing(class, call.name);
+            }
         }
         call.object_mut(object)?.handlers.insert(key.clone(), proc);
         if let Some(id) = call.control_of(object) {

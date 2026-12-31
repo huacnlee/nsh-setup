@@ -298,10 +298,26 @@ pub struct Look {
     pub shape: Shape,
     /// Whether a label, a picture or a panel hears of clicks.
     pub is_clickable: bool,
+    /// What else a script listens to.
+    pub hears: Hears,
     /// Whether the user can also set a check box to neither checked nor unchecked.
     pub allows_neither: bool,
     /// What a picture that is a button does.
     pub button: PictureButton,
+}
+
+/// What a script listens to, so that only this has to be told.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[allow(clippy::struct_excessive_bools, reason = "each is on its own")]
+pub struct Hears {
+    /// Keys that go down and up.
+    pub keys: bool,
+    /// Letters, before they change the text.
+    pub letters: bool,
+    /// The buttons and the moves of the mouse.
+    pub mouse: bool,
+    /// The list of a box that opens.
+    pub opening: bool,
 }
 
 /// What only some controls have.
@@ -378,6 +394,8 @@ pub enum Data {
     Text {
         /// Whether it is as large as its text.
         is_auto_size: bool,
+        /// Whether a label with links was on the screen. Its size follows the text from then on.
+        has_window: bool,
         wraps: bool,
         /// Whether `&` marks a letter for the keyboard.
         has_mnemonic: bool,
@@ -546,6 +564,7 @@ impl Control {
             },
             Kind::StaticText | Kind::LinkLabel => Data::Text {
                 is_auto_size: true,
+                has_window: false,
                 wraps: false,
                 has_mnemonic: true,
                 focus_control: None,

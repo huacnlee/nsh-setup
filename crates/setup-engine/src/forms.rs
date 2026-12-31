@@ -15,8 +15,8 @@ use std::{
 
 use setup_format::model::{AlphaFormat, DarkStyle, HeaderOptions};
 use setup_forms::{
-    Contents, Data, Font, Id, ImageBox, Input, Metrics, ProgressState, Style, Texts, Tree,
-    UninstallForm, Weight, WizardForm, images, modal_result, picture, split_mnemonic,
+    Contents, Data, Font, Id, ImageBox, Input, Kind, Metrics, ProgressState, Style, Texts, Tree,
+    UninstallForm, Weight, WizardForm, images, modal_result, picture, retyped, split_mnemonic,
 };
 use setup_win::{
     dialogs::{self, Answer},
@@ -51,6 +51,11 @@ pub trait Screen {
     fn answer(&mut self, question: &Question<'_>) -> Option<(Answer, bool)> {
         let _ = question;
         None
+    }
+
+    /// Whether it tells when an event such as `onkeydown` happens to a control. A script cannot listen to the others.
+    fn tells(&self, _kind: Kind, _event: &str) -> bool {
+        false
     }
 }
 
@@ -108,6 +113,8 @@ pub struct Forms {
     /// The window of the uninstaller.
     pub uninstaller: Option<UninstallForm>,
     screen: Option<Box<dyn Screen>>,
+    /// What was typed into a control, and what the script made of it, until the text changes.
+    typed: Option<(Id, String, String)>,
     /// What the user did while the program was busy.
     waiting: VecDeque<Input>,
     /// Whether the user pressed Cancel while the program was busy.
@@ -209,6 +216,7 @@ impl SharedForms {
             wizard: None,
             uninstaller: None,
             screen,
+            typed: None,
             waiting: VecDeque::new(),
             cancels: false,
             is_dark: false,
@@ -306,6 +314,7 @@ impl Forms {
     /// Shows the changes now.
     pub fn show(&mut self) {
         self.tree.prepare_forms();
+        self.tree.show_link_labels(&WindowsMetrics);
         if let Some(screen) = &mut self.screen {
             screen.show(&self.tree, WindowsMetrics.dpi(), self.is_dark);
         }
@@ -383,11 +392,63 @@ impl Forms {
     /// What the user did while the program was busy. The controls have done their own part of it.
     pub(crate) fn next_waiting(&mut self) -> Option<Input> {
         while let Some(input) = self.waiting.pop_front() {
-            if self.is_open(&input) && self.tree.apply(&input) {
+            if let Some(input) = self.accept(input) {
                 return Some(input);
             }
         }
         None
+    }
+
+    /// Lets a control do its own part of an input. Returns nothing if the input does not count.
+    fn accept(&mut self, mut input: Input) -> Option<Input> {
+        if !self.is_open(&input) {
+            return None;
+        }
+        if matches!(input, Input::KeyDown(..)) {
+            self.typed = None;
+        }
+        let mut place = None;
+        if let Input::Change(id, text) = &mut input
+            && let Some((_, typed, wanted)) = self.typed.take_if(|typed| typed.0 == *id)
+            && let Some(control) = self.tree.get(*id)
+        {
+            let lines = |text: &str| text.replace("\r\n", "\n");
+            let (typed, wanted) = (typed.replace('\r', "\n"), wanted.replace('\r', "\n"));
+            let before = lines(&control.text);
+            if let Some((new, start)) = retyped(&before, &lines(text), &typed, &wanted) {
+                // The program counts the two letters at the end of a line.
+                let ends = match control.kind {
+                    Kind::Memo => new
+                        .encode_utf16()
+                        .take(start)
+                        .filter(|unit| *unit == 10)
+                        .count(),
+                    _ => 0,
+                };
+                place = Some((*id, start + ends, new == before));
+                *text = new;
+            }
+        }
+        let counts = match place {
+            Some((_, _, true)) => false,
+            _ => self.tree.apply(&input),
+        };
+        if let Some((id, start, _)) = place {
+            self.tree.restore_edit(id, start);
+            self.show();
+        }
+        counts.then_some(input)
+    }
+
+    /// Whether a script can listen to an event of a control. Without a screen, nothing ever happens to one.
+    pub(crate) fn tells(&self, kind: Kind, event: &str) -> bool {
+        let screen = self.screen.as_ref();
+        screen.is_none_or(|screen| screen.tells(kind, event))
+    }
+
+    /// Notes what the script made of typed letters, for the change of the text that follows.
+    pub(crate) fn note_typed(&mut self, id: Id, typed: String, wanted: String) {
+        self.typed = Some((id, typed, wanted));
     }
 
     /// Waits for what the user does next. Controls have done their own part of it already. Returns nothing when there is
@@ -404,7 +465,7 @@ impl Forms {
                 Some(input) => input,
                 None => self.screen.as_mut()?.wait(time)?,
             };
-            if self.is_open(&input) && self.tree.apply(&input) {
+            if let Some(input) = self.accept(input) {
                 return Some(input);
             }
         }

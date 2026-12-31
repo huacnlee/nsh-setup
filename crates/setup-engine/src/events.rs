@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use pascal_script::vm::{ObjectRef, ProcRef, Value};
 use setup_format::model::HeaderOptions;
-use setup_forms::{Data, Id, Input, Kind};
+use setup_forms::{Data, Id, Input, Key, Kind, Mouse, PictureButton};
 
 use crate::{Result, app::Cx, wizard::PageId};
 
@@ -272,8 +272,132 @@ impl Cx<'_> {
                 self.fire(id, "onenter")
             }
             Input::Close(_) => self.close_form(id),
+            Input::KeyDown(_, key) => self.press_key(id, "onkeydown", *key),
+            Input::KeyUp(_, key) => self.press_key(id, "onkeyup", *key),
+            Input::Type(_, text) => self.type_letters(id, text),
+            Input::MouseDown(_, mouse) => self.use_mouse(id, "onmousedown", *mouse),
+            Input::MouseUp(_, mouse) => self.use_mouse(id, "onmouseup", *mouse),
+            Input::MouseMove(_, mouse) => self.use_mouse(id, "onmousemove", *mouse),
+            Input::Open(_) => self.fire(id, "ondropdown"),
             _ => Ok(()),
         }
+    }
+
+    /// Whether a key moves the keyboard or presses a button of the window, so that its control does not hear of it.
+    fn is_for_window(&self, id: Id, code: u16) -> bool {
+        const TAB: u16 = 9;
+        const ENTER: u16 = 13;
+        const ESCAPE: u16 = 27;
+        let forms = self.ui.get();
+        let tree = &forms.tree;
+        let presses = |wanted: fn(&PictureButton) -> bool| {
+            let mut rest: Vec<Id> = tree.form_of(id).into_iter().collect();
+            while let Some(own) = rest.pop() {
+                rest.extend(&tree[own].children);
+                let button = match tree[own].data {
+                    Data::Button {
+                        is_default,
+                        is_cancel,
+                        ..
+                    } => PictureButton {
+                        is_default,
+                        is_cancel,
+                        ..PictureButton::default()
+                    },
+                    _ => tree[own].look.button.clone(),
+                };
+                if wanted(&button) && tree.is_shown(own) && tree.is_usable(own) {
+                    return true;
+                }
+            }
+            false
+        };
+        match code {
+            TAB => true,
+            ENTER | ESCAPE if self.wants_returns(id) => false,
+            ENTER => presses(|button| button.is_default),
+            ESCAPE => presses(|button| button.is_cancel),
+            _ => false,
+        }
+    }
+
+    /// Whether a box for lines keeps the Enter key, and the Escape key with it.
+    fn wants_returns(&self, id: Id) -> bool {
+        let kind = self.ui.get().tree[id].kind;
+        matches!(kind, Kind::Memo | Kind::RichText) && self.keeps_returns(id)
+    }
+
+    fn press_key(&mut self, id: Id, event: &str, key: Key) -> Result<()> {
+        let proc = self.handler(id, event);
+        // The release of such a key is heard.
+        if proc == ProcRef::Nil || event == "onkeydown" && self.is_for_window(id, key.code) {
+            return Ok(());
+        }
+        let sender = Value::Object(self.object_of(id));
+        let held = Value::Set(vec![key.held.0].into());
+        let mut arguments = [sender, i64::from(key.code).into(), held];
+        self.call_handler(proc, &mut arguments)?;
+        if event == "onkeydown" && arguments[1].as_int() != Some(i64::from(key.code)) {
+            const DELETE: u16 = 46;
+            const SPACE: u16 = 32;
+            // From Page Up to the arrows.
+            const MOVES: std::ops::RangeInclusive<u16> = 33..=40;
+            let (class, kind) = {
+                let tree = &self.ui.get().tree;
+                (tree[id].class, tree[id].kind)
+            };
+            let is_text = matches!(kind, Kind::Edit | Kind::Memo | Kind::RichText);
+            match key.code {
+                DELETE => self
+                    .ui
+                    .change()
+                    .note_typed(id, "\u{7f}".into(), String::new()),
+                // The control has done its part already. Letters are up to `OnKeyPress`.
+                code if MOVES.contains(&code) || code == SPACE && !is_text => {
+                    self.set_without_effect(class, event);
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// Lets the script see or change letters before they reach the text.
+    fn type_letters(&mut self, id: Id, text: &str) -> Result<()> {
+        let proc = self.handler(id, "onkeypress");
+        if proc == ProcRef::Nil {
+            return Ok(());
+        }
+        let mut wanted = Vec::new();
+        for unit in text.encode_utf16() {
+            if self.is_for_window(id, unit) {
+                return Ok(());
+            }
+            let sender = Value::Object(self.object_of(id));
+            let mut arguments = [sender, i64::from(unit).into()];
+            self.call_handler(proc, &mut arguments)?;
+            let unit = arguments[1].as_int().unwrap_or_default() as u16;
+            if unit != 0 {
+                wanted.push(unit);
+            }
+        }
+        let wanted = String::from_utf16_lossy(&wanted);
+        self.ui.change().note_typed(id, text.to_owned(), wanted);
+        Ok(())
+    }
+
+    fn use_mouse(&mut self, id: Id, event: &str, mouse: Mouse) -> Result<()> {
+        let proc = self.handler(id, event);
+        if proc == ProcRef::Nil {
+            return Ok(());
+        }
+        let mut arguments = vec![Value::Object(self.object_of(id))];
+        if event != "onmousemove" {
+            arguments.push(i64::from(mouse.button).into());
+        }
+        arguments.push(Value::Set(vec![mouse.held.0].into()));
+        arguments.extend([mouse.x, mouse.y].map(|place| i64::from(place).into()));
+        self.call_handler(proc, &mut arguments)
     }
 
     /// A button ends the window that is waited for.

@@ -6,7 +6,7 @@
 
 use pascal_script::vm::{self, ObjectRef, ProcRef, Value};
 use setup_forms::{
-    Align, Alignment, Anchors, Control, Data, Id, ImageBox, Kind, LetterCase, Metrics,
+    Align, Alignment, Anchors, Control, Data, Hears, Id, ImageBox, Kind, LetterCase, Metrics,
     ProgressState, Rect, Shape, Tree,
     check_list::{Item, ItemKind, Operation, State},
     rich_text,
@@ -405,11 +405,23 @@ pub(super) fn set_parent(call: &App, id: Id, parent: Option<Id>) -> Result<()> {
 
 /// Tells the tree which controls listen for clicks.
 pub(super) fn update_events(call: &mut Call<'_>, object: ObjectRef, id: Id) {
-    let is_clickable = ["onclick", "ondblclick"].iter().any(|event| {
-        let proc = call.code.object_handler(object, event);
-        proc.unwrap_or_default() != ProcRef::Nil
+    let has = |events: &[&str]| {
+        events.iter().any(|event| {
+            let proc = call.code.object_handler(object, event);
+            proc.unwrap_or_default() != ProcRef::Nil
+        })
+    };
+    let is_clickable = has(&["onclick", "ondblclick"]);
+    let hears = Hears {
+        keys: has(&["onkeydown", "onkeyup"]),
+        letters: has(&["onkeypress"]),
+        mouse: has(&["onmousedown", "onmousemove", "onmouseup"]),
+        opening: has(&["ondropdown"]),
+    };
+    call.change_tree(|tree| {
+        tree[id].look.is_clickable = is_clickable;
+        tree[id].look.hears = hears;
     });
-    call.change_tree(|tree| tree[id].look.is_clickable = is_clickable);
 }
 
 /// After a control got another name. Its text is its name until it gets another one.
@@ -536,6 +548,9 @@ fn replace_selected(call: &mut Call<'_>, id: Id, text: &str) -> Result<()> {
 
 pub(super) fn method(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> Found {
     let kind = call.read_tree(|tree| tree[id].kind);
+    if kind == Kind::LinkLabel {
+        call.change_tree(|tree| tree.show_link_labels(&WindowsMetrics));
+    }
     if kind == Kind::Form
         && let Some(value) = forms::method(call, object, id, key)?
     {
@@ -738,6 +753,9 @@ fn adjust_command_link(tree: &mut Tree, id: Id) -> i32 {
 
 pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> Found {
     let kind = call.read_tree(|tree| tree[id].kind);
+    if kind == Kind::LinkLabel {
+        call.change_tree(|tree| tree.show_link_labels(&WindowsMetrics));
+    }
     if kind == Kind::Form
         && let Some(value) = forms::get(call, object, id, key)?
     {
@@ -1089,6 +1107,9 @@ fn anchors_of(value: &Value) -> Anchors {
 
 pub(super) fn set(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> Done {
     let kind = call.read_tree(|tree| tree[id].kind);
+    if kind == Kind::LinkLabel {
+        call.change_tree(|tree| tree.show_link_labels(&WindowsMetrics));
+    }
     if kind == Kind::Form && forms::set(call, object, id, key)? {
         return Ok(true);
     }
@@ -1272,6 +1293,24 @@ pub(super) fn set(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
             }
         }),
         "wantreturns" => return Ok(flag),
+        "usevisualstyle" if kind == Kind::LinkLabel => {
+            let is_new = call
+                .object(object)?
+                .values
+                .get(key)
+                .and_then(Value::as_bool)
+                != Some(flag);
+            call.set_quiet(object, key, value, 0)?;
+            // The label gets another window, which is there only once it is shown again.
+            call.change_tree(|tree| {
+                if let Data::Text { has_window, .. } = &mut tree[id].data
+                    && is_new
+                {
+                    *has_window = false;
+                }
+                tree.show_link_labels(&WindowsMetrics);
+            });
+        }
         "wanttabs" if flag && kind != Kind::CheckListBox => return Ok(false),
         "wanttabs" => call.change_tree(|tree| {
             if let Data::CheckList { wants_tabs, .. } = &mut tree[id].data {
@@ -1392,6 +1431,7 @@ fn set_data(call: &mut Call<'_>, id: Id, key: &str, last: usize) -> Result<bool>
                 wraps,
                 has_mnemonic,
                 focus_control,
+                ..
             } => {
                 match key {
                     "autosize" => *is_auto_size = flag,

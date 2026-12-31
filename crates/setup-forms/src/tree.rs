@@ -589,12 +589,16 @@ impl Tree {
             Kind::LinkLabel => without_links(&control.text),
             _ => control.text.clone(),
         };
+        // What a label with a window of its own has around its text.
+        let space = match control.kind {
+            Kind::LinkLabel => 4,
+            _ => i32::from(control.class != "TLabel"),
+        };
         let text = match shown.as_str() {
+            "" if control.kind == Kind::LinkLabel => return (space, space),
             "" => " ",
             text => text,
         };
-        // A label with a window of its own is a pixel larger than its text.
-        let space = i32::from(control.class != "TLabel");
         let width = if wraps {
             control.bounds.width
         } else {
@@ -626,14 +630,32 @@ impl Tree {
             self[id].data,
             Data::Text {
                 is_auto_size: true,
+                has_window,
                 ..
-            }
+            } if has_window || self[id].kind != Kind::LinkLabel
         ) {
             return;
         }
         let (width, height) = self.label_size(id, metrics);
         let bounds = self[id].bounds;
         self.set_bounds(id, Rect::new(bounds.left, bounds.top, width, height));
+    }
+
+    /// Gives labels with links that came to the screen the size of their text.
+    pub fn show_link_labels(&mut self, metrics: &dyn Metrics) {
+        let mut rest = self.forms().to_vec();
+        rest.retain(|form| self[*form].is_visible);
+        while let Some(id) = rest.pop() {
+            rest.extend(&self[id].children);
+            if self[id].kind != Kind::LinkLabel || !self.is_shown(id) {
+                continue;
+            }
+            if let Data::Text { has_window, .. } = &mut self[id].data
+                && !std::mem::replace(has_window, true)
+            {
+                self.adjust_label(id, metrics);
+            }
+        }
     }
 
     /// Sets the text of a label, and its size if that follows the text.

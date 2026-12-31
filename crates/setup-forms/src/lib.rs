@@ -55,11 +55,11 @@ pub mod images {
 }
 
 pub use control::{
-    Align, Alignment, Anchors, Control, Data, Folder, Folders, Font, ImageBox, Kind, LetterCase,
-    ListBox, Look, ProgressState, Rect, Selection, Shape, Weight,
+    Align, Alignment, Anchors, Control, Data, Folder, Folders, Font, Hears, ImageBox, Kind,
+    LetterCase, ListBox, Look, PictureButton, ProgressState, Rect, Selection, Shape, Weight,
 };
 pub use dialogs::{DiskForm, FolderForm, LanguageForm, SharedFileForm, modal_result};
-pub use input::Input;
+pub use input::{Held, Input, Key, Mouse, retyped};
 pub use metrics::{Approximate, Metrics};
 pub use tree::{Id, Scale, Style, Tree, split_mnemonic, without_links};
 pub use uninstall::UninstallForm;

@@ -764,10 +764,7 @@ impl App {
             rest.extend(children.filter(|child| tree[*child].font.is_none()));
             match tree[id].data {
                 // An empty one keeps the size that it was created with.
-                Data::Text { .. }
-                    if tree[id].text.is_empty()
-                        && (tree[id].class == "TLabel"
-                            || tree[id].kind == setup_forms::Kind::LinkLabel) => {}
+                Data::Text { .. } if tree[id].text.is_empty() && tree[id].class == "TLabel" => {}
                 Data::Text { .. } => tree.adjust_label(id, &WindowsMetrics),
                 Data::Edit { .. } | Data::List(_)
                     if matches!(

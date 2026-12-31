@@ -9,6 +9,10 @@
 //! toggle ComponentsList 2
 //! focus DirEdit
 //! close WizardForm
+//! key DirEdit 65
+//! mouse Label 0 3 4
+//! move Label 0 3 4
+//! open TypesCombo
 //! wait 500
 //! ```
 //!
@@ -24,7 +28,7 @@ use std::{
 };
 
 use setup_engine::forms::Screen;
-use setup_forms::{Id, Input, Tree};
+use setup_forms::{Held, Id, Input, Key, Kind, Mouse, Tree};
 
 /// How long a line waits for its control.
 const LIMIT: Duration = Duration::from_secs(10);
@@ -34,6 +38,7 @@ const PAUSE: Duration = Duration::from_millis(20);
 pub(crate) struct Windows {
     tree: Tree,
     inputs: VecDeque<String>,
+    following: VecDeque<Input>,
     output: File,
     /// When the next line began to wait.
     since: Instant,
@@ -47,6 +52,7 @@ impl Windows {
         Some(Self {
             tree: Tree::default(),
             inputs: inputs.lines().map(str::to_owned).collect(),
+            following: VecDeque::new(),
             output: File::create(format!("{path}.out")).expect("the output can be written"),
             since: Instant::now(),
         })
@@ -83,11 +89,99 @@ impl Windows {
             "activate" => Input::Activate(id, true),
             "link" => Input::Link(id, value.to_owned()),
             "close" => Input::Close(id),
+            "open" => Input::Open(id),
+            "key" => Input::KeyDown(
+                id,
+                Key {
+                    code: value.parse().expect("the number of a key"),
+                    held: Held(0),
+                },
+            ),
+            "mouse" | "move" => {
+                let numbers: Vec<i32> = value
+                    .split(' ')
+                    .map(|number| number.parse().expect("a button and a place"))
+                    .collect();
+                let [button, x, y] = numbers[..] else {
+                    panic!("a button and a place stand behind the control");
+                };
+                let button = button as u8;
+                let mouse = |held| Mouse { button, held, x, y };
+                match verb {
+                    "mouse" => Input::MouseDown(id, mouse(Held(Held::LEFT << button))),
+                    _ => Input::MouseMove(id, mouse(Held(0))),
+                }
+            }
             verb => panic!("unknown input {verb}"),
         })
     }
 
+    /// The other parts of a line that is more than one input.
+    fn follow(&mut self, first: &Input) {
+        const BACKSPACE: u16 = 8;
+        const ENTER: u16 = 13;
+        const LEFT: u16 = 37;
+        const DELETE: u16 = 46;
+        let id = first.control();
+        match first {
+            Input::KeyDown(_, key) => {
+                let letter = match key.code {
+                    8 | 13 | 27 | 32 | 48..=57 => char::from(key.code as u8),
+                    65..=90 => char::from(key.code as u8).to_ascii_lowercase(),
+                    _ => '\0',
+                };
+                if letter != '\0' {
+                    self.following
+                        .push_back(Input::Type(id, letter.to_string()));
+                }
+                let control = &self.tree[id];
+                let mut units: Vec<u16> = control.text.encode_utf16().collect();
+                let selection = control.look.selection;
+                let mut start = selection.start.min(units.len());
+                let mut end = (start + selection.length).min(units.len());
+                let new: &[u16] = match key.code {
+                    BACKSPACE | LEFT => {
+                        start = start.saturating_sub(usize::from(start == end));
+                        &[]
+                    }
+                    DELETE => {
+                        end = (end + usize::from(start == end)).min(units.len());
+                        &[]
+                    }
+                    ENTER if control.kind == Kind::Memo => &[13, 10],
+                    _ if letter >= ' ' => &[letter as u16],
+                    _ => &[],
+                };
+                if matches!(control.kind, Kind::Edit | Kind::Memo) {
+                    let is_same = start == end && new.is_empty();
+                    if key.code == LEFT || !is_same {
+                        let place = start + new.len();
+                        self.following.push_back(Input::Selection(id, place, 0));
+                    }
+                    if key.code != LEFT && !is_same {
+                        units.splice(start..end, new.iter().copied());
+                        let text = String::from_utf16_lossy(&units);
+                        self.following.push_back(Input::Change(id, text));
+                    }
+                }
+                self.following.push_back(Input::KeyUp(id, *key));
+            }
+            Input::MouseDown(_, mouse) => {
+                if mouse.button == 0 && self.tree[id].look.is_clickable {
+                    self.following.push_back(Input::Click(id));
+                }
+                let held = Held(mouse.held.0 & !(Held::LEFT << mouse.button));
+                self.following
+                    .push_back(Input::MouseUp(id, Mouse { held, ..*mouse }));
+            }
+            _ => {}
+        }
+    }
+
     fn next(&mut self) -> Option<Input> {
+        if let Some(input) = self.following.pop_front() {
+            return Some(input);
+        }
         let line = self.inputs.front()?.clone();
         if let Some(time) = line.strip_prefix("wait ") {
             let time = time.parse().expect("a time stands behind \"wait\"");
@@ -106,6 +200,9 @@ impl Windows {
             true => format!("not there: {line}"),
             false => line,
         });
+        if let Some(input) = &input {
+            self.follow(input);
+        }
         input
     }
 }
@@ -129,4 +226,8 @@ impl Screen for Windows {
     }
 
     fn set_image(&mut self, _number: u32, _png: &[u8]) {}
+
+    fn tells(&self, kind: Kind, event: &str) -> bool {
+        kind != Kind::Form && !event.contains("drag")
+    }
 }

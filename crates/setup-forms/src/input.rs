@@ -41,8 +41,61 @@ pub enum Input {
     Activate(Id, bool),
     /// A control got the keyboard.
     Focus(Id),
+    /// A key went down.
+    KeyDown(Id, Key),
+    /// A key came up.
+    KeyUp(Id, Key),
+    /// Letters were typed, and the text is about to change: `\u{8}` for the Backspace key, and `\r` for Enter.
+    Type(Id, String),
+    /// A button of the mouse went down.
+    MouseDown(Id, Mouse),
+    /// A button of the mouse came up.
+    MouseUp(Id, Mouse),
+    /// The mouse was moved above a control.
+    MouseMove(Id, Mouse),
+    /// The list of a box is about to open.
+    Open(Id),
     /// The close button of a window was pressed.
     Close(Id),
+}
+
+/// A key.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Key {
+    /// The number that Windows has for it, such as 13 for Enter.
+    pub code: u16,
+    /// What was held.
+    pub held: Held,
+}
+
+/// What the mouse did.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Mouse {
+    /// The button: 0 for the left one, 1 for the right one, 2 for the middle one. It says nothing for a move.
+    pub button: u8,
+    /// What was held, with the button that went down and without the one that came up.
+    pub held: Held,
+    /// Where it was in the control, from the left.
+    pub x: i32,
+    /// Where it was in the control, from the top.
+    pub y: i32,
+}
+
+/// What was held while a key or a button was pressed: bits in the order of `TShiftState`.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Held(pub u8);
+
+impl Held {
+    /// The Shift key.
+    pub const SHIFT: u8 = 1;
+    /// The Alt key.
+    pub const ALT: u8 = 2;
+    /// The Control key.
+    pub const CONTROL: u8 = 4;
+    /// The left button of the mouse. The next bits are the right and the middle one.
+    pub const LEFT: u8 = 8;
+    /// The second press of a double click.
+    pub const DOUBLE: u8 = 64;
 }
 
 impl Input {
@@ -63,12 +116,68 @@ impl Input {
             | Self::Resize(id, ..)
             | Self::Activate(id, _)
             | Self::Focus(id)
+            | Self::KeyDown(id, _)
+            | Self::KeyUp(id, _)
+            | Self::Type(id, _)
+            | Self::MouseDown(id, _)
+            | Self::MouseUp(id, _)
+            | Self::MouseMove(id, _)
+            | Self::Open(id)
             | Self::Close(id) => *id,
         }
     }
 }
 
+/// The text and the place behind its new letters, when a script has turned the letters `typed` into `wanted`: nothing
+/// where the text can stay as the user made it. No wanted letters mean that the user typed nothing.
+pub fn retyped(before: &str, after: &str, typed: &str, wanted: &str) -> Option<(String, usize)> {
+    if typed == wanted {
+        return None;
+    }
+    let units = |text: &str| text.encode_utf16().collect::<Vec<u16>>();
+    let (before, after) = (units(before), units(after));
+    let start = std::iter::zip(&before, &after)
+        .take_while(|(a, b)| a == b)
+        .count();
+    let rest = std::iter::zip(before[start..].iter().rev(), after[start..].iter().rev());
+    let end = rest.take_while(|(a, b)| a == b).count();
+    let (removed, new) = (
+        &before[start..before.len() - end],
+        &after[start..after.len() - end],
+    );
+    // The Backspace and the Delete key.
+    let is_erased = matches!(typed, "\u{8}" | "\u{7f}");
+    // Another change, such as a text from the clipboard, has nothing to do with the letters.
+    if new != units(typed) && !(is_erased && new.is_empty()) {
+        return None;
+    }
+    let mut text = before[..start].to_vec();
+    if wanted.is_empty() || is_erased {
+        text.extend(removed);
+    }
+    text.extend(units(wanted));
+    // The Delete key takes what is behind the caret.
+    let place = match typed {
+        "\u{7f}" => start,
+        _ => text.len(),
+    };
+    text.extend(&before[before.len() - end..]);
+    Some((String::from_utf16_lossy(&text), place))
+}
+
 impl Tree {
+    /// Puts back what the program knows of a text that the user changed, with the caret at a place.
+    pub fn restore_edit(&mut self, id: Id, place: usize) {
+        match &mut self[id].data {
+            Data::Edit { revision, .. } => *revision = revision.wrapping_add(1),
+            Data::List(list) => list.revision = list.revision.wrapping_add(1),
+            _ => {}
+        }
+        let selection = &mut self[id].look.selection;
+        (selection.start, selection.length) = (place, 0);
+        selection.revision = selection.revision.wrapping_add(1);
+    }
+
     /// Checks a radio button, and unchecks the others beside it.
     pub fn check_radio(&mut self, id: Id) {
         let parent = self[id].parent;
@@ -185,5 +294,26 @@ impl Tree {
             _ => {}
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn changes_typed_letters() {
+        let text = |before, after, typed, wanted| retyped(before, after, typed, wanted);
+        let found = |text: &str, place| Some((text.to_owned(), place));
+        assert_eq!(text("ab", "axb", "x", "x"), None);
+        assert_eq!(text("ab", "axb", "x", ""), found("ab", 1));
+        assert_eq!(text("ab", "axb", "x", "X"), found("aXb", 2));
+        // A letter in the place of the selected ones.
+        assert_eq!(text("abcd", "axd", "x", ""), found("abcd", 3));
+        assert_eq!(text("abcd", "axd", "x", "X"), found("aXd", 2));
+        assert_eq!(text("ab", "a", "\u{8}", ""), found("ab", 2));
+        assert_eq!(text("ab", "a", "\u{7f}", ""), found("ab", 1));
+        // Something else than what was typed.
+        assert_eq!(text("ab", "apasteb", "v", ""), None);
     }
 }

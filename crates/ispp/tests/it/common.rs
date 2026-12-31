@@ -27,7 +27,10 @@ impl Temp {
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!("ispp-it-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        Temp(dir.canonicalize().unwrap())
+        let dir = dir.canonicalize().unwrap();
+        // Windows takes neither `/` nor `.` in the form of a path that this gives.
+        let plain = dir.to_str().unwrap().trim_start_matches(r"\\?\");
+        Temp(plain.into())
     }
 
     pub(crate) fn file(&self, name: &str, content: impl AsRef<[u8]>) -> &Self {

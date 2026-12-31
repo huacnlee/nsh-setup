@@ -57,7 +57,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - if: runner.os == 'Windows'
         run: nsh build --release
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --no-fail-fast
 
   windows:
     name: windows of the app

@@ -1,0 +1,81 @@
+# Tests the crates on each system that the compiler runs on, and the windows headless.
+# release.yml tries the installers on Windows.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["website/**", "docs/**", "**.md", ".github/workflows/website.yml"]
+  pull_request:
+    paths-ignore: ["website/**", "docs/**", "**.md", ".github/workflows/website.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # The tests need no debug information: faster to build, and a smaller cache.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+      - run: cargo fmt --check --manifest-path ext/setup-native/Cargo.toml
+
+  crates:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      # On Windows, the program Setup contains the windows that NSH compiles.
+      - if: runner.os == 'Windows'
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: "0.12.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: runner.os == 'Windows'
+        run: nsh build --release
+      - run: cargo test --workspace --locked
+
+  windows:
+    name: windows of the app
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - id: nsh
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: "0.12.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nsh-${{ steps.nsh.outputs.cachekey }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: |
+            ext/setup-native
+            .nsh/rust-describe -> ../../target
+      - run: nsh check
+      - run: nsh test

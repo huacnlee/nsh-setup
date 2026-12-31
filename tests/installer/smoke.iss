@@ -1,0 +1,57 @@
+; A small installer that shows most pages of the wizard. smoke.ps1 installs it.
+[Setup]
+AppId=nsh-setup-smoke
+AppName=Smoke Test
+AppVersion=1.0
+DefaultDirName={autopf}\Smoke Test
+DefaultGroupName=Smoke Test
+DisableWelcomePage=no
+DisableDirPage=no
+DisableProgramGroupPage=no
+OutputBaseFilename=smoke-setup
+PrivilegesRequired=lowest
+SetupArchitecture=x64
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+WizardStyle=modern dynamic
+
+[Types]
+Name: "full"; Description: "Full installation"
+Name: "custom"; Description: "Custom installation"; Flags: iscustom
+
+[Components]
+Name: "main"; Description: "Main files"; Types: full custom; Flags: fixed
+Name: "extra"; Description: "Extra files"; Types: full
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+
+[Files]
+Source: "smoke.iss"; DestDir: "{app}"; Components: main
+Source: "smoke.ps1"; DestDir: "{app}\extra"; Components: extra
+
+[Icons]
+Name: "{group}\Smoke Test"; Filename: "{app}\smoke.iss"
+
+[Registry]
+Root: HKA; Subkey: "Software\nsh-setup-smoke"; ValueType: string; ValueName: "Dir"; ValueData: "{app}"; Flags: uninsdeletekey
+
+[Code]
+var
+  Page: TInputQueryWizardPage;
+
+procedure InitializeWizard;
+begin
+  Page := CreateInputQueryPage(wpSelectDir, 'A page of [Code]', 'What is your name?', 'Setup only writes it down.');
+  Page.Add('Name:', False);
+  Page.Values[0] := 'Nobody';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    SaveStringToFile(ExpandConstant('{app}\name.txt'), Page.Values[0], False);
+end;
+
+[UninstallDelete]
+Type: files; Name: "{app}\name.txt"

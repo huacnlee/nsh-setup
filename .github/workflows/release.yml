@@ -1,0 +1,173 @@
+# Packages nsh-setup for Windows, Linux and macOS, and tries it on Windows. A tag `vX.Y.Z` publishes the packages as one
+# GitHub release. A push to main, a pull request, or running it by hand only builds them (workflow artifacts).
+#
+# The archives carry no version, so `releases/latest/download/<archive>` always resolves:
+#
+# - `nsh-setup-windows-x86_64.zip`
+# - `nsh-setup-linux-x86_64.tar.gz`
+# - `nsh-setup-macos-aarch64.tar.gz`
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    # Nothing in the packages. Tags ignore this list.
+    paths-ignore: ["website/**", "docs/**", ".github/workflows/website.yml", ".github/workflows/ci.yml"]
+  pull_request:
+    paths-ignore: ["website/**", "docs/**", ".github/workflows/website.yml", ".github/workflows/ci.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  # A newer push replaces the build of an older one. A release always runs to its end.
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # The programs in each installer, which every package needs, and the compiler for Windows.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tag is the version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "setup") | .version')"
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "The version in Cargo.toml is $version"; exit 1; }
+
+      - uses: dtolnay/rust-toolchain@stable
+      - id: nsh
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: "0.12.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: nsh-${{ steps.nsh.outputs.cachekey }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build
+        env:
+          # The programs must start on a new Windows, which has no Visual C++ runtime.
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          nsh build --release
+          cargo build --locked --profile stub -p setup -p setup-ldr --target x86_64-pc-windows-msvc
+          cargo build --locked --release -p iss-compiler -p iscmplr --target x86_64-pc-windows-msvc
+
+      - name: Package
+        run: |
+          target=target/x86_64-pc-windows-msvc
+          mkdir -p programs dist
+          cp "$target"/stub/{Setup,SetupLdr}.exe programs/
+          scripts/package.sh out/nsh-setup programs "$target/release/ISCC.exe" "$target/release/ISCmplr.dll"
+          (cd out && 7z a -tzip ../dist/nsh-setup-windows-x86_64.zip nsh-setup > /dev/null)
+          ls -l out/nsh-setup dist
+
+      - name: Install and uninstall on this computer
+        shell: pwsh
+        timeout-minutes: 15
+        run: tests/installer/smoke.ps1 -Compiler out/nsh-setup/ISCC.exe -Output "$env:RUNNER_TEMP\smoke"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke
+          path: |
+            ${{ runner.temp }}/smoke/*.log
+            ${{ runner.temp }}/smoke/pictures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programs
+          path: programs
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nsh-setup-windows-x86_64
+          path: dist
+          if-no-files-found: error
+
+  compiler:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linked with musl, so that it runs on every distribution.
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, name: linux-x86_64 }
+          - { os: macos-15, target: aarch64-apple-darwin, name: macos-aarch64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo build --locked --release -p iss-compiler --bin ISCC --target ${{ matrix.target }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: programs
+          path: programs
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          scripts/package.sh out/nsh-setup programs "target/${{ matrix.target }}/release/ISCC"
+          COPYFILE_DISABLE=1 tar -czf "dist/nsh-setup-${{ matrix.name }}.tar.gz" -C out nsh-setup
+
+      # Through a link, as in a directory of commands.
+      - name: Compile an installer
+        run: |
+          mkdir bin
+          ln -s "$PWD/out/nsh-setup/iscc" bin/iscc
+          bin/iscc -Q "-O$RUNNER_TEMP/smoke" tests/installer/smoke.iss
+          ls -l "$RUNNER_TEMP/smoke/smoke-setup.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nsh-setup-${{ matrix.name }}
+          path: dist
+          if-no-files-found: error
+
+  release:
+    needs: [windows, compiler]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nsh-setup-*
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          sha256sum nsh-setup-* > SHA256SUMS
+          cat SHA256SUMS
+          args=()
+          # A version such as 1.0.0-beta.1 is no latest release.
+          [[ "$GITHUB_REF_NAME" != *-* ]] || args+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" ./* --verify-tag --title "nsh-setup ${GITHUB_REF_NAME#v}" \
+            --generate-notes "${args[@]}"

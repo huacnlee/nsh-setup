@@ -510,6 +510,9 @@ fn arguments() -> Vec<String> {
 fn run() -> ExitCode {
     let args = arguments();
     let program = std::env::current_exe().unwrap_or_default();
+    // The command can be a link in a directory of commands, away from the compiler's files.
+    #[cfg(unix)]
+    let program = program.canonicalize().unwrap_or(program);
     let program_dir = program
         .parent()
         .unwrap_or(Path::new(""))

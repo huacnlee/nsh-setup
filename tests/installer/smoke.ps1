@@ -1,0 +1,97 @@
+# Compiles smoke.iss, and installs and uninstalls it on this computer: silently, and then page by page with the
+# keyboard. Pictures of the pages go to -Pictures.
+param(
+    [Parameter(Mandatory)] [string] $Compiler,
+    [Parameter(Mandatory)] [string] $Output,
+    [string] $Pictures = "$Output\pictures"
+)
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory -Force $Output, $Pictures | Out-Null
+
+$app = "$env:LOCALAPPDATA\Programs\Smoke Test"
+$key = 'HKCU:\Software\nsh-setup-smoke'
+$entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\nsh-setup-smoke_is1'
+
+function Assert([bool] $isTrue, [string] $what) {
+    if (-not $isTrue) { throw "Failed: $what" }
+    Write-Host "ok: $what"
+}
+
+function Start-Program([string] $path, [string[]] $parameters, [string] $log) {
+    $process = Start-Process $path ($parameters + "/LOG=`"$log`"") -PassThru
+    # Without this, the exit code is not kept.
+    $null = $process.Handle
+    $process
+}
+
+function Wait-Program($process, [string] $what, [string] $log) {
+    $ended = $process.WaitForExit(120000)
+    if (-not $ended -or $process.ExitCode -ne 0) {
+        if (Test-Path $log) { Get-Content $log | Write-Host }
+        if (-not $ended) { $process.Kill($true) }
+    }
+    Assert $ended "$what ends"
+    Assert ($process.ExitCode -eq 0) "$what returns 0, and not $($process.ExitCode)"
+}
+
+function Assert-Installed {
+    Assert (Test-Path "$app\smoke.iss") 'the file is there'
+    Assert (Test-Path "$app\extra\smoke.ps1") 'the file of the component is there'
+    Assert ((Get-Content "$app\name.txt") -eq 'Nobody') '[Code] wrote its file'
+    Assert ((Get-ItemProperty $key).Dir -eq $app) 'the registry value is there'
+    Assert ((Get-ItemProperty $entry).DisplayName -like 'Smoke Test*') 'Windows lists the app'
+}
+
+function Uninstall {
+    $log = "$Output\uninstall.log"
+    Wait-Program (Start-Program "$app\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES') $log) 'the uninstaller' $log
+    # A copy of the uninstaller removes the last files after the first one has ended.
+    for ($i = 0; $i -lt 50 -and (Test-Path $app); $i++) { Start-Sleep -Milliseconds 200 }
+    Assert (-not (Test-Path $app)) 'the directory is gone'
+    Assert (-not (Test-Path $key)) 'the registry key is gone'
+    Assert (-not (Test-Path $entry)) 'Windows does not list the app'
+}
+
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+function Save-Picture([string] $name) {
+    $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $picture = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+    $graphics = [System.Drawing.Graphics]::FromImage($picture)
+    $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+    $picture.Save("$Pictures\$name.png")
+    $graphics.Dispose()
+    $picture.Dispose()
+}
+
+& $Compiler /Q "/O$Output" "$PSScriptRoot\smoke.iss"
+Assert ($LASTEXITCODE -eq 0) 'the script compiles'
+$setup = "$Output\smoke-setup.exe"
+
+Write-Host '== silent'
+$log = "$Output\silent.log"
+Wait-Program (Start-Program $setup @('/VERYSILENT', '/SUPPRESSMSGBOXES') $log) 'Setup' $log
+Assert-Installed
+Uninstall
+
+Write-Host '== with windows'
+$log = "$Output\windows.log"
+$process = Start-Program $setup @() $log
+$shell = New-Object -ComObject WScript.Shell
+$isFound = $false
+for ($i = 0; $i -lt 60 -and -not $isFound; $i++) {
+    Start-Sleep -Milliseconds 500
+    $isFound = $shell.AppActivate('Setup - Smoke Test')
+}
+Save-Picture '00'
+Assert $isFound 'the wizard has a window'
+# Enter presses the default button, which is Next, Install or Finish.
+for ($page = 1; $page -le 15 -and -not $process.HasExited; $page++) {
+    $null = $shell.AppActivate('Setup - Smoke Test')
+    Start-Sleep -Milliseconds 300
+    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+    Start-Sleep -Seconds 2
+    if (-not $process.HasExited) { Save-Picture ('{0:d2}' -f $page) }
+}
+Wait-Program $process 'Setup' $log
+Assert-Installed
+Uninstall

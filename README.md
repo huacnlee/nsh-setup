@@ -155,7 +155,7 @@ nsh package --target windows
 | Build on | Windows | Windows, Linux and macOS |
 | Installers run on | 32-bit and 64-bit Windows | 64-bit Windows |
 | DLLs that `[Code]` can call | 32-bit, or 64-bit with a 64-bit Setup | 64-bit |
-| Events in `[Code]` | All | All but those of keys, the mouse, and drag and drop |
+| Events in `[Code]` | All | All but drag and drop, and `OnKeyDown` and `OnKeyUp` of text fields and forms |
 | Custom styles | `.vsf` files | `theme.json` |
 | Size of a small installer | 2.3 MB | 5 MB |
 

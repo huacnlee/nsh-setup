@@ -924,8 +924,16 @@ impl Cx<'_> {
         }
         form.close_gap(tree);
         let own = tree[form.cancel_button].is_visible && tree[form.cancel_button].is_enabled;
-        if let Data::Form { can_close, .. } = &mut tree[form.form].data {
+        if let Data::Form {
+            can_close,
+            menu_item,
+            ..
+        } = &mut tree[form.form].data
+        {
             *can_close = own;
+            if menu_item.is_none() {
+                *menu_item = Some(wizard.about_item.clone());
+            }
         }
 
         for (number, [yes, no], own) in [

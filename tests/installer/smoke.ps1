@@ -86,6 +86,16 @@ for ($i = 0; $i -lt 60 -and -not $isFound; $i++) {
 }
 Save-Picture '00'
 Assert $isFound 'the wizard has a window'
+# Alt and the space bar open the menu of the window, and the up arrow goes to its last item.
+[System.Windows.Forms.SendKeys]::SendWait('% {UP}')
+Start-Sleep -Milliseconds 500
+Save-Picture 'menu'
+[System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+Start-Sleep -Seconds 1
+Save-Picture 'about'
+Assert $shell.AppActivate('About Setup') 'the About box opens'
+[System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+Start-Sleep -Milliseconds 500
 # Enter presses the default button, which is Next, Install or Finish.
 for ($page = 1; $page -le 15 -and -not $process.HasExited; $page++) {
     $null = $shell.AppActivate('Setup - Smoke Test')

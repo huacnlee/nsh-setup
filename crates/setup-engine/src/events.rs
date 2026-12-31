@@ -271,6 +271,10 @@ impl Cx<'_> {
                 }
                 self.fire(id, "onenter")
             }
+            Input::Menu(_) => {
+                self.show_about();
+                Ok(())
+            }
             Input::Close(_) => self.close_form(id),
             Input::KeyDown(_, key) => self.press_key(self.with_keyboard(id), "onkeydown", *key),
             Input::KeyUp(_, key) => self.press_key(self.with_keyboard(id), "onkeyup", *key),

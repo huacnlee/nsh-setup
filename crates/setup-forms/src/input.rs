@@ -55,6 +55,8 @@ pub enum Input {
     MouseMove(Id, Mouse),
     /// The list of a box is about to open.
     Open(Id),
+    /// The item at the end of the menu of a window was chosen.
+    Menu(Id),
     /// The close button of a window was pressed.
     Close(Id),
 }
@@ -123,6 +125,7 @@ impl Input {
             | Self::MouseUp(id, _)
             | Self::MouseMove(id, _)
             | Self::Open(id)
+            | Self::Menu(id)
             | Self::Close(id) => *id,
         }
     }

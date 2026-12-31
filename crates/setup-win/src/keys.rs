@@ -1,6 +1,6 @@
 // Copyright (C) 2026 the nsh-setup authors.
 
-//! The keys that go to the windows of a thread, whatever then uses them.
+//! The keys that go to the windows of a thread, whatever then uses them, and the item that we add to their menus.
 
 use std::{ptr::null_mut, sync::OnceLock};
 
@@ -11,12 +11,15 @@ use windows_sys::Win32::{
         WindowsAndMessaging::{
             CallNextHookEx, GA_ROOT, GW_OWNER, GetAncestor, GetWindow, GetWindowThreadProcessId,
             HC_ACTION, MSG, PM_REMOVE, SetWindowsHookExW, WH_GETMESSAGE, WM_CHAR, WM_KEYDOWN,
-            WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
+            WM_KEYUP, WM_SYSCOMMAND, WM_SYSKEYDOWN, WM_SYSKEYUP,
         },
     },
 };
 
-/// What happened to a key.
+/// The number of the item in the menu of a window, as in the original.
+pub(crate) const MENU_ITEM: usize = 9999;
+
+/// What happened to a window.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Event {
     /// It went down: its number, and whether Shift, Alt and Control were held, as the lowest bits.
@@ -25,9 +28,11 @@ pub enum Event {
     Up(u16, u8),
     /// It gave a unit of a text.
     Letter(u16),
+    /// The item of [`crate::messages::add_menu_item`] was chosen.
+    Menu,
 }
 
-/// Hears of a key. It gets the windows from the one with the key up to the last owner, and returns whether one is its own.
+/// Hears of an event. It gets the windows from the one with the key up to the last owner, and returns whether one is its own.
 pub type Listener = fn(window: isize, event: Event) -> bool;
 
 static LISTENER: OnceLock<Listener> = OnceLock::new();
@@ -55,6 +60,7 @@ fn tell(message: &MSG) {
         // SAFETY: the function has no conditions.
         WM_CHAR if code == VK_TAB && unsafe { GetKeyState(i32::from(VK_TAB)) } < 0 => return,
         WM_CHAR => Event::Letter(code),
+        WM_SYSCOMMAND if message.wParam == MENU_ITEM => Event::Menu,
         _ => return,
     };
     let Some(listener) = LISTENER.get() else {

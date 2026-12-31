@@ -68,8 +68,8 @@ struct Shared {
     last_letter: Option<String>,
 }
 
-/// Finds a window of the system by its title, and gives it another one.
-pub type Find = fn(title: &str, new: &str) -> Option<isize>;
+/// Finds the window of the system for a form by its title, and gives it another one.
+pub type Find = fn(form: setup_forms::Id, title: &str, new: &str) -> Option<isize>;
 
 static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
 
@@ -411,7 +411,7 @@ impl Installer {
             return true;
         };
         // Windows may ask the window for its title, so nothing is locked here.
-        let handle = find(&new_title, &title);
+        let handle = find(setup_forms::Id(form), &new_title, &title);
         if let (Some(handle), Some(shared)) = (handle, shared().as_mut()) {
             shared.handles.insert(form, handle);
         }

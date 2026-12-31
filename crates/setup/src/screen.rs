@@ -10,7 +10,10 @@
 use std::{
     collections::HashMap,
     process::ExitCode,
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::{
+        Mutex,
+        mpsc::{Receiver, Sender, channel},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -118,6 +121,7 @@ impl Screen for Windows {
             return;
         }
         self.hold_owners(tree);
+        note_menu_items(tree);
         self.remote
             .show(tree, dpi.unsigned_abs(), appearance, &decode);
         if !self.is_started {
@@ -214,19 +218,38 @@ fn trace() {
     }
 }
 
+/// What the menus of the windows have at their ends.
+static MENU_ITEMS: Mutex<Vec<(Id, String)>> = Mutex::new(Vec::new());
+
+fn note_menu_items(tree: &Tree) {
+    let item = |form: &Id| match &tree[*form].data {
+        Data::Form { menu_item, .. } => menu_item.clone().map(|item| (*form, item)),
+        _ => None,
+    };
+    if let Ok(mut items) = MENU_ITEMS.lock() {
+        *items = tree.forms().iter().filter_map(item).collect();
+    }
+}
+
 /// Finds a new window by its title, and gives it its own.
-fn find(title: &str, new: &str) -> Option<isize> {
+fn find(form: Id, title: &str, new: &str) -> Option<isize> {
     let window = messages::rename_window(title, new)?;
+    if let Ok(items) = MENU_ITEMS.lock()
+        && let Some((_, item)) = items.iter().find(|(own, _)| *own == form)
+    {
+        messages::add_menu_item(window, item);
+    }
     // All windows belong to one thread, which is not this one of the program.
     keys::listen(window, hear);
     Some(window)
 }
 
-/// Tells the engine of a key.
+/// Tells the engine of a key, or of the item in the menu.
 fn hear(window: isize, event: keys::Event) -> bool {
     setup_native::press(window, |form| match event {
         keys::Event::Down(code, held) => Input::KeyDown(form, key(code, held)),
         keys::Event::Up(code, held) => Input::KeyUp(form, key(code, held)),
+        keys::Event::Menu => Input::Menu(form),
         keys::Event::Letter(unit) => Input::Type(form, String::from_utf16_lossy(&[unit])),
     })
 }

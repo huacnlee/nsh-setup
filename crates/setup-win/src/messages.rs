@@ -12,16 +12,17 @@ use windows_sys::Win32::{
     UI::{
         Input::KeyboardAndMouse::EnableWindow,
         WindowsAndMessaging::{
-            BringWindowToTop, DispatchMessageW, FindWindowExW, FindWindowW, GWLP_HWNDPARENT,
-            GetForegroundWindow, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MSG,
-            MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, PostMessageW, QS_ALLINPUT,
-            RegisterWindowMessageW, SW_RESTORE, SendMessageW, SendNotifyMessageW,
-            SetForegroundWindow, SetWindowLongPtrW, SetWindowTextW, ShowWindow, TranslateMessage,
+            AppendMenuW, BringWindowToTop, DispatchMessageW, FindWindowExW, FindWindowW,
+            GWLP_HWNDPARENT, GetForegroundWindow, GetSystemMenu, GetWindowThreadProcessId,
+            IsIconic, IsWindowVisible, MF_SEPARATOR, MF_STRING, MSG, MsgWaitForMultipleObjects,
+            PM_REMOVE, PeekMessageW, PostMessageW, QS_ALLINPUT, RegisterWindowMessageW, SW_RESTORE,
+            SendMessageW, SendNotifyMessageW, SetForegroundWindow, SetWindowLongPtrW,
+            SetWindowTextW, ShowWindow, TranslateMessage,
         },
     },
 };
 
-use crate::text::wide_zero;
+use crate::{keys::MENU_ITEM, text::wide_zero};
 
 /// A window, by the 32 bits of its handle that count in any process.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -78,6 +79,16 @@ pub fn rename_window(title: &str, new: &str) -> Option<isize> {
                 return Some(window as isize);
             }
         }
+    }
+}
+
+/// Adds an item to the end of the menu of a window. [`crate::keys::listen`] tells when it is chosen.
+pub fn add_menu_item(window: isize, text: &str) {
+    // SAFETY: the functions accept a window without a menu, and the text ends with a zero.
+    unsafe {
+        let menu = GetSystemMenu(window as HWND, 0);
+        AppendMenuW(menu, MF_SEPARATOR, 0, null());
+        AppendMenuW(menu, MF_STRING, MENU_ITEM, wide_zero(text).as_ptr());
     }
 }
 

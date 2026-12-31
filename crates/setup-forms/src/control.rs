@@ -356,6 +356,8 @@ pub enum Data {
         frame: Frame,
         /// Whether the windows before it wait for it.
         is_modal: bool,
+        /// What the menu of the window has at its end.
+        menu_item: Option<String>,
         /// Where it is on the screen, or nothing for the middle.
         place: Option<(i32, i32)>,
         /// The size that it had before the script's percentage made it larger.
@@ -556,6 +558,7 @@ impl Control {
                 is_dialog: true,
                 frame: Frame::Normal,
                 is_modal: false,
+                menu_item: None,
                 place: None,
                 base_size: (0, 0),
                 limits: [(0, 0); 2],

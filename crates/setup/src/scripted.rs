@@ -89,6 +89,7 @@ impl Windows {
             "activate" => Input::Activate(id, true),
             "link" => Input::Link(id, value.to_owned()),
             "close" => Input::Close(id),
+            "menu" => Input::Menu(id),
             "open" => Input::Open(id),
             "key" => Input::KeyDown(
                 id,

@@ -147,6 +147,8 @@ pub struct Wizard {
     pub current: PageId,
     /// The title of the window.
     pub caption: String,
+    /// The item of the menu of the window that opens the About box.
+    pub(crate) about_item: String,
     /// Whether the window is there.
     pub is_visible: bool,
     pub step: Step,
@@ -432,6 +434,7 @@ impl Cx<'_> {
             true => self.app_ver_name.clone(),
             false => self.app_name.clone(),
         };
+        self.wizard.about_item = self.messages.get("AboutSetupMenuItem").to_owned();
         self.wizard.caption = self.messages.format("SetupWindowTitle", &[&app]);
         self.wizard.pages = [
             (PageId::WELCOME, "", ""),
@@ -1626,6 +1629,30 @@ impl Cx<'_> {
             None,
         );
         Ok(answer == Answer::YES)
+    }
+
+    /// Tells what this program is, and what it comes from.
+    pub(crate) fn show_about(&mut self) {
+        let messages = self.messages.clone();
+        let mut text = [
+            concat!("nsh-setup version ", env!("CARGO_PKG_VERSION")),
+            "",
+            "Based on Inno Setup",
+            "Copyright \u{a9} 1997-2026 Jordan Russell",
+            "Portions Copyright \u{a9} 2000-2026 Martijn Laan",
+            "All rights reserved.",
+            "",
+            "Inno Setup home page:",
+            "https://www.innosetup.com/",
+        ]
+        .join("\r\n");
+        for note in ["AboutSetupNote", "TranslatorNote"].map(|name| messages.get(name)) {
+            if !note.is_empty() {
+                text += &format!("\r\n\r\n{note}");
+            }
+        }
+        let title = messages.get("AboutSetupTitle");
+        self.message_box(&text, title, BoxKind::Information, Buttons::OK, None);
     }
 
     /// Does what the Cancel button does before the installation.

@@ -15,7 +15,9 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
   and one blue for the default button, marks, progress and selected rows. Pictures stay gray, so that the app that is
   installed brings the color.
 - One thing stands out in each window: its default button.
-- One grid: margins of 24, controls 28 high, 8 between controls that belong together, 12 or more between groups. Titles,
+- Windows are as large as those of Inno Setup. Each draws its own title bar, 32 high as the one of Windows, in the color
+  of the window. macOS keeps its own buttons in it, for the preview.
+- One grid: margins of 24 in the wizard and 16 in dialogs, controls 26 high, 8 between controls that belong together, 12 or more between groups. Titles,
   texts, fields and buttons share their left and right edges. The places are in `crates/setup-forms/src/layouts.rs`.
 - A title is larger and bold, and what explains it is `muted-foreground`.
 - Focus is a line of `ring` in place of the border, and nothing glows (`ring-width` is 0).
@@ -34,6 +36,7 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 | --- | --- |
 | `--radius-control`, `--radius-box`, `--radius-card` | Fields; rows; lists and long texts, all from `--radius` |
 | `footer` | The bar with the buttons |
+| `caption-close`, `caption-close-foreground` | The close button of the title bar under the pointer |
 | `link`, `warning` | Links; a paused bar |
 
 The other tokens of nsh-ui follow from the base colors. `files/Themes/default.json` lists them all.

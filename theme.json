@@ -50,7 +50,9 @@
       "radio-group-item-checked-border": "var(--primary)",
       "progress": "var(--secondary)",
       "footer": "#00000008",
-      "button-border-focus": "color-mix(in oklab, var(--foreground) 35%, transparent)"
+      "button-border-focus": "color-mix(in oklab, var(--foreground) 35%, transparent)",
+      "caption-close": "#c42b1c",
+      "caption-close-foreground": "#ffffff"
     },
     "dark": {
       "background": "#0c0e11",
@@ -86,7 +88,9 @@
       "radio-group-item-checked-border": "var(--primary)",
       "progress": "var(--secondary)",
       "footer": "#0000002e",
-      "button-border-focus": "color-mix(in oklab, var(--foreground) 35%, transparent)"
+      "button-border-focus": "color-mix(in oklab, var(--foreground) 35%, transparent)",
+      "caption-close": "#c42b1c",
+      "caption-close-foreground": "#ffffff"
     }
   }
 }

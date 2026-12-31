@@ -754,7 +754,7 @@ mod tests {
     #[test]
     fn the_window_has_the_size_that_the_style_asks_for() {
         let (tree, form) = wizard(&Style::default());
-        assert_eq!(tree[form.form].bounds, Rect::new(0, 0, 596, 466));
+        assert_eq!(tree[form.form].bounds, Rect::new(0, 0, 596, 432));
         // The buttons stay in the corner, with the same room between them.
         let (cancel, next, back) = (
             tree[form.cancel_button].bounds,
@@ -764,15 +764,15 @@ mod tests {
         assert_eq!(cancel.right(), 572);
         assert_eq!(next.right() + 8, cancel.left);
         assert_eq!(back.right() + 8, next.left);
-        assert_eq!(cancel.top, 346 + 78);
+        assert_eq!(cancel.top, 323 + 72);
     }
 
     #[test]
     fn the_large_image_keeps_its_shape() {
         let (tree, form) = wizard(&Style::default());
         let image = tree[form.wizard_bitmap_image].bounds;
-        assert_eq!((image.width, image.height), (214, 410));
-        assert_eq!(tree[form.welcome_label1].bounds.left, 242);
+        assert_eq!((image.width, image.height), (201, 384));
+        assert_eq!(tree[form.welcome_label1].bounds.left, 229);
     }
 
     #[test]
@@ -813,6 +813,6 @@ mod tests {
         let (mut tree, form) = wizard(&Style::default());
         let page = form.add_page(&mut tree);
         assert_eq!(tree[page].bounds, tree[form.license_page].bounds);
-        assert_eq!(tree[page].bounds, Rect::new(0, 0, 548, 315));
+        assert_eq!(tree[page].bounds, Rect::new(0, 0, 548, 309));
     }
 }

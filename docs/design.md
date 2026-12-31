@@ -166,9 +166,11 @@ ext/setup-native/  the bridge
 ### The look
 
 - **The layout is our own.** Only the pages, their order, the buttons and the keys are those of the original. Margins are
-  24, controls 28 high, and titles, texts and buttons share their edges. The wizard is 497 x 388 units and not 497 x 360,
-  and its pages 449 x 237 and not 417 x 237, so what a script places on a page fits. Scripts read the places that are
-  shown. Those that place controls beside others by fixed numbers can look different.
+  24 in the wizard and 16 in dialogs, controls 26 high, and titles, texts and buttons share their edges. The windows are
+  as large as those of the original, but the pages of the wizard are 449 x 237 units and not 417 x 237, so what a script
+  places on a page fits. Scripts read the places that are shown. Those that place controls beside others by fixed numbers
+  can look different.
+- Each window draws its own title bar, 32 high. It is not a part of the size of a form that scripts read.
 - The pictures beside the folder pages are hidden, and `Next` and `Finish` take the place of `Cancel` while that is
   hidden. The captions of `Back` and `Next` are shown without `<` and `>`; `[Code]` reads the text of the messages.
 - Controls are those of nsh-ui, and the default pictures of the wizard and the colors behind them are our own.

@@ -3,7 +3,7 @@
 import { computed, effect, Image, keymap, signal, untracked, View, type ViewRef } from "nsh";
 import { Window, type WindowRef } from "nsh/desktop";
 import { Installer, type Form, type ViewNode } from "setup-native";
-import { isListOpen } from "../ui";
+import { hasOwnControls, isListOpen, TITLE_BAR_HEIGHT, TitleBar } from "../ui";
 import { Nodes, type FormContext } from "./node";
 
 /** The kinds that the Enter key presses, instead of the default button. */
@@ -71,7 +71,7 @@ function bindKeys(form: () => Form, refs: Map<number, ViewRef>, focused: () => n
   return () => press(find((node) => node.isDefault));
 }
 
-function Content(props: { form: Form }) {
+function Content(props: { form: Form; isMaximized: boolean }) {
   const refs = new Map<number, ViewRef>();
   const focused = signal<number | null>(null);
   const submit = bindKeys(
@@ -103,12 +103,18 @@ function Content(props: { form: Form }) {
     <View
       class="bg-background"
       style={{
-        ...(props.form.isResizable
-          ? { width: "100%", height: "100%" }
-          : { width: props.form.width, height: props.form.height }),
+        ...(props.form.isResizable ? { width: "100%", height: "100%" } : { width: props.form.width }),
         backgroundColor: props.form.background ?? undefined,
       }}
     >
+      <TitleBar
+        title={props.form.title}
+        isMaximized={props.isMaximized}
+        canMinimize={props.form.canMinimize}
+        canMaximize={props.form.isResizable && props.form.canMinimize}
+        canClose={props.form.canClose}
+      />
+      <View style={props.form.isResizable ? { flex: 1 } : { height: props.form.height }}>
       <If when={backImage()}>
         <Image
           src={backImage() ?? ""}
@@ -121,6 +127,7 @@ function Content(props: { form: Form }) {
         <View class="absolute inset-x-0 bottom-0 bg-footer" style={{ top: footer() ?? 0 }} />
       </If>
       <Nodes parent={null} form={context} />
+      </View>
     </View>
   );
 }
@@ -128,6 +135,7 @@ function Content(props: { form: Form }) {
 /** A window. `parent` is the one that has to wait for it. */
 export function FormWindow(props: { form: Form; parent: string | undefined }) {
   let window: WindowRef | undefined;
+  const isMaximized = signal(false);
   const place = untracked(() =>
     props.form.x == null || props.form.y == null ? null : { x: props.form.x, y: props.form.y },
   );
@@ -141,7 +149,8 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
     if (Math.abs(now.x - left) >= 1 || Math.abs(now.y - top) >= 1) window?.setBounds({ origin: { x: left, y: top } });
   });
   const width = computed(() => props.form.width);
-  const height = computed(() => props.form.height);
+  // The title bar is a part of what the window shows, and not of the form.
+  const height = computed(() => props.form.height + TITLE_BAR_HEIGHT);
   effect(() => {
     const size = { width: width(), height: height() };
     const now = untracked(() => window?.state());
@@ -158,8 +167,9 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
   const boundsChanged = () => {
     const now = window?.state();
     if (!now || now.minimized) return;
+    isMaximized.set(now.mode === "maximized");
     Installer.moveTo(props.form.id, now.bounds.origin.x, now.bounds.origin.y);
-    if (props.form.isResizable) Installer.resize(props.form.id, now.contentBounds.size.width, now.contentBounds.size.height);
+    if (props.form.isResizable) Installer.resize(props.form.id, now.contentBounds.size.width, now.contentBounds.size.height - TITLE_BAR_HEIGHT);
   };
   return (
     <Window
@@ -168,10 +178,11 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
       }}
       id={windowId(untracked(() => props.form.id))}
       title={props.form.title}
+      titleBar={{ style: "hidden", height: TITLE_BAR_HEIGHT, controls: hasOwnControls ? "app" : "system" }}
       kind={props.form.isDialog ? "dialog" : "normal"}
       parent={props.parent}
       modal={props.form.isModal}
-      defaultSize={{ width: untracked(() => props.form.width), height: untracked(() => props.form.height) }}
+      defaultSize={{ width: untracked(() => props.form.width), height: untracked(() => height()) }}
       defaultPosition={place ?? (props.parent ? "parentCenter" : "center")}
       sizeToContent={!props.form.isResizable}
       resizable={props.form.isResizable}
@@ -185,7 +196,7 @@ export function FormWindow(props: { form: Form; parent: string | undefined }) {
       onBoundsChange={boundsChanged}
       onClosePress={() => Installer.close(props.form.id)}
     >
-      <Content form={props.form} />
+      <Content form={props.form} isMaximized={isMaximized()} />
     </Window>
   );
 }

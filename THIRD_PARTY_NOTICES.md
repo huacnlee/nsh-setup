@@ -96,7 +96,7 @@ Copyright (C) 2000-2009 by Carlo Kok (ck@carlo-kok.com)
 
 https://lucide.dev and https://github.com/lucide-icons/lucide
 
-The icons in `app/src/ui/icon.tsx` are from Lucide.
+The icons in `src/ui/icon.tsx` are from Lucide.
 
 ```
 ISC License

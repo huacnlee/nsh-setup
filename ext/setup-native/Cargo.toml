@@ -17,4 +17,4 @@ base64 = "0.22"
 futures-channel = "0.3"
 futures-util = "0.3"
 nsh-core = "0.12.0"
-setup-forms = { path = "../../../crates/setup-forms" }
+setup-forms = { path = "../../crates/setup-forms" }

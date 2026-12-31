@@ -54,12 +54,12 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?
 /// Takes the compiled TSX, which `nsh build` writes.
 fn take_bundle() {
     let root = std::env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets it");
-    let bundle = Path::new(&root).join("../../app/.nsh/out/bundle.nshc");
+    let bundle = Path::new(&root).join("../../.nsh/out/bundle.nshc");
     println!("cargo::rerun-if-changed={}", bundle.display());
     let target = std::env::var_os("OUT_DIR").expect("Cargo sets it");
     if let Err(error) = fs::copy(&bundle, Path::new(&target).join("bundle.nshc")) {
         println!(
-            "cargo::error=The windows are not built ({error}). Run `nsh build --release` in `app`."
+            "cargo::error=The windows are not built ({error}). Run `nsh build --release` in the root of the repository."
         );
     }
 }

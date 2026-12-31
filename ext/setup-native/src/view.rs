@@ -531,8 +531,11 @@ impl ViewNode {
             index: None,
             selected: None,
             shows_lines: false,
-            has_border: !control.look.is_borderless
-                && (control.kind != setup_forms::Kind::Panel || control.look.has_edge),
+            // Notebooks and pages have none, as they only hold the controls of the wizard.
+            has_border: match control.kind.is_container() {
+                true => control.look.has_edge,
+                false => !control.look.is_borderless,
+            },
             row_height: 0.0,
             image: None,
             stretches: false,

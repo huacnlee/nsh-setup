@@ -18,7 +18,7 @@ struct English(HashMap<&'static str, String>);
 
 impl English {
     fn new() -> Self {
-        let lines = include_str!("../../../../files/Default.isl").lines();
+        let lines = include_str!("../../../files/Default.isl").lines();
         let texts = lines.filter(|line| !line.starts_with(';'));
         let texts = texts.filter_map(|line| line.split_once('='));
         let texts = texts.map(|(name, text)| {

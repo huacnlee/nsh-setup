@@ -21,7 +21,7 @@ use setup_forms::{Input, Tree};
 use setup_native::{Appearance, Remote};
 use setup_win::system;
 
-/// The TSX in `app`, compiled for the version of NSH that this program has.
+/// The TSX in `src`, compiled for the version of NSH that this program has.
 static BUNDLE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/bundle.nshc"));
 
 /// Tells the first thread that there is a window.
@@ -120,7 +120,7 @@ fn trace() {
 fn show() -> ExitCode {
     #[cfg(feature = "testing")]
     trace();
-    // The controls that `app/src/ui` is made of.
+    // The controls that `src/ui` is made of.
     let controls = [parts::core, parts::select, parts::tree];
     set_ui_sets(vec![
         nsh_base::registry_of(controls),

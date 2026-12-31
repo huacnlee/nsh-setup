@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/ispp", "crates/pascal-script", "crates/iss", "crates/setup-format", "crates/iss-compiler", "crates/iscmplr", "crates/setup-resources", "crates/setup-ldr", "crates/setup-forms", "crates/setup-win", "crates/setup-engine", "crates/setup", "tests/differential"]
-exclude = ["app"]
+exclude = ["ext"]
 
 [workspace.package]
 version = "0.1.0"

@@ -49,7 +49,7 @@ export function listKeys(node: ViewNode) {
       node.hearsKeys || node.hearsLetters
         ? (e: KeyEvent) => {
             if (node.hearsKeys) tell(e, true);
-            if (node.hearsLetters && e.key.length === 1 && !e.modifiers.control) Installer.letters(node.id, e.key);
+            if (node.hearsLetters && e.key.length === 1 && !e.modifiers.control) Installer.letters(node.id, e.key, false);
           }
         : undefined,
     onKeyUp: node.hearsKeys ? (e: KeyEvent) => tell(e, false) : undefined,
@@ -60,7 +60,7 @@ export function listKeys(node: ViewNode) {
 export function fieldLetters(node: ViewNode) {
   if (!node.hearsLetters) return undefined;
   return (e: { key: string }) => {
-    Installer.letters(node.id, e.key === "Backspace" ? "\b" : e.key === "Enter" ? "\r" : e.key);
+    Installer.letters(node.id, e.key === "Backspace" ? "\b" : e.key === "Enter" ? "\r" : e.key, true);
   };
 }
 

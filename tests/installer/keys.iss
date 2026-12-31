@@ -84,6 +84,8 @@ end;
 function InitializeSetup: Boolean;
 begin
   Show('Keys', False, bsDialog);
+  // The second window must not hear of the last key of the first.
+  Sleep(1000);
   Show('Previewed keys', True, bsToolWindow);
   SaveStringToFile(ExpandConstant('{param:OUT}'), Heard, False);
   Result := False;

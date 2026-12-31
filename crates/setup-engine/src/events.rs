@@ -274,14 +274,7 @@ impl Cx<'_> {
             Input::Close(_) => self.close_form(id),
             Input::KeyDown(_, key) => self.press_key(self.with_keyboard(id), "onkeydown", *key),
             Input::KeyUp(_, key) => self.press_key(self.with_keyboard(id), "onkeyup", *key),
-            Input::Type(_, text) => {
-                let target = self.with_keyboard(id);
-                // Fields and lists tell of their letters themselves.
-                match target != id && self.tells_letters(target) {
-                    true => Ok(()),
-                    false => self.type_letters(target, text),
-                }
-            }
+            Input::Type(_, text) => self.type_letters(self.with_keyboard(id), text),
             Input::MouseDown(_, mouse) => self.use_mouse(id, "onmousedown", *mouse),
             Input::MouseUp(_, mouse) => self.use_mouse(id, "onmouseup", *mouse),
             Input::MouseMove(_, mouse) => self.use_mouse(id, "onmousemove", *mouse),
@@ -300,13 +293,6 @@ impl Cx<'_> {
             } if tree.get(active).is_some() && tree.is_shown(active) => active,
             _ => id,
         }
-    }
-
-    fn tells_letters(&self, id: Id) -> bool {
-        matches!(
-            self.ui.get().tree[id].kind,
-            Kind::Edit | Kind::Memo | Kind::ComboBox | Kind::ListBox | Kind::CheckListBox
-        )
     }
 
     /// Who hears of the keys of a control: its window first, if that has `KeyPreview`.

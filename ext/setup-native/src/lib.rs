@@ -65,6 +65,7 @@ struct Shared {
     handles: HashMap<u32, isize>,
     hears_all_keys: bool,
     last_key: u16,
+    last_letter: Option<String>,
 }
 
 /// Finds a window of the system by its title, and gives it another one.
@@ -217,8 +218,12 @@ pub fn press(window: isize, input: impl FnOnce(setup_forms::Id) -> Input) -> boo
     });
     if let Some(form) = form {
         let input = input(setup_forms::Id(form));
-        if let (Input::KeyDown(_, key), Some(shared)) = (&input, shared().as_mut()) {
-            shared.last_key = key.code;
+        if let Some(shared) = shared().as_mut() {
+            match &input {
+                Input::KeyDown(_, key) => (shared.last_key, shared.last_letter) = (key.code, None),
+                Input::Type(_, letter) => shared.last_letter = Some(letter.clone()),
+                _ => {}
+            }
         }
         send(input);
     }
@@ -362,13 +367,18 @@ impl Installer {
         });
     }
 
-    /// Letters were typed into a control, whose text is about to change.
-    pub fn letters(id: u32, letters: String) {
+    /// Letters were typed into a control, whose text is about to change. `is_field` tells a field from a list.
+    pub fn letters(id: u32, letters: String, is_field: bool) {
         const DELETE: u16 = 46;
-        // NSH tells of the Delete key as of Backspace. In Windows it gives no letter.
-        let last_key = shared().as_ref().map(|shared| shared.last_key);
-        if letters == "\u{8}" && last_key == Some(DELETE) {
-            return;
+        if let Some(shared) = shared().as_mut()
+            && shared.hears_all_keys
+        {
+            // The system told of these already, and before the text changed, which NSH does not do in Windows. What is
+            // left are those of an input method. NSH also has a letter for the Delete key, unlike Windows.
+            let is_told = shared.last_letter.take().as_ref() == Some(&letters);
+            if !is_field || is_told || letters == "\u{8}" && shared.last_key == DELETE {
+                return;
+            }
         }
         send(Input::Type(setup_forms::Id(id), letters));
     }

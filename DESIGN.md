@@ -11,14 +11,16 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 
 ## Principles
 
-- Neutral: black, white and grays. Color belongs to the app that is installed, through its pictures and its theme.
-- Soft contrast: gray on white, and light gray on dark gray. Nothing is pure black, and dark is no black hole.
+- The look is that of [Nex](https://github.com/huacnlee/nex): a cool gray ground, cards without borders, quiet buttons,
+  and one blue for the default button, marks, progress and selected rows. Pictures stay gray, so that the app that is
+  installed brings the color.
 - One thing stands out in each window: its default button.
 - One grid: margins of 24, controls 28 high, 8 between controls that belong together, 12 or more between groups. Titles,
   texts, fields and buttons share their left and right edges. The places are in `crates/setup-forms/src/layouts.rs`.
 - A title is larger and bold, and what explains it is `muted-foreground`.
 - Focus is a line of `ring` in place of the border, and nothing glows (`ring-width` is 0).
-- A window is one surface. A line parts the row of buttons, and there are no other boxes or shadows.
+- A window is one surface, with a darker bar for the buttons. Lists and long texts are cards on it (`bg-card`, no
+  border). Fields have a border, since they take text.
 - Controls are as large as the installer makes them, so no control sets a height.
 - Colors come from tokens, so that the theme of an installer's author reaches everything. A color that a script sets is
   data, and is drawn as it is.
@@ -26,11 +28,12 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 
 ## Tokens
 
-`theme.json` has the base colors of nsh-ui with softer contrast, and these:
+`theme.json` has the base colors of nsh-ui with the values of Nex, a few of its component tokens, and these:
 
 | Token | Use |
 | --- | --- |
-| `--radius-control`, `--radius-box` | Fields and lists; rows, both from `--radius` |
+| `--radius-control`, `--radius-box`, `--radius-card` | Fields; rows; lists and long texts, all from `--radius` |
+| `footer` | The bar with the buttons |
 | `link`, `warning` | Links; a paused bar |
 
 The other tokens of nsh-ui follow from the base colors. `files/Themes/default.json` lists them all.

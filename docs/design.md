@@ -111,7 +111,7 @@ ext/setup-native/  the bridge
   `PATH`, so NSH does not have to change first. `iss-compiler` is also a library that NSH can embed later.
 
 - **The look is that of nsh-ui.** `src/ui` places its controls where the installer wants them, and gives them no look of
-  their own. The theme is neutral, so that an installer looks like the app in it and not like nsh-setup.
+  their own. The default theme has the look of Nex, another app made with NSH.
 - **Themes.** `WizardStyleFile` accepts a theme of nsh-ui in a `.json` file. It is the original's directive for custom
   styles, so there is no new one. The compiler checks each value, and gives a color that is set for one of light and
   dark its default for the other. Setup carries the result, also in the uninstaller, and the TSX lays it over

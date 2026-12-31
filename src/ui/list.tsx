@@ -20,8 +20,8 @@ export interface Row {
 /** The frame of a list, whose content scrolls. */
 function Frame(props: { isPlain?: boolean; children: JSX.Element }) {
   return (
-    <View class={`flex-1 overflow-hidden ${props.isPlain ? "" : "rounded-(--radius-control) border border-input dark:bg-input/30"}`}>
-      <Scroll class="flex-1" contentClass={props.isPlain ? "" : "p-1"}>
+    <View class={`flex-1 overflow-hidden ${props.isPlain ? "" : "rounded-(--radius-card) bg-card"}`}>
+      <Scroll class="flex-1" contentClass={props.isPlain ? "" : "p-1.5"}>
         {props.children}
       </Scroll>
     </View>
@@ -76,7 +76,7 @@ export function CheckList(props: {
             return (
               <View
                 class={`flex-row items-center gap-3 rounded-(--radius-box) transition-colors ${instant} ${
-                  row().boxKind && props.hasBorder ? "hover:bg-accent/60" : ""
+                  row().boxKind && props.hasBorder ? "hover:bg-foreground/5" : ""
                 }`}
                 style={{ minHeight: Math.max(props.rowHeight, 20), paddingLeft: inset() + row().level * 20, paddingRight: props.hasBorder ? 6 : 0 }}
                 onKeyDown={(e) => {
@@ -187,10 +187,10 @@ export function ListBox(props: {
                 if (e.key === "ArrowUp") move(index() - 1);
               }}
               class={`rounded-(--radius-box) px-2 py-0.5 transition-colors ${instant} disabled:opacity-50 ${
-                isSelected(index()) ? "bg-accent" : "hover:bg-accent/60"
+                isSelected(index()) ? "bg-accent" : "hover:bg-foreground/5"
               } ${focusRing}`}
             >
-              <Text class="truncate text-foreground" style={props.textStyle}>
+              <Text class={`truncate ${isSelected(index()) ? "text-accent-foreground" : "text-foreground"}`} style={props.textStyle}>
                 {row().text}
               </Text>
             </View>
@@ -221,6 +221,7 @@ export function FolderTree(props: {
   onSelect: (index: number) => void;
   onExpand: (index: number, isOpen: boolean) => void;
 }) {
+  const isSelected = (id: string) => id === String(props.index);
   return (
     <BaseTree
       testID={props.testID}
@@ -234,18 +235,18 @@ export function FolderTree(props: {
       onSelectedChange={(e) => props.onSelect(Number(e.selected))}
       onExpand={(e) => props.onExpand(Number(e.id), true)}
       onCollapse={(e) => props.onExpand(Number(e.id), false)}
-      class="flex-1 rounded-(--radius-control) border border-input dark:bg-input/30"
-      listClass="p-1"
-      itemClass={`group h-[22px] rounded-(--radius-box) transition-colors ${instant} hover:bg-accent/60 selected:bg-accent ${focusRing}`}
+      class="flex-1 rounded-(--radius-card) bg-card"
+      listClass="p-1.5"
+      itemClass={`group h-[22px] rounded-(--radius-box) transition-colors ${instant} hover:bg-foreground/5 selected:bg-accent ${focusRing}`}
       renderItem={(entry) => (
         <View class="h-[22px] flex-row items-center gap-1.5" style={{ paddingLeft: 4 + entry.depth * 16 }}>
           <View class={`size-3 transition-transform ${fast} group-aria-expanded:rotate-90`}>
             <If when={entry.folder}>
-              <Icon name="chevronRight" size={12} tone="muted-foreground" />
+              <Icon name="chevronRight" size={12} tone={isSelected(entry.id) ? "accent-foreground" : "muted-foreground"} />
             </If>
           </View>
-          <Icon name="folder" size={14} tone="muted-foreground" />
-          <Text class="shrink truncate text-foreground" style={props.textStyle}>
+          <Icon name="folder" size={14} tone={isSelected(entry.id) ? "accent-foreground" : "muted-foreground"} />
+          <Text class={`shrink truncate ${isSelected(entry.id) ? "text-accent-foreground" : "text-foreground"}`} style={props.textStyle}>
             {entry.label}
           </Text>
         </View>

@@ -34,7 +34,7 @@ export function Document(props: {
   return (
     <View
       class={`flex-1 overflow-hidden transition-colors ${instant} ${
-        props.hasBorder === false ? "" : "rounded-(--radius-control) border border-input bg-muted/40 py-2 focus-within:border-ring"
+        props.hasBorder === false ? "" : "rounded-(--radius-card) border border-transparent bg-card py-2 focus-within:border-input"
       }`}
     >
       <Scroll

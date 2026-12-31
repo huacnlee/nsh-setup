@@ -30,7 +30,7 @@ export function Button(props: {
       onFocus={props.onFocus}
       onPress={props.onPress}
       class={`size-full ${props.variant === "command" ? "flex-col items-start justify-center gap-0 px-3" : "px-2"}`}
-      labelClass="truncate"
+      labelClass={`truncate ${props.variant === "primary" ? "font-semibold" : "font-medium"}`}
       labelStyle={props.textStyle}
     >
       {props.label}

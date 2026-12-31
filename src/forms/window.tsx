@@ -90,6 +90,8 @@ function Content(props: { form: Form }) {
     },
   };
   const backImage = computed(() => (props.form.backImage == null ? null : Installer.image(props.form.backImage)));
+  // The buttons lie on a bar of their own, below the line above them.
+  const footer = computed(() => props.form.nodes.find((node) => node.name === "Bevel")?.y ?? null);
   const activations = computed(() => props.form.activations);
   effect(() => {
     activations();
@@ -114,6 +116,9 @@ function Content(props: { form: Form }) {
           style={{ opacity: props.form.backOpacity }}
           accessibilityElementsHidden
         />
+      </If>
+      <If when={footer() !== null}>
+        <View class="absolute inset-x-0 bottom-0 bg-footer" style={{ top: footer() ?? 0 }} />
       </If>
       <Nodes parent={null} form={context} />
     </View>

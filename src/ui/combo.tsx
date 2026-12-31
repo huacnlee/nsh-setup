@@ -28,7 +28,7 @@ export function ComboBox(props: {
 }) {
   return (
     <View
-      class={`flex-1 flex-row items-stretch rounded-(--radius-control) border border-input shadow-xs transition ${instant} focus-within:border-ring dark:bg-input/30 ${
+      class={`flex-1 flex-row items-stretch rounded-(--radius-control) border border-input  transition ${instant} focus-within:border-ring bg-input-background ${
         props.disabled ? "opacity-50" : ""
       }`}
     >
@@ -67,7 +67,7 @@ export function ComboBox(props: {
         popupClass={`rounded-(--radius) border border-border bg-popover p-1 shadow-md transition ${instant}`}
         popupStyle={{ minWidth: props.width }}
         popupStartingClass="opacity-0 -translate-y-1 motion-reduce:translate-y-0"
-        itemClass="rounded-(--radius-box) px-2 py-1 text-popover-foreground focus:bg-accent selected:font-medium"
+        itemClass="rounded-(--radius-box) px-2 py-1 text-popover-foreground focus:bg-accent focus:text-accent-foreground selected:font-medium"
         itemStyle={props.textStyle}
         trigger={
           <View focusable={false} class="flex-1 items-center justify-center">

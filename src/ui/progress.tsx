@@ -1,3 +1,4 @@
+import { signal } from "nsh";
 import { Progress } from "nsh-ui";
 
 /** How far the work is. */
@@ -9,6 +10,9 @@ export function ProgressBar(props: {
   testID?: string;
 }) {
   const color = () => (props.state === "error" ? "bg-destructive" : props.state === "paused" ? "bg-warning" : "");
+  // A new bar is drawn full before it gets its value, and would slide back from there. So it only moves once it has one.
+  const moves = signal(false);
+  requestAnimationFrame(() => requestAnimationFrame(() => moves.set(true)));
   return (
     <Progress
       testID={props.testID}
@@ -18,6 +22,7 @@ export function ProgressBar(props: {
       class="flex-1 justify-center"
       trackClass="h-1.5"
       indicatorClass={color()}
+      indicatorStyle={moves() ? undefined : { transitionDuration: 0 }}
     />
   );
 }

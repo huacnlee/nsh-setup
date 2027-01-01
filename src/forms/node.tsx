@@ -7,6 +7,7 @@ import {
   Image,
   linkedSignal,
   Text,
+  token,
   untracked,
   View,
   type MotionSpec,
@@ -71,6 +72,8 @@ const DRAWN: Record<number, { icon: IconName; tone: "foreground" | "destructive"
 /** The height of a line of Segoe UI, by the size of its letters. Windows rounds that of small ones down. */
 const LINE_HEIGHT = 1.25;
 const HEADING_LINE_HEIGHT = 4 / 3;
+/** A box for lines cuts what is higher than a line, such as the signs above the letters of Hindi. */
+const BOX_LINE_HEIGHT = 1.4;
 
 function textStyle({ node, form }: NodeProps): TextStyle {
   return {
@@ -156,6 +159,14 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
     onSubmit: props.form.submit,
   };
   const letters = computed(() => fieldLetters(props.node));
+  const style = (): TextStyle => ({
+    ...textStyle(props),
+    ...(props.multiline ? { lineHeight: props.node.fontSize * BOX_LINE_HEIGHT } : {}),
+    // The font of the theme has no Arabic and no Hebrew letters. A field would take them from one that looks different.
+    ...(props.form.isRightToLeft() && !props.node.fontFamily && token("font-sans").startsWith("Segoe UI Variable")
+      ? { fontFamily: "Segoe UI" }
+      : {}),
+  });
   if (untracked(() => props.node.kind) === "combo") {
     return (
       <ComboBox
@@ -169,7 +180,7 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
         tabStop={props.node.isTabStop}
         maxLength={props.node.maxLength}
         label={labelOf(props)}
-        textStyle={textStyle(props)}
+        textStyle={style()}
         onKeyPress={letters()}
         onOpen={() => props.node.hearsOpening && Installer.opens(props.node.id)}
         onSelect={(index) => {
@@ -193,8 +204,7 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
       maxLength={props.node.maxLength}
       label={labelOf(props)}
       placeholder={props.node.placeholder}
-      // The letters of some languages are higher than a line of Segoe UI, and a field would cut them.
-      textStyle={props.multiline ? { ...textStyle(props), lineHeight: undefined } : textStyle(props)}
+      textStyle={style()}
       onKeyPress={letters()}
     />
   );

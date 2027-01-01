@@ -162,6 +162,8 @@ the icon of your app, stands above the heading. A tall one stands at the left.
 - **A wizard people know.** Pages, buttons, texts and keyboard shortcuts are those of Inno Setup.
 - **A modern look.** Windows are drawn with [nsh-ui](https://ui.nsh.dev), sharp on every display. With
   `WizardStyle=modern dynamic`, they follow the light or dark mode of Windows.
+- **39 languages.** Each is a line such as `Name: hi; MessagesFile: "compiler:Languages\Hindi.isl"` in `[Languages]`. Setup
+  starts in that of Windows, and mirrors its windows for those that read from right to left.
 - **Your own style.** A `theme.json` gives the wizard your colors, corners and font.
 - **Silent installs.** `/SILENT`, `/VERYSILENT`, `/TASKS`, `/LOADINF` and the other parameters are the same.
 - **Any build machine.** The compiler runs on Windows, Linux and macOS, without Wine.

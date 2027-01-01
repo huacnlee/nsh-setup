@@ -4,7 +4,7 @@ members = ["crates/ispp", "crates/pascal-script", "crates/iss", "crates/setup-fo
 exclude = ["ext"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 

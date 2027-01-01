@@ -72,10 +72,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           Get-Content -Raw website/public/install.ps1 | Invoke-Expression
           & ./website/public/install.ps1
-          ISCC /Q "/O$env:RUNNER_TEMP" tests/installer/smoke.iss
+          # These computers have Inno Setup in their PATH, before that of the user.
+          $directory = "$env:LOCALAPPDATA\Programs\nsh-setup"
+          & "$directory\ISCC.exe" /Q "/O$env:RUNNER_TEMP" tests/installer/smoke.iss
           if ($LASTEXITCODE -ne 0) { throw 'The compiler does not work.' }
           Get-Item "$env:RUNNER_TEMP\smoke-setup.exe"
-          $directory = "$env:LOCALAPPDATA\Programs\nsh-setup"
           if ([Environment]::GetEnvironmentVariable('Path', 'User') -notlike "*$directory*") { throw 'PATH does not have it.' }
           & ./website/public/install.ps1 -Uninstall
           if (Test-Path $directory) { throw 'It is still there.' }

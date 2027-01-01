@@ -39,7 +39,8 @@ curl -fsSL https://huacnlee.github.io/nsh-setup/install.sh | bash
 ```
 
 Both install the latest release for your user, without an administrator, check its checksum, and make `ISCC` a command of
-your shell. Run them again to update. `NSH_SETUP_VERSION` and `NSH_SETUP_INSTALL_DIR` choose another version and
+your shell. Run them again to update. If Inno Setup is in the `PATH` of a Windows computer, `ISCC` stays that of Inno Setup,
+and the script tells you the path of the new one. `NSH_SETUP_VERSION` and `NSH_SETUP_INSTALL_DIR` choose another version and
 directory, and both scripts have a parameter to uninstall:
 
 ```sh

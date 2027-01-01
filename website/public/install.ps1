@@ -91,4 +91,12 @@ try {
 }
 Set-UserPath $true
 Write-Host "Installed NSH Setup $Version in $InstallDir."
-Write-Host 'Run it with: ISCC my-app.iss'
+$compiler = Join-Path $InstallDir 'ISCC.exe'
+$found = Get-Command ISCC -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($found -and $found.Path -ine $compiler) {
+    # The PATH of the computer comes before that of a user.
+    Write-Warning "ISCC runs $($found.Path), which comes first in PATH. Run NSH Setup by its path:"
+    Write-Host "& `"$compiler`" my-app.iss"
+} else {
+    Write-Host 'Run it with: ISCC my-app.iss'
+}

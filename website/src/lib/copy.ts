@@ -13,11 +13,18 @@ export const downloads = [
 ];
 export const checksums = 'SHA256SUMS';
 
+export const site = 'https://huacnlee.github.io/nsh-setup';
+export const installers = [
+  { id: 'install-ps1', system: 'Windows, PowerShell', command: `irm ${site}/install.ps1 | iex` },
+  { id: 'install-sh', system: 'Linux, macOS, bash', command: `curl -fsSL ${site}/install.sh | bash` },
+];
+
 export const parameters = '/Odist /DMyAppVersion=1.2.0 my-app.iss';
 export const compilers = { inno: '"C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe"', nsh: 'C:\\nsh-setup\\ISCC.exe' };
 export const silent = 'my-app-setup.exe /VERYSILENT /DIR="C:\\Apps\\My App" /LOG="install.log"';
 export const compile = 'ISCC my-app.iss';
-export const ci = `export PATH="$HOME/nsh-setup:$PATH"
+export const ci = `curl -fsSL ${site}/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
 ISCC /Qp /Odist "/DMyAppVersion=$VERSION" my-app.iss`;
 export const nshPackage = 'nsh package --target windows';
 export const script = `[Setup]
@@ -140,7 +147,7 @@ const en = {
   getNav: 'Get NSH Setup',
   getTitle: 'Get NSH Setup',
   sourceBody: 'There is no download yet. To try NSH Setup today, build it from source. You need Rust, the `nsh` command and, on Linux and macOS, `cargo-xwin`.',
-  downloadBody: 'Unpack the archive, keep its files together, and put its directory on your `PATH`, or call its `ISCC` by its path. The programs are not signed.',
+  downloadBody: 'The command installs the latest release for your user, checks its checksum, and puts `ISCC` on your `PATH`. Run it again to update. You can also download an archive, unpack it and keep its files together. The programs are not signed.',
   checksums: 'Checksums', allReleases: 'All releases',
 
   sponsor: 'Sponsor me', sponsorText: 'If NSH Setup is useful to you, please sponsor me.', sponsorButton: 'Sponsor on GitHub',
@@ -229,7 +236,7 @@ const zh: typeof en = {
   getNav: '获取 NSH Setup',
   getTitle: '获取 NSH Setup',
   sourceBody: '目前还没有可下载的版本。想现在试用，可以从源码构建。你需要 Rust、`nsh` 命令，在 Linux 和 macOS 上还需要 `cargo-xwin`。',
-  downloadBody: '解压后保持文件在同一目录，把该目录加入 `PATH`，或用完整路径调用其中的 `ISCC`。这些程序没有签名。',
+  downloadBody: '命令会为当前用户安装最新版本、核对校验和，并让 `ISCC` 可以直接运行；再次执行即可更新。也可以下载压缩包，解压后保持文件在同一目录。这些程序没有签名。',
   checksums: '校验和', allReleases: '所有版本',
 
   sponsor: '赞助我', sponsorText: '如果 NSH Setup 对你有用，欢迎赞助我。', sponsorButton: '在 GitHub 上赞助',

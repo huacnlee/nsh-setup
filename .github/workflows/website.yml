@@ -41,6 +41,46 @@ jobs:
         with:
           path: website/dist
 
+  # The scripts that the page offers, with the latest release.
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, shell: bash }
+          - { os: macos-latest, shell: bash }
+          - { os: windows-latest, shell: pwsh }
+          - { os: windows-latest, shell: powershell }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.shell == 'bash'
+        run: |
+          bash < website/public/install.sh
+          bash website/public/install.sh
+          PATH="$HOME/.local/bin:$PATH"
+          ISCC -Q "-O$RUNNER_TEMP" tests/installer/smoke.iss
+          ls -l "$RUNNER_TEMP/smoke-setup.exe"
+          bash website/public/install.sh --uninstall
+          [ ! -e "$HOME/.local/share/nsh-setup" ] && [ ! -L "$HOME/.local/bin/iscc" ]
+      - if: matrix.shell != 'bash'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-Content -Raw website/public/install.ps1 | Invoke-Expression
+          & ./website/public/install.ps1
+          ISCC /Q "/O$env:RUNNER_TEMP" tests/installer/smoke.iss
+          if ($LASTEXITCODE -ne 0) { throw 'The compiler does not work.' }
+          Get-Item "$env:RUNNER_TEMP\smoke-setup.exe"
+          $directory = "$env:LOCALAPPDATA\Programs\nsh-setup"
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -notlike "*$directory*") { throw 'PATH does not have it.' }
+          & ./website/public/install.ps1 -Uninstall
+          if (Test-Path $directory) { throw 'It is still there.' }
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -like "*$directory*") { throw 'PATH still has it.' }
+
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build

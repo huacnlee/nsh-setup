@@ -15,7 +15,7 @@ import components from '../assets/wizard-components.webp';
 import folder from '../assets/wizard-folder.webp';
 import installing from '../assets/wizard-installing.webp';
 import welcome from '../assets/wizard-welcome.webp';
-import { checksums, ci, compile, compilers, copy, downloads, nshPackage, released, releases, repo, script, silent, sponsors, type Language } from '../lib/copy';
+import { checksums, ci, compile, compilers, copy, downloads, installers, nshPackage, released, releases, repo, script, silent, sponsors, type Language } from '../lib/copy';
 interface Props { language: Language }
 const { language } = Astro.props;
 const t = copy[language];
@@ -195,8 +195,9 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88
         </div>
         <div>
           {released ? (
+            <div class="installers">{installers.map(({ id, system, command }) => <Code {language} id={id} label={system} code={command} wrap />)}</div>
             <ul class="downloads">{downloads.map(({ system, processor, file }) => (
-              <li><span>{system} <span>{processor}</span></span><a class="button primary" href={`${releases}/latest/download/${file}`} aria-label={`${t.download} ${file}`}>{t.download}</a></li>
+              <li><span>{system} <span>{processor}</span></span><a class="button" href={`${releases}/latest/download/${file}`} aria-label={`${t.download} ${file}`}>{t.download}</a></li>
             ))}</ul>
             <p class="more"><a href={`${releases}/latest/download/${checksums}`}>{t.checksums}</a> <a class="next" href={releases}>{t.allReleases}</a></p>
           ) : <a class="button primary" href={buildGuide}>{t.build}</a>}

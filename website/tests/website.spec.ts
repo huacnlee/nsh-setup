@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ci, compile, compilers, copy, downloads, nshPackage, parameters, released, releases, repo, script, silent, sponsors, theme, themeScript } from '../src/lib/copy';
+import { ci, compile, compilers, copy, downloads, installers, nshPackage, parameters, released, releases, repo, script, silent, sponsors, theme, themeScript } from '../src/lib/copy';
 
 const site = 'https://huacnlee.github.io/nsh-setup';
 const languages = [
@@ -98,7 +98,8 @@ test('the languages link to each other', async ({ page }) => {
 test('every copy button copies its text', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('./');
-  const texts = { swap: `${compilers.nsh} ${parameters}`, silent, script, compile, ci, 'nsh-package': nshPackage, 'theme-script': themeScript, 'theme-json': theme };
+  const texts = { swap: `${compilers.nsh} ${parameters}`, silent, script, compile, ci, 'nsh-package': nshPackage, 'theme-script': themeScript, 'theme-json': theme,
+    ...Object.fromEntries(installers.map(({ id, command }) => [id, command])) };
   await expect(page.locator('button[data-copy]')).toHaveCount(Object.keys(texts).length);
   for (const [id, text] of Object.entries(texts)) {
     const button = page.locator(`button[data-copy="${id}"]`);

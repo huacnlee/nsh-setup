@@ -26,8 +26,32 @@ with windows drawn by [Native Shell](https://nsh.dev).
 
 ## Install
 
-Download the archive for the system that you build on from the
-[latest release](https://github.com/huacnlee/nsh-setup/releases/latest), and unpack it:
+On Windows, in PowerShell:
+
+```powershell
+irm https://huacnlee.github.io/nsh-setup/install.ps1 | iex
+```
+
+On Linux and macOS:
+
+```sh
+curl -fsSL https://huacnlee.github.io/nsh-setup/install.sh | bash
+```
+
+Both install the latest release for your user, without an administrator, check its checksum, and make `ISCC` a command of
+your shell. Run them again to update. `NSH_SETUP_VERSION` and `NSH_SETUP_INSTALL_DIR` choose another version and
+directory, and both scripts have a parameter to uninstall:
+
+```sh
+curl -fsSL https://huacnlee.github.io/nsh-setup/install.sh | bash -s -- --uninstall
+```
+
+```powershell
+& ([scriptblock]::Create((irm https://huacnlee.github.io/nsh-setup/install.ps1))) -Uninstall
+```
+
+You can also download an archive from the [latest release](https://github.com/huacnlee/nsh-setup/releases/latest), unpack
+it, keep its files together, and add their directory to your `PATH`:
 
 | System | File |
 |---|---|
@@ -35,16 +59,7 @@ Download the archive for the system that you build on from the
 | Linux | `nsh-setup-linux-x86_64.tar.gz` |
 | macOS with Apple silicon | `nsh-setup-macos-aarch64.tar.gz` |
 
-Keep the files of the archive together, and add their directory to your `PATH`. On Linux and macOS:
-
-```sh
-mkdir -p ~/nsh-setup
-curl -L https://github.com/huacnlee/nsh-setup/releases/latest/download/nsh-setup-linux-x86_64.tar.gz \
-  | tar -xz --strip-components 1 -C ~/nsh-setup
-export PATH="$HOME/nsh-setup:$PATH"
-```
-
-`SHA256SUMS` of each release has the checksums. The programs are not signed.
+The programs are not signed.
 
 ## Switch from Inno Setup
 

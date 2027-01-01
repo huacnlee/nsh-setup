@@ -164,6 +164,7 @@ tbody td:nth-child(2) { color: var(--soft); }
 
 /* Last: the files */
 .downloads li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.installers { display: grid; gap: 16px; margin-bottom: 28px; }
 .downloads li:first-child { padding-top: 0; }
 .downloads span span { color: var(--soft); }
 .more { margin-top: 20px; font-size: 14px; }

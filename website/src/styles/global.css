@@ -183,11 +183,11 @@ footer a:hover { text-decoration: underline; }
   td:nth-child(3)::before { content: 'NSH Setup'; }
 }
 @media (min-width: 640px) {
-  .sections { display: block; }
   .controls .sponsor-link { display: grid; }
   .theme .modes { grid-template-columns: 1fr 1fr; gap: 24px; }
 }
 @media (min-width: 860px) {
+  .sections { display: block; }
   .part { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 56px; }
   .part:not(.theme) > .text { align-self: start; position: sticky; top: 92px; }
   .theme .modes { grid-column: 1 / -1; }

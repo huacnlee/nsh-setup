@@ -6,6 +6,7 @@ import mono from '@fontsource-variable/google-sans-code/files/google-sans-code-l
 import { Image } from 'astro:assets';
 import Code from '../components/Code.astro';
 import Copy from '../components/Copy.astro';
+import Heart from '../components/Heart.astro';
 import Mark from '../components/Mark.astro';
 import Parameters from '../components/Parameters.astro';
 import Text from '../components/Text.astro';
@@ -76,7 +77,7 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88
         <ul>{sections.map(([id, name]) => <li><a href={`#${id}`}>{name}</a></li>)}</ul>
       </nav>
       <div class="controls" role="group" aria-label={t.site}>
-        <a class="sponsor-link" href={sponsors}>{t.sponsor}</a>
+        <a class="sponsor-link" href={sponsors}><Heart />{t.sponsor}</a>
         <a href={asset('')} lang="en" hreflang="en" aria-current={language === 'en' ? 'page' : undefined}>English</a>
         <a href={asset('zh-CN/')} lang="zh-CN" hreflang="zh-CN" aria-current={language === 'zh-CN' ? 'page' : undefined}>中文</a>
         <a class="github" href={repo} aria-label={t.github} title={t.github}>
@@ -205,7 +206,7 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88
 
       <aside class="part sponsor">
         <p>{t.sponsorText}</p>
-        <div><a class="button" href={sponsors}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 13.500C4 10.800 1.800 8.700 1.800 6.100A3.200 3.200 0 0 1 8 4.700a3.200 3.200 0 0 1 6.200 1.400c0 2.600-2.200 4.700-6.200 7.400Z" /></svg>{t.sponsorButton}</a></div>
+        <div><a class="button" href={sponsors}><Heart />{t.sponsorButton}</a></div>
       </aside>
     </main>
 

@@ -160,8 +160,9 @@ ext/setup-native/  the bridge
   window is not seen.
 - The windows belong to another thread than `[Code]`. A timer with a procedure for the `Handle` of a form works. To replace
   the procedure of such a window with `SetWindowLongPtr` does not: the call returns 0, and the log says why.
-- `OnKeyDown` hears of each key, but cannot keep the arrows and the space bar from a control: the log says so when a script
-  tries. A hook of the thread with the windows tells of the keys, as the fields of NSH do not.
+- The arrow keys pass by the rows of a check list that cannot be checked.
+- A hook of the thread with the windows tells of the keys, as the fields of NSH do not. While a script hears of one of the
+  keys that `OnKeyDown` can take from a control, that key and those after it wait, and go to the window afterwards.
 - The title bar of a tool window is as high as that of any other.
 - `TLabel` has the events of the mouse. Those of the right and the middle button come when the button comes up.
 - Properties that only change the look, and that our controls do not have, such as `Flat`, are kept without an effect.

@@ -361,7 +361,14 @@ impl Installer {
             return;
         }
         let held = Held(bits(held));
-        let (id, key) = (setup_forms::Id(id), Key { code, held });
+        let (id, key) = (
+            setup_forms::Id(id),
+            Key {
+                code,
+                held,
+                waits: false,
+            },
+        );
         send(match is_down {
             true => Input::KeyDown(id, key),
             false => Input::KeyUp(id, key),

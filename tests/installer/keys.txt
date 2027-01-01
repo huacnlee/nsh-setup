@@ -63,3 +63,8 @@ down Memo 68
 press Memo 100
 up Memo 68
 before|c		d
+L 40 before -1 -1
+L 40 before 0 -1
+L 34 before 1 -1
+L 33 before 6 -1
+L 65 before 1 -1

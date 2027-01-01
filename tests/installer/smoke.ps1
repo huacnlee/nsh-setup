@@ -128,7 +128,11 @@ foreach ($form in @(
         @('Keys', @(65, 37, 46, @($shift, 66), 8, 81, 88, 9, 67, 13, 68, 9, 27)),
         @('Previewed keys', @(65, 81, 27)),
         # C, Tab, Q, Shift and Tab, D, Enter.
-        @('Keys with tabs', @(67, 9, 81, @($shift, 9), 68, 13)))) {
+        @('Keys with tabs', @(67, 9, 81, @($shift, 9), 68, 13)),
+        # The space bar on two buttons and two boxes, the arrows on three lists, and letters, the left arrow and Home in
+        # two fields. Then Escape.
+        @('Taken keys', @(32, 9, 32, 9, 32, 9, 32, 9, 40, 40, 38, 32, 9, 40, 40, 32, 9, 40, 32, 9,
+                65, 66, 37, 67, 32, 36, 68, 9, 65, 66, 37, 67, 32, 36, 68, 27)))) {
     $isFound = $false
     for ($i = 0; $i -lt 60 -and -not $isFound; $i++) {
         Start-Sleep -Milliseconds 500

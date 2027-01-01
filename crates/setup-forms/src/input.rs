@@ -68,6 +68,8 @@ pub struct Key {
     pub code: u16,
     /// What was held.
     pub held: Held,
+    /// Whether the control gets it only once the installer says so.
+    pub waits: bool,
 }
 
 /// What the mouse did.

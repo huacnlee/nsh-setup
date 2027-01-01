@@ -110,6 +110,92 @@ begin
   Form.Free;
 end;
 
+{ Takes the arrows and the space bar from the controls with a tag, which the form does for those without the event. }
+procedure KeyTaken(Sender: TObject; var Key: Word; Shift: TShiftState);
+var
+  Control: TControl;
+begin
+  Note('down', Sender, Key);
+  if Sender is TSetupForm then
+    Control := TSetupForm(Sender).ActiveControl
+  else
+    Control := TControl(Sender);
+  if (Key >= 32) and (Key <= 40) and (Control.Tag = 1) then
+    Key := 0;
+end;
+
+procedure Clicked(Sender: TObject);
+begin
+  Heard := Heard + 'click ' + TComponent(Sender).Name + #13#10;
+end;
+
+procedure Prepare(Control: TWinControl; Form: TSetupForm; Name: String; Top, Tag: Integer);
+begin
+  Control.Parent := Form;
+  Control.Name := Name;
+  Control.Top := Top;
+  Control.Tag := Tag;
+end;
+
+procedure ShowTaken;
+var
+  Form: TSetupForm;
+  Button: TNewButton;
+  Check: TNewCheckBox;
+  Lists: array[0..1] of TListBox;
+  Boxes: TNewCheckListBox;
+  Edits: array[0..1] of TNewEdit;
+  I: Integer;
+begin
+  Form := CreateCustomForm(300, 420, False, False);
+  Form.Name := 'Form';
+  Form.Caption := 'Taken keys';
+  Form.KeyPreview := True;
+  Form.OnKeyDown := @KeyTaken;
+  for I := 0 to 1 do begin
+    Button := TNewButton.Create(Form);
+    Prepare(Button, Form, Format('Button%d', [I]), I * 30, I);
+    Button.OnClick := @Clicked;
+  end;
+  // Escape closes the window.
+  Button.Cancel := True;
+  Button.ModalResult := mrCancel;
+  for I := 0 to 1 do begin
+    Check := TNewCheckBox.Create(Form);
+    Prepare(Check, Form, Format('Check%d', [I]), 60 + I * 20, I);
+    Check.OnClick := @Clicked;
+  end;
+  for I := 0 to 1 do begin
+    Lists[I] := TListBox.Create(Form);
+    Prepare(Lists[I], Form, Format('List%d', [I]), 110 + I * 65, I);
+    Lists[I].Height := 60;
+    Lists[I].Items.Add('a');
+    Lists[I].Items.Add('b');
+    Lists[I].Items.Add('c');
+    Lists[I].ItemIndex := 0;
+    Lists[I].OnKeyDown := @KeyTaken;
+  end;
+  // More than there is room for.
+  for I := 1 to 12 do
+    Lists[1].Items.Add(Format('item %d', [I]));
+  Boxes := TNewCheckListBox.Create(Form);
+  Prepare(Boxes, Form, 'Boxes', 240, 1);
+  Boxes.Height := 60;
+  Boxes.AddCheckBox('a', '', 0, False, True, False, False, nil);
+  Boxes.AddCheckBox('b', '', 0, False, True, False, False, nil);
+  Boxes.ItemIndex := 0;
+  Boxes.OnKeyDown := @KeyTaken;
+  for I := 0 to 1 do begin
+    Edits[I] := TNewEdit.Create(Form);
+    Prepare(Edits[I], Form, Format('Edit%d', [I]), 320 + I * 30, I);
+    Edits[I].OnKeyDown := @KeyTaken;
+  end;
+  Form.ShowModal;
+  Heard := Heard + Format('%d %d %d %d', [Lists[0].ItemIndex, Lists[1].ItemIndex, Boxes.ItemIndex, Ord(Boxes.Checked[0])]) + #13#10;
+  Heard := Heard + Edits[0].Text + '|' + Edits[1].Text + #13#10;
+  Form.Free;
+end;
+
 function InitializeSetup: Boolean;
 begin
   ShowWithTimer;
@@ -119,6 +205,8 @@ begin
   Show('Previewed keys', True, bsToolWindow, False);
   Sleep(1000);
   Show('Keys with tabs', False, bsDialog, True);
+  Sleep(1000);
+  ShowTaken;
   SaveStringToFile(ExpandConstant('{param:OUT}'), Heard, False);
   Result := False;
 end;

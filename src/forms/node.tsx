@@ -401,6 +401,7 @@ function Content(props: NodeProps) {
           {...focus}
           testID={props.node.name}
           rows={props.node.rows}
+          index={props.node.index ?? null}
           rowHeight={props.node.rowHeight}
           hasBorder={props.node.hasBorder}
           isCard={props.node.name === "RunList" && props.node.alignment === "center"}

@@ -298,8 +298,15 @@ impl Cx<'_> {
                 Ok(())
             }
             Input::Close(_) => self.close_form(id),
-            Input::KeyDown(_, key) => self.press_key(self.with_keyboard(id), "onkeydown", *key),
-            Input::KeyUp(_, key) => self.press_key(self.with_keyboard(id), "onkeyup", *key),
+            Input::KeyDown(_, key) => {
+                let result = self.press_key(self.with_keyboard(id), "onkeydown", *key);
+                let is_taken = *result.as_ref().unwrap_or(&true);
+                self.ui.change().answer_key(id, *key, is_taken);
+                result.map(drop)
+            }
+            Input::KeyUp(_, key) => self
+                .press_key(self.with_keyboard(id), "onkeyup", *key)
+                .map(drop),
             Input::Type(_, text) => self.type_letters(self.with_keyboard(id), text),
             Input::MouseDown(_, mouse)
                 if mouse.button == 0 && self.ui.get().tree[id].look.drags =>
@@ -395,11 +402,12 @@ impl Cx<'_> {
         matches!(kind, Kind::Memo | Kind::RichText) && self.keeps_returns(id)
     }
 
-    fn press_key(&mut self, id: Id, event: &str, key: Key) -> Result<()> {
+    /// Tells the script of a key. Returns whether the control must not have it.
+    fn press_key(&mut self, id: Id, event: &str, key: Key) -> Result<bool> {
         let hearers = self.hearers(id, event);
         // The release of such a key is heard.
         if hearers.is_empty() || event == "onkeydown" && self.is_for_window(id, key.code) {
-            return Ok(());
+            return Ok(false);
         }
         let mut code = i64::from(key.code);
         for (hearer, proc) in hearers {
@@ -412,29 +420,22 @@ impl Cx<'_> {
             self.call_handler(proc, &mut arguments)?;
             code = arguments[1].as_int().unwrap_or_default();
         }
-        if event == "onkeydown" && code != i64::from(key.code) {
-            const DELETE: u16 = 46;
-            const SPACE: u16 = 32;
-            // From Page Up to the arrows.
-            const MOVES: std::ops::RangeInclusive<u16> = 33..=40;
-            let (class, kind) = {
-                let tree = &self.ui.get().tree;
-                (tree[id].class, tree[id].kind)
-            };
-            let is_text = matches!(kind, Kind::Edit | Kind::Memo | Kind::RichText);
-            match key.code {
-                DELETE => self
-                    .ui
-                    .change()
-                    .note_typed(id, "\u{7f}".into(), String::new()),
-                // The control has done its part already. Letters are up to `OnKeyPress`.
-                code if MOVES.contains(&code) || code == SPACE && !is_text => {
-                    self.set_without_effect(class, event);
-                }
-                _ => {}
-            }
+        const DELETE: u16 = 46;
+        const SPACE: u16 = 32;
+        if event != "onkeydown" || code == i64::from(key.code) {
+            return Ok(false);
         }
-        Ok(())
+        let kind = self.ui.get().tree[id].kind;
+        // The letter of the space bar is up to `OnKeyPress`.
+        let has_text = matches!(
+            kind,
+            Kind::Edit | Kind::Memo | Kind::RichText | Kind::ComboBox
+        );
+        if key.code == DELETE {
+            let mut forms = self.ui.change();
+            forms.note_typed(id, "\u{7f}".into(), String::new());
+        }
+        Ok(!(key.code == SPACE && has_text))
     }
 
     /// Lets the script see or change letters before they reach the text.
@@ -582,15 +583,26 @@ impl Cx<'_> {
             let mut forms = self.ui.change();
             forms.tree[form].is_visible = is_visible;
             forms.touch();
-            if !is_visible && forms.active == Some(form) {
-                forms.active = None;
-            }
         }
         // The script hears of it before the user sees it, as in Delphi.
         self.fire(form, if is_visible { "onshow" } else { "onhide" })?;
         self.sync_wizard_form();
+        let is_own = self
+            .ui
+            .get()
+            .tree
+            .get(form)
+            .is_some_and(|own| own.is_visible)
+            && !self.is_wizard_form(form);
+        if is_own && is_visible {
+            self.ui.change().focus_first(form);
+        }
         self.ui.show();
-        Ok(())
+        // Windows tells of it later, which then is no news.
+        match is_own && is_visible {
+            true => self.activate(Some(form)),
+            false => Ok(()),
+        }
     }
 
     /// Shows the wizard or hides it, and gives the state to its window.

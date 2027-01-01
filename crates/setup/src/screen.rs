@@ -23,7 +23,10 @@ use nsh_platform_windows::{AppOptions, AppSource, Bundle, run_app, set_ui_sets};
 use setup_engine::forms::Screen;
 use setup_forms::{Data, Held, Id, Input, Key, Kind, Tree};
 use setup_native::{Appearance, Remote};
-use setup_win::{keys, messages, system};
+use setup_win::{
+    keys::{self, Heard},
+    messages, system,
+};
 
 /// The TSX in `src`, compiled for the version of NSH that this program has.
 static BUNDLE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/bundle.nshc"));
@@ -122,6 +125,7 @@ impl Screen for Windows {
         }
         self.hold_owners(tree);
         note_menu_items(tree);
+        note_hearers(tree);
         self.remote
             .show(tree, dpi.unsigned_abs(), appearance, &decode);
         if !self.is_started {
@@ -148,6 +152,12 @@ impl Screen for Windows {
                 return 0;
             }
             thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    fn answer_key(&mut self, form: Id, is_taken: bool) {
+        if let Some(window) = self.remote.handle(form) {
+            keys::answer(window, is_taken);
         }
     }
 
@@ -231,6 +241,28 @@ fn note_menu_items(tree: &Tree) {
     }
 }
 
+/// The forms whose scripts hear of keys.
+static HEARERS: Mutex<Vec<Id>> = Mutex::new(Vec::new());
+
+fn note_hearers(tree: &Tree) {
+    fn hears(tree: &Tree, id: Id) -> bool {
+        let control = &tree[id];
+        control.look.hears.keys || control.children.iter().any(|child| hears(tree, *child))
+    }
+    if let Ok(mut hearers) = HEARERS.lock() {
+        let forms = tree.forms().iter().copied();
+        *hearers = forms.filter(|form| hears(tree, *form)).collect();
+    }
+}
+
+/// Whether a control does something with a key before its letter comes, which a script can prevent: the space bar, and
+/// the keys from Page Up to the arrows. With Alt they are for the window.
+fn can_wait(form: Id, code: u16, held: u8) -> bool {
+    (32..=40).contains(&code)
+        && held & Held::ALT == 0
+        && HEARERS.lock().is_ok_and(|hearers| hearers.contains(&form))
+}
+
 /// Finds a new window by its title, and gives it its own.
 fn find(form: Id, title: &str, new: &str) -> Option<isize> {
     let window = messages::rename_window(title, new)?;
@@ -245,19 +277,33 @@ fn find(form: Id, title: &str, new: &str) -> Option<isize> {
 }
 
 /// Tells the engine of a key, or of the item in the menu.
-fn hear(window: isize, event: keys::Event) -> bool {
-    setup_native::press(window, |form| match event {
-        keys::Event::Down(code, held) => Input::KeyDown(form, key(code, held)),
+fn hear(window: isize, event: keys::Event) -> Heard {
+    let mut waits = false;
+    let is_ours = setup_native::press(window, |form| match event {
+        keys::Event::Down(code, held) => {
+            waits = can_wait(form, code, held);
+            let key = Key {
+                waits,
+                ..key(code, held)
+            };
+            Input::KeyDown(form, key)
+        }
         keys::Event::Up(code, held) => Input::KeyUp(form, key(code, held)),
         keys::Event::Menu => Input::Menu(form),
         keys::Event::Letter(unit) => Input::Type(form, String::from_utf16_lossy(&[unit])),
-    })
+    });
+    match is_ours {
+        true if waits => Heard::Waits,
+        true => Heard::Event,
+        false => Heard::Nothing,
+    }
 }
 
 fn key(code: u16, held: u8) -> Key {
     Key {
         code,
         held: Held(held),
+        waits: false,
     }
 }
 

@@ -96,6 +96,7 @@ impl Windows {
                 Key {
                     code: value.parse().expect("the number of a key"),
                     held: Held(0),
+                    waits: false,
                 },
             ),
             "mouse" | "move" => {

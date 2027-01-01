@@ -269,13 +269,6 @@ impl App {
         value.unwrap_or_else(|| !self.ui.get().tree[id].look.leaves_returns)
     }
 
-    /// Says once in the log that a key was not changed by the script, whose control uses it already.
-    pub(crate) fn set_without_effect(&mut self, class: &'static str, event: &str) {
-        if self.code.quiet.insert((class, event.to_owned())) {
-            self.log(format!("The key that {class}.{event} sets has no effect"));
-        }
-    }
-
     /// Notes a property that has no effect, for a script that reads it.
     pub(super) fn store_property(&mut self, id: Id, name: &str, value: Value) {
         let object = self.object_of(id);

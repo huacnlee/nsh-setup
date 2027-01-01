@@ -49,6 +49,11 @@ pub trait Screen {
         0
     }
 
+    /// Lets the control of a form have the key that waits for this, or not if the script `is_taken` it.
+    fn answer_key(&mut self, form: Id, is_taken: bool) {
+        let _ = (form, is_taken);
+    }
+
     /// Sets the theme of the author, as JSON. Windows that are shown already keep theirs.
     fn set_theme(&mut self, theme: &str) {
         let _ = theme;
@@ -420,6 +425,9 @@ impl Forms {
     /// Lets a control do its own part of an input. Returns nothing if the input does not count.
     fn accept(&mut self, mut input: Input) -> Option<Input> {
         if !self.is_open(&input) {
+            if let Input::KeyDown(form, key) = input {
+                self.answer_key(form, key, true);
+            }
             return None;
         }
         if matches!(input, Input::KeyDown(..)) {
@@ -456,6 +464,25 @@ impl Forms {
             self.show();
         }
         counts.then_some(input)
+    }
+
+    /// Gives the keyboard to the first control of a window, if the script gave it to none.
+    pub(crate) fn focus_first(&mut self, form: Id) {
+        if let Data::Form { active: None, .. } = self.tree[form].data
+            && let Some(first) = self.tree.tab_stops(form).first().copied()
+        {
+            self.tree.focus(first);
+            self.touch();
+        }
+    }
+
+    /// Says what becomes of a key that waits, once the script has heard of it.
+    pub(crate) fn answer_key(&mut self, form: Id, key: setup_forms::Key, is_taken: bool) {
+        if key.waits
+            && let Some(screen) = &mut self.screen
+        {
+            screen.answer_key(form, is_taken);
+        }
     }
 
     /// Whether a script can listen to an event of a control. Without a screen, nothing ever happens to one.

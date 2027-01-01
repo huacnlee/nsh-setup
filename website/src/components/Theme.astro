@@ -2,6 +2,7 @@
 // A theme beside pictures of the wizard that has it. The pictures are of this same theme: take them again when it changes.
 import { Image } from 'astro:assets';
 import Copy from './Copy.astro';
+import Text from './Text.astro';
 import componentsLight from '../assets/components-light.webp';
 import folderDark from '../assets/folder-dark.webp';
 import themedLight from '../assets/themed-light.webp';
@@ -11,18 +12,23 @@ interface Props { language: Language }
 const { language } = Astro.props;
 const t = copy[language];
 const views = [
-  { mode: 'light', name: t.light, themed: themedLight, plain: componentsLight, alt: t.componentsAlt },
-  { mode: 'dark', name: t.dark, themed: themedDark, plain: folderDark, alt: t.folderAlt },
+  { name: t.light, themed: themedLight, plain: componentsLight, alt: t.componentsAlt },
+  { name: t.dark, themed: themedDark, plain: folderDark, alt: t.folderAlt },
 ];
-const picture = { widths: [480, 800, 1192], sizes: '(min-width: 1240px) 470px, (min-width: 1100px) 38vw, 88vw' };
+const picture = { widths: [480, 800, 1192], sizes: '(min-width: 1040px) 484px, (min-width: 640px) 46vw, 88vw' };
 ---
-<div class="theme">
-  <fieldset>
-    <legend class="sr-only">{t.styleChoice}</legend>
-    <label><input type="radio" name="style" value="themed" checked /><span>Paperboat</span></label>
-    <label><input type="radio" name="style" value="plain" /><span>{t.styleDefault}</span></label>
-  </fieldset>
-  <div class="theme-files">
+<section id="style" class="part theme" aria-labelledby="style-title">
+  <div class="text">
+    <h2 id="style-title">{t.styleTitle}</h2>
+    <p><Text text={t.styleBody} /></p>
+    <fieldset>
+      <legend class="sr-only">{t.styleChoice}</legend>
+      <label><input type="radio" name="style" value="themed" checked /><span>Paperboat</span></label>
+      <label><input type="radio" name="style" value="plain" /><span>{t.styleDefault}</span></label>
+    </fieldset>
+    <p class="note"><Text text={t.styleNote} /></p>
+  </div>
+  <div class="code">
     <div class="pane-bar"><span>paperboat.iss</span><Copy {language} of="theme-script" what="paperboat.iss" /></div>
     <pre id="theme-script" tabindex="0" role="region" aria-label="paperboat.iss"><code>{themeScript.split('\n').map((line, i) => <>{i > 0 && '\n'}{
       line.startsWith('[') ? <b>{line}</b> : line.includes('StyleFile') ? <mark>{line}</mark> : line}</>)}</code></pre>
@@ -30,14 +36,14 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 1240px) 470px, (
     <pre id="theme-json" tabindex="0" role="region" aria-label="theme.json"><code>{theme}</code></pre>
   </div>
   <div class="modes">
-    {views.map(({ mode, name, themed, plain, alt }) => (
-      <figure class={mode}>
-        <figcaption>{name}</figcaption>
+    {views.map(({ name, themed, plain, alt }) => (
+      <figure>
         <div>
-          <Image class="themed" src={themed} alt={`${alt}${t.styleThemed}`} {...picture} />
-          <Image class="plain" src={plain} alt={`${alt}${t.stylePlain}`} {...picture} />
+          <Image class="window themed" src={themed} alt={`${alt}${t.styleThemed}`} {...picture} />
+          <Image class="window plain" src={plain} alt={`${alt}${t.stylePlain}`} {...picture} />
         </div>
+        <figcaption>{name}</figcaption>
       </figure>
     ))}
   </div>
-</div>
+</section>

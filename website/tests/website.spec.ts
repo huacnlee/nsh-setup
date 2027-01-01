@@ -18,7 +18,7 @@ for (const { path, lang, address, t } of languages) {
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.headline.join(lang === 'en' ? ' ' : ''));
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', address);
-    const pictures = page.locator('.stage img, .shown img, .theme .themed');
+    const pictures = page.locator('.windows img, #wizard img, .theme .themed');
     await expect(pictures).toHaveCount(5);
     for (const picture of await pictures.all()) {
       await picture.scrollIntoViewIfNeeded();

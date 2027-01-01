@@ -11,13 +11,11 @@ use super::{super::dll, controls, method};
 use crate::{
     app::{App, Cx},
     code::call::Call,
+    drag::TITLE_BAR,
     forms::WindowsMetrics,
 };
 
 type Result<T> = std::result::Result<T, vm::Error>;
-
-/// The height of the title bar that we draw, in units of a screen with 96 dots per inch.
-const TITLE_BAR: i32 = 32;
 
 mod message {
     pub(super) const SETFOCUS: u32 = 0x07;

@@ -160,6 +160,51 @@ $differences = Compare-Object (Get-Content "$PSScriptRoot\handles.txt") (Get-Con
 $differences | Out-String | Write-Host
 Assert (-not $differences) 'the handles of controls answer as with Inno Setup'
 
+Write-Host '== drag and drop'
+& $Compiler /Q "/O$Output" "$PSScriptRoot\drag.iss"
+Assert ($LASTEXITCODE -eq 0) 'the script with the labels compiles'
+Add-Type -Namespace Smoke -Name Mouse -MemberDefinition @'
+public struct Point { public int X; public int Y; }
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(IntPtr type, string title);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+[DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, ref Point point);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
+[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint message, IntPtr first, IntPtr second);
+'@
+$heard = "$Output\drag.txt"
+$process = Start-Process "$Output\drag-setup.exe" @("/OUT=`"$heard`"", "/LOG=`"$Output\drag.log`"", '/SUPPRESSMSGBOXES') -PassThru
+$window = [IntPtr]::Zero
+for ($i = 0; $i -lt 60 -and ($window -eq 0 -or -not [Smoke.Mouse]::IsWindowVisible($window)); $i++) {
+    Start-Sleep -Milliseconds 500
+    $window = [Smoke.Mouse]::FindWindowW([IntPtr]::Zero, 'Drag')
+}
+Assert ($window -ne 0) 'the window "Drag" is there'
+Start-Sleep -Seconds 1
+Save-Picture 'Drag'
+$titleBar = 32
+foreach ($step in '30,30', 'press', '35,32', '90,80', '120,35', 'release', '30,30', 'press', '220,30', 'release',
+    '120,30', 'press', 'release', '30,30', 'press', '120,30', 'escape', 'release') {
+    switch ($step) {
+        'press' { [Smoke.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero) }
+        'release' { [Smoke.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+        'escape' { Move-Key 27 $false; Move-Key 27 $true }
+        default {
+            $point = New-Object Smoke.Mouse+Point
+            $point.X, $point.Y = $step -split ','
+            $point.Y += $titleBar
+            $null = [Smoke.Mouse]::ClientToScreen($window, [ref] $point)
+            $null = [Smoke.Mouse]::SetCursorPos($point.X, $point.Y)
+        }
+    }
+    Start-Sleep -Milliseconds 250
+}
+$null = [Smoke.Mouse]::PostMessageW($window, 16, [IntPtr]::Zero, [IntPtr]::Zero)
+$null = $process.WaitForExit(30000)
+$differences = Compare-Object (Get-Content "$PSScriptRoot\drag.txt") (Get-Content $heard) -SyncWindow 0
+$differences | Out-String | Write-Host
+Assert (-not $differences) 'labels hear the same of a drag as with Inno Setup'
+
 Write-Host '== global assembly cache'
 $library = "$Output\NshSetupSmoke.dll"
 $blob = [Security.Cryptography.RSACryptoServiceProvider]::new(2048).ExportCspBlob($true)

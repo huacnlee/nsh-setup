@@ -23,6 +23,7 @@ pub mod installer;
 pub mod keys;
 pub mod library;
 pub mod messages;
+pub mod mouse;
 pub mod ole;
 pub mod phases;
 pub mod process;

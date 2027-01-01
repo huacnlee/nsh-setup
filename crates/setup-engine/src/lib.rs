@@ -25,6 +25,8 @@ pub mod delphi;
 pub mod dotnet;
 #[cfg(windows)]
 pub mod download;
+#[cfg(windows)]
+mod drag;
 pub mod error;
 #[cfg(windows)]
 mod events;

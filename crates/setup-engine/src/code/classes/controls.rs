@@ -73,7 +73,6 @@ const QUIET: &[(&str, i64)] = &[
     ("autocompletefiles", 0),
     ("autoselect", 1),
     ("bevelkind", 0),
-    ("dragcursor", -12),
     ("dropdowncount", 8),
     ("flat", 0),
     ("forceltrreading", 0),
@@ -87,12 +86,7 @@ const QUIET: &[(&str, i64)] = &[
 ];
 
 /// Properties that can only have the value that they have at first.
-const FIXED: &[(&str, i64)] = &[
-    ("dragmode", 0),
-    ("droppeddown", 0),
-    ("elevationrequired", 0),
-    ("layout", 0),
-];
+const FIXED: &[(&str, i64)] = &[("droppeddown", 0), ("elevationrequired", 0), ("layout", 0)];
 
 /// Properties of the controls of the wizard that are not as usual, and that change nothing here.
 const DESIGNED: &[(&str, i64, &[&str])] = &[
@@ -422,6 +416,7 @@ pub(super) fn update_events(call: &mut Call<'_>, object: ObjectRef, id: Id) {
     call.change_tree(|tree| {
         tree[id].look.is_clickable = is_clickable;
         tree[id].look.hears = hears;
+        tree[id].look.hears.mouse |= tree[id].look.drags;
     });
 }
 
@@ -916,6 +911,8 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
         "modalresult" if kind == Kind::BitmapButton => control.look.button.modal_result.into(),
         "default" if kind == Kind::BitmapButton => control.look.button.is_default.into(),
         "cancel" if kind == Kind::BitmapButton => control.look.button.is_cancel.into(),
+        "dragmode" => i64::from(control.look.drags).into(),
+        "dragcursor" => control.look.drag_cursor.into(),
         "wantreturns" => (!control.look.leaves_returns).into(),
         "wanttabs" => match control.data {
             Data::CheckList { wants_tabs, .. } => wants_tabs.into(),
@@ -1292,6 +1289,11 @@ pub(super) fn set(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
                 *has_border = number != 0;
             }
         }),
+        "dragmode" => {
+            call.change_tree(|tree| tree[id].look.drags = number == 1);
+            update_events(call, object, id);
+        }
+        "dragcursor" => call.change_tree(|tree| tree[id].look.drag_cursor = small),
         "wantreturns" => call.change_tree(|tree| tree[id].look.leaves_returns = !flag),
         "usevisualstyle" if kind == Kind::LinkLabel => {
             let is_new = call

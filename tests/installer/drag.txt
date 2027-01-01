@@ -1,0 +1,27 @@
+start First
+over First from First 20 10 0 1
+over First from First 20 10 2 1
+over First from First 25 12 2 1
+over First from First 25 12 1 1
+over Second from First 10 15 0 1
+over Second from First 10 15 2 1
+over Second from First 10 15 1 1
+drop Second from First 10 15
+end First to Second 10 15
+start First
+over First from First 20 10 0 1
+over First from First 20 10 2 1
+over First from First 20 10 1 1
+over Third from First 10 10 0 1
+over Third from First 10 10 2 1
+over Third from First 10 10 1 1
+end First to nil 0 0
+click Second
+start First
+over First from First 20 10 0 1
+over First from First 20 10 2 1
+over First from First 20 10 1 1
+over Second from First 10 10 0 1
+over Second from First 10 10 2 1
+over Second from First 10 10 1 1
+end First to nil 0 0

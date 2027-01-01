@@ -292,6 +292,10 @@ pub struct Look {
     pub letter_case: LetterCase,
     /// The selected letters of a box for text.
     pub selection: Selection,
+    /// Whether the user can drag a label.
+    pub drags: bool,
+    /// The mouse pointer above a label that accepts this one, by its number in Delphi.
+    pub drag_cursor: i32,
     /// What an empty box for text shows.
     pub placeholder: String,
     /// Whether a box for lines gets the Tab key as a letter.
@@ -650,6 +654,8 @@ impl Control {
                     Kind::Bevel if !name.is_empty() => Shape::TopLine,
                     _ => Shape::Box,
                 },
+                // `crDrag`
+                drag_cursor: -12,
                 ..Look::default()
             },
             data,

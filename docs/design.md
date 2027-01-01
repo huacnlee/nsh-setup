@@ -152,7 +152,7 @@ ext/setup-native/  the bridge
 
 ### Windows and classes of `[Code]`
 
-- Drag and drop is an error that names it.
+- After Escape ends a drag, the label below the mouse does not hear `OnMouseUp` when the button comes up.
 - Controls are drawn and are no windows. A hidden window stands for each one whose `Handle` a script asks for, and is where
   the control was at that time. It does what the common messages and functions of Windows ask to the control: its text,
   place, state, selection and items, the hint in an empty field, and a click. The log names messages without an effect.

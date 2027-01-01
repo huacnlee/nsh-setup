@@ -228,11 +228,33 @@ impl Cx<'_> {
         }
     }
 
+    /// Whether a label tells of the press that began its drag, which the script heard of as a drag.
+    fn is_end_of_drag(&self, id: Id, input: &Input) -> bool {
+        const LEFT: u8 = 0;
+        let mut forms = self.ui.change();
+        if forms.dragged != Some(id) {
+            return false;
+        }
+        match input {
+            Input::Click(_) | Input::DoubleClick(_) => true,
+            Input::MouseUp(_, mouse) => mouse.button == LEFT,
+            Input::MouseMove(_, mouse) if mouse.held.0 & setup_forms::Held::LEFT != 0 => true,
+            Input::MouseMove(..) | Input::MouseDown(..) => {
+                forms.dragged = None;
+                false
+            }
+            _ => false,
+        }
+    }
+
     /// Does what an input leads to. The control has done its own part already.
     pub(crate) fn handle(&mut self, input: &Input) -> Result<()> {
         self.sync_wizard_form();
         let id = input.control();
         let kind = self.ui.get().tree[id].kind;
+        if self.is_end_of_drag(id, input) {
+            return Ok(());
+        }
         match input {
             Input::Click(_) => {
                 self.set_modal_result(id);
@@ -279,6 +301,14 @@ impl Cx<'_> {
             Input::KeyDown(_, key) => self.press_key(self.with_keyboard(id), "onkeydown", *key),
             Input::KeyUp(_, key) => self.press_key(self.with_keyboard(id), "onkeyup", *key),
             Input::Type(_, text) => self.type_letters(self.with_keyboard(id), text),
+            Input::MouseDown(_, mouse)
+                if mouse.button == 0 && self.ui.get().tree[id].look.drags =>
+            {
+                self.drag(id, *mouse)?;
+                // What the label tells of this press later is a part of the drag.
+                self.ui.change().dragged = Some(id);
+                Ok(())
+            }
             Input::MouseDown(_, mouse) => self.use_mouse(id, "onmousedown", *mouse),
             Input::MouseUp(_, mouse) => self.use_mouse(id, "onmouseup", *mouse),
             Input::MouseMove(_, mouse) => self.use_mouse(id, "onmousemove", *mouse),

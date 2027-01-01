@@ -124,6 +124,10 @@ pub struct Forms {
     typed: Option<(Id, String, String)>,
     /// What the user did while the program was busy.
     waiting: VecDeque<Input>,
+    /// The label that was dragged last.
+    pub(crate) dragged: Option<Id>,
+    /// The label with the pointer of a drag, and the pointer that it had.
+    pub(crate) dragged_over: Option<(Id, i32)>,
     /// Whether the user pressed Cancel while the program was busy.
     cancels: bool,
     is_dark: bool,
@@ -225,6 +229,8 @@ impl SharedForms {
             screen,
             typed: None,
             waiting: VecDeque::new(),
+            dragged: None,
+            dragged_over: None,
             cancels: false,
             is_dark: false,
             is_changed: false,

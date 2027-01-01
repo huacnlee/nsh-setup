@@ -406,11 +406,14 @@ impl<'p> Memory<'p> {
                         std::ptr::copy_nonoverlapping(bytes.as_ptr(), to, length);
                     }
                 }
-                Type::ProcPtr => {
-                    if !matches!(value, Value::Proc(ProcRef::Nil)) {
-                        return Err(unsupported("a procedure within another value"));
+                // Only scripts know what the number means. It comes back unread.
+                Type::ProcPtr => match value {
+                    Value::Proc(ProcRef::Script(number)) => {
+                        to.cast::<u32>().write_unaligned(*number);
                     }
-                }
+                    Value::Proc(ProcRef::Nil) | Value::None => {}
+                    _ => return Err(unsupported("a procedure of Setup within another value")),
+                },
                 Type::Any => return Err(unsupported("\"array of const\"")),
                 _ => {
                     let bytes = integer.to_le_bytes();

@@ -48,6 +48,7 @@ pub fn tells(kind: setup_forms::Kind, event: &str) -> bool {
         "onkeydown" | "onkeyup" => matches!(kind, ListBox | CheckListBox),
         "onkeypress" => matches!(kind, ListBox | CheckListBox | Edit | Memo | ComboBox),
         "onmousedown" | "onmouseup" | "onmousemove" => kind == StaticText,
+        "onstartdrag" | "ondragover" | "ondragdrop" | "onenddrag" => kind == StaticText,
         "ondropdown" => kind == ComboBox,
         _ => false,
     }

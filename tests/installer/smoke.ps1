@@ -78,6 +78,25 @@ Wait-Program (Start-Program $setup @('/VERYSILENT', '/SUPPRESSMSGBOXES') $log) '
 Assert-Installed
 Uninstall
 
+Write-Host '== Test-Setup.ps1, as authors use it'
+& (Join-Path (Split-Path -Parent $Compiler) 'Test-Setup.ps1') $setup -Log "$Output\test-setup.log"
+Assert (Test-Path "$app\smoke.iss") 'the file is there'
+Assert (-not (Test-Path "$app\post.txt")) 'the program of the last page did not run'
+Uninstall
+
+Write-Host '== a theme with a mistake'
+# Each of them once made an installer without a window, or one that looked wrong.
+foreach ($mistake in '{"dark":{"menu-border":"var(--popover-border)"}}', '{"dark":{"primry":"#ffffff"}}', '{"light":{"primary":"12px"}}') {
+    Set-Content -LiteralPath "$Output\theme.json" "{`"cssVars`":$mistake}"
+    & $Compiler /Q "/O$Output" "/DTheme=$Output\theme.json" "$PSScriptRoot\theme.iss"
+    Assert ($LASTEXITCODE -eq 2) "the compiler refuses $mistake"
+}
+# The theme that a release of POBT had.
+Set-Content -LiteralPath "$Output\theme.json" '{"cssVars":{"dark":{"menu-border":"#2a2a2d"}}}'
+& $Compiler /Q "/O$Output" "/DTheme=$Output\theme.json" "$PSScriptRoot\theme.iss"
+Assert ($LASTEXITCODE -eq 0) 'the compiler takes a token for dark windows alone'
+& (Join-Path (Split-Path -Parent $Compiler) 'Test-Setup.ps1') "$Output\theme-setup.exe" -OpenOnly -Log "$Output\theme.log"
+
 Write-Host '== with windows'
 $log = "$Output\windows.log"
 $process = Start-Program $setup @() $log

@@ -68,3 +68,50 @@ L 40 before 0 -1
 L 34 before 1 -1
 L 33 before 6 -1
 L 65 before 1 -1
+down Form 32
+click Button0
+down Form 32
+down Form 32
+click Check0
+down Form 32
+down Form 40
+down List0 40
+down Form 40
+down List0 40
+down Form 38
+down List0 38
+down Form 32
+down List0 32
+down Form 40
+down Form 40
+down Form 32
+down Form 40
+down Form 32
+down Form 65
+down Edit0 65
+down Form 66
+down Edit0 66
+down Form 37
+down Edit0 37
+down Form 67
+down Edit0 67
+down Form 32
+down Edit0 32
+down Form 36
+down Edit0 36
+down Form 68
+down Edit0 68
+down Form 65
+down Edit1 65
+down Form 66
+down Edit1 66
+down Form 37
+down Form 67
+down Edit1 67
+down Form 32
+down Form 36
+down Form 68
+down Edit1 68
+click Button1
+1 0 0 0
+dac b|abc d

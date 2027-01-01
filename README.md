@@ -8,7 +8,6 @@
   <a href="#switch-from-inno-setup">Switch from Inno Setup</a> ·
   <a href="#your-first-installer">Your first installer</a> ·
   <a href="#your-own-style">Your own style</a> ·
-  <a href="#differences-from-inno-setup">Differences</a> ·
   <a href="https://nsh.dev">Native Shell</a>
 </p>
 
@@ -77,6 +76,9 @@ People who deploy your app change nothing either:
 ```bat
 my-app-setup.exe /VERYSILENT /DIR="C:\Apps\My App" /LOG="install.log"
 ```
+
+If your script behaves in another way than with Inno Setup, please
+[open an issue](https://github.com/huacnlee/nsh-setup/issues) with the script.
 
 ## Your first installer
 
@@ -173,24 +175,6 @@ installer of your app:
 ```sh
 nsh package --target windows
 ```
-
-## Differences from Inno Setup
-
-| | Inno Setup | NSH Setup |
-|---|---|---|
-| Build on | Windows | Windows, Linux and macOS |
-| Installers run on | 32-bit and 64-bit Windows | 64-bit Windows |
-| DLLs that `[Code]` can call | 32-bit, or 64-bit with a 64-bit Setup | 64-bit |
-| `Handle` in `[Code]` | Of forms and controls | The same, but controls only answer the common messages |
-| Custom styles | `.vsf` files | `theme.json` |
-| Size of a small installer | 2.3 MB | 4.6 MB |
-
-A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. NSH Setup makes a 64-bit one
-and warns you.
-
-The [design document](docs/design.md#differences-from-the-original) lists the smaller differences. If your script
-behaves in another way than with Inno Setup, please [open an issue](https://github.com/huacnlee/nsh-setup/issues) with
-the script.
 
 ## Contributing
 

@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use pascal_script::{
-    bytecode::Proc,
+    bytecode::{CallConv, Proc},
     vm::{self, InterfaceRef, Value, Variant, Vm},
 };
 use setup_win::{
@@ -77,7 +77,7 @@ impl App {
                 object: Some(object.as_raw() as u64),
                 params,
                 result: proc.result,
-                is_c: true,
+                convention: CallConv::Stdcall,
                 safecall,
             };
             native::call(Types(&program.types), &target, args, &mut |_| {

@@ -128,6 +128,112 @@ pub unsafe fn call(function: Function, arguments: &[u64]) -> Returned {
     returned
 }
 
+/// Calls a function with the convention of Windows. Each argument is one place of 4 bytes, and so is the result.
+///
+/// # Safety
+/// The function must take these arguments.
+#[cfg(target_arch = "x86")]
+pub unsafe fn call(function: Function, arguments: &[u64]) -> Returned {
+    let stack: Vec<u32> = arguments.iter().map(|&place| place as u32).collect();
+    // SAFETY: as the caller says.
+    let returned = unsafe { call_with(function, [0; 3], &stack, Real::None) };
+    Returned {
+        // EDX means nothing for results of 4 bytes.
+        integer: returned.integer & 0xffff_ffff,
+        real: 0,
+    }
+}
+
+/// What a function leaves on the stack for floating-point numbers, in a 32-bit process.
+#[cfg(target_arch = "x86")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum Real {
+    /// Nothing.
+    None,
+    /// A number. [`Returned::real`] has it as a `Double`.
+    Number,
+    /// A `Currency`, which is a whole number there. [`Returned::real`] has it.
+    Currency,
+}
+
+/// Calls a function. `registers` are EAX, EDX and ECX, and `stack` starts at the lowest address.
+///
+/// # Safety
+/// The function must take these arguments, and leave what `real` says.
+#[cfg(target_arch = "x86")]
+pub unsafe fn call_with(
+    function: Function,
+    registers: [u32; 3],
+    stack: &[u32],
+    real: Real,
+) -> Returned {
+    let mut returned = Returned::default();
+    // SAFETY: the pointers are valid for the call, and the function takes the arguments, as the caller says.
+    unsafe {
+        call_raw(
+            function.0,
+            registers.as_ptr(),
+            stack.as_ptr(),
+            stack.len(),
+            real,
+            &raw mut returned,
+        )
+    };
+    returned
+}
+
+/// Copies the arguments onto the stack and into the registers. It does not matter who takes them from the stack.
+#[cfg(target_arch = "x86")]
+#[unsafe(naked)]
+unsafe extern "C" fn call_raw(
+    function: usize,
+    registers: *const u32,
+    stack: *const u32,
+    count: usize,
+    real: Real,
+    returned: *mut Returned,
+) {
+    std::arch::naked_asm!(
+        "push ebp",
+        "mov ebp, esp",
+        "push ebx",
+        "push esi",
+        "push edi",
+        "mov esi, [ebp + 16]",
+        "mov ecx, [ebp + 20]",
+        "lea eax, [ecx * 4]",
+        "sub esp, eax",
+        "and esp, -16",
+        "mov edi, esp",
+        "cld",
+        "rep movsd",
+        "mov ebx, [ebp + 12]",
+        "mov eax, [ebx]",
+        "mov edx, [ebx + 4]",
+        "mov ecx, [ebx + 8]",
+        "call dword ptr [ebp + 8]",
+        "lea esp, [ebp - 12]",
+        "mov ebx, [ebp + 28]",
+        "mov [ebx], eax",
+        "mov [ebx + 4], edx",
+        "mov ecx, [ebp + 24]",
+        "cmp ecx, 1",
+        "jb 3f",
+        "ja 2f",
+        "fstp qword ptr [ebx + 8]",
+        "jmp 3f",
+        "2:",
+        "fistp qword ptr [ebx + 8]",
+        "3:",
+        "pop edi",
+        "pop esi",
+        "pop ebx",
+        "pop ebp",
+        "ret",
+    )
+}
+
 /// Copies the arguments onto the stack and into the registers.
 #[cfg(target_arch = "x86_64")]
 #[unsafe(naked)]
@@ -179,6 +285,18 @@ unsafe extern "system" fn call_raw(
 }
 
 /// The arguments of a call from outside.
+#[cfg(target_arch = "x86")]
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct Incoming {
+    /// What is on the stack, from the lowest address.
+    pub stack: *const u32,
+    /// EDX and ECX.
+    pub registers: *const u32,
+}
+
+/// The arguments of a call from outside.
+#[cfg(target_arch = "x86_64")]
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]
 pub struct Incoming {
@@ -186,6 +304,7 @@ pub struct Incoming {
     reals: *const u64,
 }
 
+#[cfg(target_arch = "x86_64")]
 impl Incoming {
     /// An argument that is a whole number or an address.
     ///
@@ -215,6 +334,31 @@ impl Incoming {
 pub type Handler = extern "system" fn(context: usize, arguments: Incoming) -> Returned;
 
 /// Makes a function that other programs can call. Returns its address, which stays valid until the program ends.
+///
+/// The function takes `places` of 4 bytes from the stack, and leaves there what `real` says.
+#[cfg(target_arch = "x86")]
+pub fn create_callback(
+    handler: Handler,
+    context: usize,
+    places: usize,
+    real: Real,
+) -> Result<usize> {
+    let common: unsafe extern "C" fn() = enter;
+    let mut code = Vec::new();
+    for value in [context, handler as usize, real as usize, places * 4] {
+        // push value
+        code.push(0x68);
+        code.extend((value as u32).to_le_bytes());
+    }
+    // mov eax, enter
+    code.push(0xb8);
+    code.extend((common as usize as u32).to_le_bytes());
+    // jmp eax
+    code.extend([0xff, 0xe0]);
+    new_code(&code)
+}
+
+/// Makes a function that other programs can call. Returns its address, which stays valid until the program ends.
 #[cfg(target_arch = "x86_64")]
 pub fn create_callback(handler: Handler, context: usize) -> Result<usize> {
     let common: unsafe extern "system" fn() = enter;
@@ -230,6 +374,11 @@ pub fn create_callback(handler: Handler, context: usize) -> Result<usize> {
     code.extend((common as usize as u64).to_le_bytes());
     // jmp rax
     code.extend([0xff, 0xe0]);
+    new_code(&code)
+}
+
+/// Puts instructions into memory of their own.
+fn new_code(code: &[u8]) -> Result<usize> {
     // SAFETY: the new memory is larger than the code.
     unsafe {
         let memory = VirtualAlloc(
@@ -252,6 +401,68 @@ pub fn create_callback(handler: Handler, context: usize) -> Result<usize> {
         FlushInstructionCache(GetCurrentProcess(), memory, code.len());
         Ok(memory as usize)
     }
+}
+
+/// Runs the handler of a callback.
+#[cfg(target_arch = "x86")]
+extern "system" fn dispatch(
+    handler: Handler,
+    context: usize,
+    stack: *const u32,
+    registers: *const u32,
+    returned: *mut Returned,
+) {
+    let result = handler(context, Incoming { stack, registers });
+    // SAFETY: `enter` has room for it.
+    unsafe { returned.write_unaligned(result) };
+}
+
+/// Calls the handler, and returns what it returns. The function of the callback has pushed four values: the context, the
+/// handler, the kind of the result, and the size of the arguments on the stack.
+#[cfg(target_arch = "x86")]
+#[unsafe(naked)]
+unsafe extern "C" fn enter() {
+    std::arch::naked_asm!(
+        "push ebp",
+        "mov ebp, esp",
+        // The result, and the registers after it
+        "sub esp, 24",
+        "mov [ebp - 8], edx",
+        "mov [ebp - 4], ecx",
+        "lea eax, [ebp - 24]",
+        "push eax",
+        "lea eax, [ebp - 8]",
+        "push eax",
+        "lea eax, [ebp + 24]",
+        "push eax",
+        "push dword ptr [ebp + 16]",
+        "push dword ptr [ebp + 12]",
+        "call {dispatch}",
+        "mov eax, [ebp + 8]",
+        "cmp eax, 1",
+        "jb 3f",
+        "ja 2f",
+        "fld qword ptr [ebp - 16]",
+        "jmp 3f",
+        "2:",
+        "fild qword ptr [ebp - 16]",
+        "3:",
+        "mov eax, [ebp - 24]",
+        "mov edx, [ebp - 20]",
+        "mov ecx, [ebp + 4]",
+        "mov esp, ebp",
+        "pop ebp",
+        "add esp, 16",
+        // The address to return to goes where the last argument ends.
+        "add ecx, esp",
+        "push eax",
+        "mov eax, [esp + 4]",
+        "mov [ecx], eax",
+        "pop eax",
+        "mov esp, ecx",
+        "ret",
+        dispatch = sym dispatch,
+    )
 }
 
 /// Runs the handler of a callback.

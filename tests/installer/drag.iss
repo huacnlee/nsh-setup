@@ -1,5 +1,7 @@
 ; Writes down what labels hear while one is dragged. smoke.ps1 moves the mouse, and compares it with drag.txt, which is
 ; what the original wrote.
+#include "architecture.iss"
+
 [Setup]
 AppName=Drag
 AppVersion=1.0
@@ -7,7 +9,7 @@ DefaultDirName={tmp}
 Uninstallable=no
 PrivilegesRequired=lowest
 OutputBaseFilename=drag-setup
-SetupArchitecture=x64
+SetupArchitecture={#Architecture}
 ArchitecturesAllowed=x64compatible
 
 [Code]

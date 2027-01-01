@@ -19,6 +19,7 @@ mod messages;
 mod native;
 mod ole;
 mod paths;
+mod places;
 mod registry;
 mod strings;
 mod system;

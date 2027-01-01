@@ -96,7 +96,7 @@ pub fn add_menu_item(window: isize, text: &str) {
 pub fn hold(window: isize, owner: isize) {
     // SAFETY: the functions accept windows that are gone.
     unsafe {
-        SetWindowLongPtrW(window as HWND, GWLP_HWNDPARENT, owner);
+        SetWindowLongPtrW(window as HWND, GWLP_HWNDPARENT, owner as _);
         EnableWindow(owner as HWND, 0);
     }
 }

@@ -14,7 +14,7 @@ use setup_win::{
 };
 
 use crate::{
-    Result,
+    IS_64BIT, Result,
     app::{App, bits},
     files::{Tree, any_mutex_exists, notify_shell},
     log::Log,
@@ -231,6 +231,7 @@ impl Undo<'_> {
                 SHOW_NORMAL
             },
             hide_console: flags.contains(RunFlags::LOG_OUTPUT),
+            native_files: is_64bit && !IS_64BIT,
         };
         let ui = self.app.ui.clone();
         let mut idle = || {

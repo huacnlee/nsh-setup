@@ -13,7 +13,7 @@ use setup_win::{
 };
 
 use crate::{
-    Result,
+    IS_64BIT, Result,
     app::{Cx, RETRY_IGNORE_CANCEL, yes_no},
     files::Tree,
     install::excludes,
@@ -168,7 +168,7 @@ impl Cx<'_> {
             if file.kind != FileKind::User || !self.should_process_file(file)? {
                 continue;
             }
-            let is_64bit = self.is_64bit(file.bitness);
+            let is_64bit = self.is_64bit(file.bitness)?;
             if file.location.is_some() || file.options.contains(FileOptions::DOWNLOAD) {
                 let dest = self.expand(&file.dest_name)?;
                 out.push(self.redirect(is_64bit, &dest)?);
@@ -222,7 +222,10 @@ impl Cx<'_> {
             return Ok(true);
         }
         for file in self.affected_files()? {
-            let file = self.system.redirection.apply(true, &file, Target::Native)?;
+            let file = self
+                .system
+                .redirection
+                .apply(IS_64BIT, &file, Target::Native)?;
             let file = file.to_lowercase();
             if pending.contains(&file) {
                 self.log(format!(

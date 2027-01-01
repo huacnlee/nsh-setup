@@ -9,7 +9,7 @@ use setup_win::{
     system::{self, Machine, Version},
 };
 
-use crate::{Result, path, redirect::Redirection};
+use crate::{IS_64BIT, Result, path, redirect::Redirection};
 
 /// What Windows says about itself. The directories have no backslashes at their ends.
 #[derive(Clone, Debug)]
@@ -33,12 +33,21 @@ pub struct System {
 }
 
 impl System {
+    /// Whether Windows has 64 bits.
+    pub fn is_64bit(&self) -> bool {
+        !self.sys_native.is_empty()
+    }
+
     /// Asks Windows.
     pub fn detect() -> Result<Self> {
         let windows = system::windows_directory();
         let system32 = system::system_directory();
         let sys_wow64 = system::wow64_directory();
-        let sys_native = path::combine(&windows, "Sysnative");
+        let is_64bit = system::is_windows_64bit();
+        let sys_native = match is_64bit {
+            true => path::combine(&system::system_windows_directory(), "Sysnative"),
+            false => String::new(),
+        };
         let setup_path = |view: View, name: &str| {
             let key = r"Software\Microsoft\Windows\CurrentVersion";
             Key::open(view, Root::LOCAL_MACHINE, key, Access::Read)
@@ -55,12 +64,17 @@ impl System {
             .unwrap_or_else(|| format!(r"{drive}\Program Files"));
         let common_files_32 = setup_path(View::Bit32, "CommonFilesDir")
             .unwrap_or_else(|| path::combine(&program_files_32, "Common Files"));
-        let program_files_64 = setup_path(View::Bit64, "ProgramFilesDir")
-            .ok_or("Failed to get path of 64-bit Program Files directory")?;
-        let common_files_64 = setup_path(View::Bit64, "CommonFilesDir")
-            .ok_or("Failed to get path of 64-bit Common Files directory")?;
+        let (program_files_64, common_files_64) = match is_64bit {
+            true => (
+                setup_path(View::Bit64, "ProgramFilesDir")
+                    .ok_or("Failed to get path of 64-bit Program Files directory")?,
+                setup_path(View::Bit64, "CommonFilesDir")
+                    .ok_or("Failed to get path of 64-bit Common Files directory")?,
+            ),
+            false => Default::default(),
+        };
         let owner = Key::open(
-            View::Bit64,
+            View::of(is_64bit),
             Root::LOCAL_MACHINE,
             r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
             Access::Read,
@@ -76,7 +90,10 @@ impl System {
             machine: Machine::detect(),
             version: Version::detect(),
             is_admin: system::is_admin(),
-            redirection: Redirection::new(&system32, &sys_wow64, &sys_native)?,
+            redirection: match is_64bit {
+                true => Redirection::new(IS_64BIT, &system32, &sys_wow64, &sys_native)?,
+                false => Redirection::none(),
+            },
             user_name: owner("RegisteredOwner"),
             user_organization: owner("RegisteredOrganization"),
             windows,

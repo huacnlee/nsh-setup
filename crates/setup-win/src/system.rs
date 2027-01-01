@@ -309,6 +309,67 @@ pub fn can_elevate() -> bool {
     found != 0 && kind == TokenElevationTypeLimited
 }
 
+/// Whether Windows has 64 bits. A 32-bit process has to ask.
+pub fn is_windows_64bit() -> bool {
+    #[cfg(target_pointer_width = "64")]
+    return true;
+    #[cfg(target_pointer_width = "32")]
+    {
+        let mut is_wow64 = 0;
+        // SAFETY: the function only writes the answer, and the handle of the own process needs no closing.
+        let found = unsafe {
+            windows_sys::Win32::System::Threading::IsWow64Process(
+                GetCurrentProcess(),
+                &raw mut is_wow64,
+            )
+        };
+        found != 0 && is_wow64 != 0
+    }
+}
+
+/// While this lives, a 32-bit process sees the files of 64-bit Windows on this thread, and `System32` is that of 64-bit
+/// programs.
+#[derive(Debug)]
+pub struct NativeFiles {
+    #[cfg(target_pointer_width = "32")]
+    old: Option<*mut core::ffi::c_void>,
+}
+
+impl NativeFiles {
+    /// Shows these files if `is_wanted`. Nothing changes in a 64-bit process, which always sees them.
+    pub fn show(is_wanted: bool) -> Result<Self> {
+        #[cfg(target_pointer_width = "64")]
+        let this = {
+            let _ = is_wanted;
+            Self {}
+        };
+        #[cfg(target_pointer_width = "32")]
+        let this = {
+            use windows_sys::Win32::Storage::FileSystem::Wow64DisableWow64FsRedirection;
+            let mut old = null_mut();
+            if is_wanted {
+                // SAFETY: the function writes what `drop` gives back.
+                Code::check(unsafe { Wow64DisableWow64FsRedirection(&raw mut old) })?;
+            }
+            Self {
+                old: is_wanted.then_some(old),
+            }
+        };
+        Ok(this)
+    }
+}
+
+#[cfg(target_pointer_width = "32")]
+impl Drop for NativeFiles {
+    fn drop(&mut self) {
+        use windows_sys::Win32::Storage::FileSystem::Wow64RevertWow64FsRedirection;
+        if let Some(old) = self.old {
+            // SAFETY: the value comes from the call that hid these files, on this thread.
+            unsafe { Wow64RevertWow64FsRedirection(old) };
+        }
+    }
+}
+
 /// The kinds of processors that Windows runs on.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Architecture {
@@ -412,8 +473,9 @@ fn native_machine() -> IMAGE_FILE_MACHINE {
     };
     match is_known {
         true => native,
-        // Versions without the function only run on this processor.
-        false => IMAGE_FILE_MACHINE_AMD64,
+        // Versions without the function only run on these processors.
+        false if is_windows_64bit() => IMAGE_FILE_MACHINE_AMD64,
+        false => IMAGE_FILE_MACHINE_I386,
     }
 }
 

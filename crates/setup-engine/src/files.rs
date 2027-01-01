@@ -13,7 +13,7 @@ use setup_win::{
 };
 
 use crate::{
-    Error, Result,
+    Error, IS_64BIT, Result,
     app::{App, bits},
     path,
     redirect::Target,
@@ -179,7 +179,11 @@ impl App {
 
     /// Deletes or replaces a file when Windows starts the next time.
     pub fn replace_on_restart(&self, from: &str, to: Option<&str>) -> Result<()> {
-        let native = |path: &str| self.system.redirection.apply(true, path, Target::Native);
+        let native = |path: &str| {
+            self.system
+                .redirection
+                .apply(IS_64BIT, path, Target::Native)
+        };
         let to = to.map(native).transpose()?;
         files::replace_on_restart(&native(from)?, to.as_deref())
             .map_err(|code| self.windows_error("MoveFileEx", code))
@@ -197,6 +201,11 @@ impl App {
         path: &str,
         already_existed: bool,
     ) -> Result<()> {
+        if in_64bit && !self.system.is_64bit() {
+            return Err(
+                self.internal_error("Cannot access 64-bit SharedDLLs key on 32-bit Windows")
+            );
+        }
         let path = self.registered_path(in_64bit, path)?;
         self.log(format!(
             "Incrementing shared file reference count ({} SharedDLLs key): {path}",
@@ -216,6 +225,11 @@ impl App {
 
     /// Counts one user of a shared file less. Returns whether there are none left.
     pub fn decrement_shared_count(&mut self, in_64bit: bool, path: &str) -> Result<bool> {
+        if in_64bit && !self.system.is_64bit() {
+            return Err(
+                self.internal_error("Cannot access 64-bit SharedDLLs key on 32-bit Windows")
+            );
+        }
         let path = self.registered_path(in_64bit, path)?;
         self.log(format!(
             "Decrementing shared file reference count ({} SharedDLLs key): {path}",
@@ -250,7 +264,12 @@ impl App {
 
     /// Runs `regsvr32`, which registers or unregisters a library.
     pub fn register_server(&mut self, unregister: bool, is_64bit: bool, path: &str) -> Result<()> {
-        let directory = match is_64bit {
+        if is_64bit && !self.system.is_64bit() {
+            return Err(
+                self.internal_error("Cannot register 64-bit DLLs on this version of Windows")
+            );
+        }
+        let directory = match is_64bit || !self.system.is_64bit() {
             true => &self.system.system32,
             false => &self.system.sys_wow64,
         };
@@ -266,6 +285,7 @@ impl App {
             wait: Wait::UntilTerminated,
             show: NORMAL_WINDOW,
             hide_console: false,
+            native_files: self.system.is_64bit(),
         };
         let code = command
             .run(None, &mut || setup_win::messages::process_messages())
@@ -285,16 +305,19 @@ impl App {
         is_64bit: bool,
         path: &str,
     ) -> Result<()> {
-        if !is_64bit {
+        if is_64bit != IS_64BIT {
             let program = if unregister { "Uninstall" } else { "Setup" };
             let verb = if unregister { "unregister" } else { "register" };
-            let text = format!("Cannot {verb} 32-bit type libraries on this version of {program}");
+            let text = format!(
+                "Cannot {verb} {} type libraries on this version of {program}",
+                bits(is_64bit)
+            );
             return Err(match unregister {
                 true => text.into(),
                 false => self.internal_error(text),
             });
         }
-        let path = self.registered_path(true, path)?;
+        let path = self.registered_path(IS_64BIT, path)?;
         let result = match unregister {
             true => shell::unregister_type_library(&path),
             false => shell::register_type_library(&path),

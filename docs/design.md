@@ -139,7 +139,8 @@ ext/setup-native/  the bridge
 
 ### The `[Code]` section, on all systems
 
-- `Extended` has the 64 bits of a `Double`, as it has in the original's 64-bit Setup. The 32-bit one has 80 bits.
+- `Extended` is calculated with the 64 bits of a `Double`, as in the original's 64-bit Setup. The 32-bit one calculates
+  with 80 bits. A DLL gets and returns the 80 bits that it expects, and `SizeOf` is that of the original.
 - Numbers and dates become text in the format of en-US, and ANSI text is Windows-1252 unless the host sets another
   code page, as the installer does with that of the system.
 - Parameters by reference are copied into functions of the host and back, operands of a comparison are evaluated from
@@ -148,7 +149,7 @@ ext/setup-native/  the bridge
 - Nesting, arrays, strings and the stack have limits. `Include` and `Exclude` outside of a set are errors. The
   original overwrites memory, or crashes.
 - The position in a runtime error counts our instructions, and the line of the script follows it.
-- With no 32-bit Setup program, `[Code]` is compiled for the 64-bit one, and the compiler warns.
+- Where the compiler's directory has no 32-bit Setup program, the installer gets the 64-bit one, and the compiler warns.
 
 ### Windows and classes of `[Code]`
 
@@ -158,8 +159,10 @@ ext/setup-native/  the bridge
   place, state, selection and items, the hint in an empty field, and a click. The log names messages without an effect.
   `Enabled` and `Visible` follow such calls, which they do not in the original. Another window or a drawing within such a
   window is not seen.
-- The windows belong to another thread than `[Code]`. A timer with a procedure for the `Handle` of a form works. To replace
-  the procedure of such a window with `SetWindowLongPtr` does not: the call returns 0, and the log says why.
+- The windows belong to another thread than `[Code]`. A timer with a procedure for the `Handle` of a form works, and so
+  does a procedure that replaces that of a form with `SetWindowLong`: messages go to the script and back to the window.
+  If the script is busy for more than two seconds, a message goes to the window alone. `SetWindowSubclass`, and DLLs that
+  replace a procedure themselves, do not work across threads.
 - The arrow keys pass by the rows of a check list that cannot be checked.
 - A hook of the thread with the windows tells of the keys, as the fields of NSH do not. While a script hears of one of the
   keys that `OnKeyDown` can take from a control, that key and those after it wait, and go to the window afterwards.
@@ -225,8 +228,8 @@ ext/setup-native/  the bridge
 
 ## Open risks
 
-- A 32-bit Setup, which `[Code]` with 32-bit DLLs needs, is not possible yet: `nsh-platform-windows` 0.12.0 does not
-  compile for `i686-pc-windows-msvc`.
+- The 32-bit programs are built with a patch for `nsh-platform-windows` 0.12.0, in `patches/`, until NSH compiles for
+  `i686-pc-windows-msvc`. They run on 64-bit Windows in the tests. **They have not been tried on 32-bit Windows.**
 - The NSH runtime is added to every installer. `Setup.e64` is 12.2 MB, and a small installer 4.6 MB,
   where the original makes one of 2.3 MB.
 - Installing over an app that the original installed: the uninstall key can be reused, but the old `unins000.dat` has

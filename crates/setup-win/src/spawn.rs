@@ -196,6 +196,7 @@ struct Request {
     directory: String,
     wait: Wait,
     show: i32,
+    native_files: bool,
     current: String,
 }
 
@@ -212,6 +213,7 @@ impl Request {
         };
         bytes.extend(wait.to_le_bytes());
         bytes.extend(self.show.to_le_bytes());
+        bytes.extend(u32::from(self.native_files).to_le_bytes());
         for text in [
             self.verb.as_deref().unwrap_or_default(),
             &self.filename,
@@ -257,6 +259,11 @@ impl Request {
             _ => return None,
         };
         let show = number(bytes)? as i32;
+        let native_files = match number(bytes)? {
+            0 => false,
+            1 => true,
+            _ => return None,
+        };
         let verb = text(bytes)?;
         let this = Self {
             verb: uses_shell.then_some(verb),
@@ -265,6 +272,7 @@ impl Request {
             directory: text(bytes)?,
             wait,
             show,
+            native_files,
             current: text(bytes)?,
         };
         bytes.is_empty().then_some(this)
@@ -281,6 +289,7 @@ impl Request {
             wait: self.wait,
             show: self.show,
             hide_console: false,
+            native_files: self.native_files,
         };
         let result = match &self.verb {
             Some(verb) => command.open(verb, &mut process_messages),
@@ -715,6 +724,7 @@ impl Client {
             parameters: command.parameters.to_owned(),
             directory: command.directory.to_owned(),
             wait: command.wait,
+            native_files: command.native_files,
             show: command.show,
             current: current.to_string_lossy().into_owned(),
         }
@@ -822,6 +832,7 @@ mod tests {
             directory: String::new(),
             wait: Wait::UntilIdle,
             show: -1,
+            native_files: true,
             current: r"C:\".into(),
         }
     }
@@ -863,6 +874,7 @@ mod tests {
             wait: Wait::UntilTerminated,
             show: 0,
             hide_console: false,
+            native_files: false,
         };
         let mut serve = || {
             process_messages();

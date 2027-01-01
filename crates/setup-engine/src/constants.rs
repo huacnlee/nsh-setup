@@ -162,6 +162,7 @@ impl Cx<'_> {
             "app" => return self.app_dir(original),
             "win" => system.windows.clone(),
             "sys" => system.system32.clone(),
+            "syswow64" | "sysnative" if !system.is_64bit() => system.system32.clone(),
             "syswow64" => system.sys_wow64.clone(),
             "sysnative" => system.sys_native.clone(),
             "src" => path::dir(&self.original_exe).to_owned(),
@@ -172,6 +173,11 @@ impl Cx<'_> {
             "commoncf" if self.is_64bit_install_mode => system.common_files_64.clone(),
             "commonpf" | "commonpf32" => system.program_files_32.clone(),
             "commoncf" | "commoncf32" => system.common_files_32.clone(),
+            "commonpf64" | "commoncf64" | "dotnet2064" | "dotnet4064" if !system.is_64bit() => {
+                return Err(self.internal_error(format!(
+                    "Cannot expand \"{original}\" constant on this version of Windows"
+                )));
+            }
             "commonpf64" => system.program_files_64.clone(),
             "commoncf64" => system.common_files_64.clone(),
             "userfonts" => {
@@ -351,6 +357,11 @@ impl Cx<'_> {
         let (root, view) = if let Some(root) = root.strip_suffix("32") {
             (root, View::Bit32)
         } else if let Some(root) = root.strip_suffix("64") {
+            if !self.system.is_64bit() {
+                return Err(self.internal_error(
+                    "Cannot access a 64-bit key in a \"reg\" constant on this version of Windows",
+                ));
+            }
             (root, View::Bit64)
         } else {
             (root, self.default_view())

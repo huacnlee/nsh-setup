@@ -7,15 +7,27 @@
 use std::rc::Rc;
 
 use pascal_script::{
-    bytecode::{Mode, Param, Type, TypeId},
+    bytecode::{CallConv, Mode, Param, Type, TypeId},
     vm::{self, Elements, InterfaceRef, ObjectRef, ProcRef, Value, Variant},
 };
 use setup_win::{
     Code,
-    library::{self, Function, Returned},
+    library::{Function, Returned},
     ole::{self, Object},
 };
 
+use super::places;
+
+/// The size of an address.
+const POINTER: usize = size_of::<usize>();
+
+/// The size of an `Extended`, which is that of a `Double` in a 64-bit process.
+const EXTENDED: usize = match POINTER {
+    4 => 10,
+    _ => 8,
+};
+
+#[cfg(not(target_arch = "x86"))]
 /// What a class of numbers a type is passed in.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Kind {
@@ -27,7 +39,7 @@ pub(super) enum Kind {
     Address,
 }
 
-/// The types of a program, with their sizes for a 64-bit process.
+/// The types of a program, with their sizes in this process.
 #[derive(Clone, Copy)]
 pub(super) struct Types<'p>(pub &'p [Type]);
 
@@ -46,13 +58,15 @@ impl Types<'_> {
             Type::Record(fields) => fields.iter().map(|&field| self.size(field)).sum(),
             Type::StaticArray { elem, len, .. } => self.size(*elem) * *len as usize,
             Type::Set { bits } => (*bits as usize).div_ceil(8),
-            Type::ProcPtr => 24,
-            _ => 8,
+            Type::ProcPtr => 3 * POINTER,
+            Type::S64 | Type::U64 | Type::Double | Type::Currency => 8,
+            Type::Extended => EXTENDED,
+            _ => POINTER,
         }
     }
 
     /// Whether a value owns memory outside of it.
-    fn is_managed(&self, id: TypeId) -> bool {
+    pub(super) fn is_managed(&self, id: TypeId) -> bool {
         match self.get(id) {
             Type::AnsiString
             | Type::WideString
@@ -66,6 +80,7 @@ impl Types<'_> {
         }
     }
 
+    #[cfg(not(target_arch = "x86"))]
     /// How a parameter by value is passed. `is_c` is for the conventions that C has.
     pub(super) fn kind(&self, id: TypeId, is_c: bool) -> Kind {
         match self.get(id) {
@@ -86,12 +101,19 @@ impl Types<'_> {
     /// Whether the caller passes an address for the result, before the parameters.
     pub(super) fn returns_by_address(&self, id: TypeId) -> bool {
         match self.get(id) {
+            #[cfg(target_arch = "x86")]
+            Type::Record(_) | Type::StaticArray { .. } => match self.size(id) {
+                1 | 2 => false,
+                4 => self.is_managed(id),
+                _ => true,
+            },
+            #[cfg(not(target_arch = "x86"))]
             Type::Record(_) | Type::StaticArray { .. } => match self.size(id) {
                 1 | 2 | 4 => false,
                 8 => self.is_managed(id),
                 _ => true,
             },
-            Type::Set { .. } => self.size(id) > 8,
+            Type::Set { .. } => self.size(id) > POINTER,
             _ => self.is_managed(id),
         }
     }
@@ -233,6 +255,10 @@ pub(super) struct Memory<'p> {
     buffers: Vec<Box<[u64]>>,
     held: Vec<Held>,
     shared: Vec<Shared>,
+    /// Texts of the script, and the addresses of their copies.
+    texts: Vec<(Value, *mut u8)>,
+    /// Whether the function is one of Delphi, which looks for the length of a text right before it.
+    is_delphi: bool,
     /// Whether what is written belongs to someone else, who lets go of it.
     gives_away: bool,
 }
@@ -263,6 +289,8 @@ impl<'p> Memory<'p> {
             buffers: Vec::new(),
             held: Vec::new(),
             shared: Vec::new(),
+            texts: Vec::new(),
+            is_delphi: false,
             gives_away: false,
         }
     }
@@ -301,9 +329,9 @@ impl<'p> Memory<'p> {
         // SAFETY: there is room for the header and the elements.
         unsafe {
             // A reference count below 0 is for arrays that nobody frees.
-            start.add(4).cast::<i32>().write(-1);
-            start.add(8).cast::<i64>().write(items.len() as i64);
             let address = start.add(HEADER);
+            address.sub(POINTER + 4).cast::<i32>().write(-1);
+            address.sub(POINTER).cast::<usize>().write(items.len());
             self.shared.push(Shared {
                 elements: elements.clone(),
                 ty,
@@ -313,6 +341,56 @@ impl<'p> Memory<'p> {
                 self.write(ty, item, address.add(index * size))?;
             }
             Ok(address)
+        }
+    }
+
+    /// Copies a text, with what Delphi has before it. Returns the address of its first unit.
+    fn copy_text(&mut self, text: &Value, units: &[u8], unit: usize) -> *mut u8 {
+        const HEADER: usize = 16;
+        const UTF_16: u16 = 1200;
+        if units.is_empty() {
+            return std::ptr::null_mut();
+        }
+        let start = self.room(HEADER + units.len() + unit);
+        let code_page = match unit {
+            2 => UTF_16,
+            _ => 0,
+        };
+        // SAFETY: there is room for the header, the text and a zero.
+        unsafe {
+            let address = start.add(HEADER);
+            address.sub(12).cast::<u16>().write(code_page);
+            address.sub(10).cast::<u16>().write(unit as u16);
+            // A reference count below 0 is for texts that nobody frees.
+            address.sub(8).cast::<i32>().write(-1);
+            address
+                .sub(4)
+                .cast::<i32>()
+                .write((units.len() / unit) as i32);
+            std::ptr::copy_nonoverlapping(units.as_ptr(), address, units.len());
+            self.texts.push((text.clone(), address));
+            address
+        }
+    }
+
+    /// The text of the script that was copied to an address.
+    fn copied_text(&self, address: *const u8) -> Option<Value> {
+        self.texts
+            .iter()
+            .find(|(_, copy)| copy.cast_const() == address)
+            .map(|(text, _)| text.clone())
+    }
+
+    /// Puts what a function changed in texts into those of the script.
+    fn update_texts(&self) {
+        for (text, copy) in &self.texts {
+            let (to, size) = match text {
+                Value::Wide(text) => (wide_address(text).cast::<u8>(), text.len() * 2),
+                Value::Ansi(text) => (ansi_address(text), text.len()),
+                _ => continue,
+            };
+            // SAFETY: both have so many bytes.
+            unsafe { std::ptr::copy_nonoverlapping(copy.cast_const(), to, size) };
         }
     }
 
@@ -334,6 +412,10 @@ impl<'p> Memory<'p> {
             let write = |address: *const u8| to.cast::<*const u8>().write_unaligned(address);
             match types.0[ty as usize] {
                 Type::Single => to.cast::<f32>().write_unaligned(real as f32),
+                Type::Extended if EXTENDED == 10 => {
+                    to.cast::<[u8; 10]>()
+                        .write(super::places::to_extended(real));
+                }
                 Type::Double | Type::Extended => to.cast::<f64>().write_unaligned(real),
                 Type::Currency => {
                     if let Value::Currency(value) = value {
@@ -345,7 +427,10 @@ impl<'p> Memory<'p> {
                         if self.gives_away {
                             std::mem::forget(text.clone());
                         }
-                        write(ansi_address(text));
+                        write(match self.is_delphi {
+                            true => self.copy_text(value, text, 1),
+                            false => ansi_address(text),
+                        });
                     }
                 }
                 Type::UnicodeString => {
@@ -353,7 +438,14 @@ impl<'p> Memory<'p> {
                         if self.gives_away {
                             std::mem::forget(text.clone());
                         }
-                        write(wide_address(text).cast());
+                        write(match self.is_delphi {
+                            true => {
+                                let units: Vec<u8> =
+                                    text.iter().flat_map(|unit| unit.to_le_bytes()).collect();
+                                self.copy_text(value, &units, 2)
+                            }
+                            false => wide_address(text).cast(),
+                        });
                     }
                 }
                 Type::WideString => {
@@ -383,7 +475,7 @@ impl<'p> Memory<'p> {
                 }
                 Type::Class(_) => {
                     let object = value.as_object().unwrap_or_default();
-                    to.cast::<u64>().write_unaligned(object.0);
+                    to.cast::<usize>().write_unaligned(object.0 as usize);
                 }
                 Type::Record(ref fields) => {
                     let items = value.items().unwrap_or_default();
@@ -447,11 +539,15 @@ impl<'p> Memory<'p> {
                 Type::S32 => from.cast::<i32>().read_unaligned().into(),
                 Type::S64 | Type::U64 => from.cast::<i64>().read_unaligned().into(),
                 Type::Single => Value::Real(from.cast::<f32>().read_unaligned().into()),
+                Type::Extended if EXTENDED == 10 => {
+                    Value::Real(super::places::from_extended(from.cast::<[u8; 10]>().read()))
+                }
                 Type::Double | Type::Extended => Value::Real(from.cast::<f64>().read_unaligned()),
                 Type::Currency => Value::Currency(from.cast::<i64>().read_unaligned()),
                 Type::AnsiString => match (address(), old) {
                     (address, _) if address.is_null() => Value::ansi(Vec::new()),
                     (address, Value::Ansi(text)) if address == ansi_address(text) => old.clone(),
+                    (address, _) if let Some(text) = self.copied_text(address) => text,
                     (address, _) => Value::ansi(
                         std::slice::from_raw_parts(address, length_before(address)).to_vec(),
                     ),
@@ -465,6 +561,7 @@ impl<'p> Memory<'p> {
                 Type::UnicodeString => match (address().cast::<u16>(), old) {
                     (address, _) if address.is_null() => Value::string(""),
                     (address, Value::Wide(text)) if address == wide_address(text) => old.clone(),
+                    (address, _) if let Some(text) = self.copied_text(address.cast()) => text,
                     (address, _) => {
                         let length = length_before(address.cast());
                         Value::Wide(Rc::new(
@@ -478,7 +575,9 @@ impl<'p> Memory<'p> {
                 Type::Variant => Value::Variant(from_ole(ole::Value::load(from))),
                 Type::Interface { .. } => interface(Object::from_borrowed(address().cast())),
                 Type::Array(elem) => self.read_array(*elem, address())?,
-                Type::Class(_) => Value::Object(ObjectRef(from.cast::<u64>().read_unaligned())),
+                Type::Class(_) => {
+                    Value::Object(ObjectRef(from.cast::<usize>().read_unaligned() as u64))
+                }
                 Type::Record(fields) => {
                     let old = old.items().unwrap_or_default();
                     let mut offset = 0;
@@ -522,7 +621,7 @@ impl<'p> Memory<'p> {
         let size = self.types.size(elem);
         // SAFETY: the address is that of an array of Delphi, which has its length before it.
         unsafe {
-            let length = address.sub(8).cast::<i64>().read_unaligned();
+            let length = address.sub(POINTER).cast::<isize>().read_unaligned();
             let items: Result<_, _> = (0..usize::try_from(length).unwrap_or_default())
                 .map(|index| self.read(elem, &Value::None, address.add(index * size)))
                 .collect();
@@ -554,14 +653,13 @@ pub(super) struct Target<'a> {
     pub(super) object: Option<u64>,
     pub(super) params: &'a [Param],
     pub(super) result: Option<TypeId>,
-    /// Whether the convention is one of C.
-    pub(super) is_c: bool,
+    pub(super) convention: CallConv,
     /// Whether the function returns whether it succeeded, and the result goes to an address after the parameters.
     pub(super) safecall: bool,
 }
 
 /// Makes the function for a procedure pointer.
-pub(super) type Bind<'a> = &'a mut dyn FnMut(ProcRef) -> Result<[u64; 2], vm::Error>;
+pub(super) type Bind<'a> = &'a mut dyn FnMut(ProcRef) -> Result<[usize; 2], vm::Error>;
 
 /// Calls a function of another program. Returns its result, and the last error of Windows after it.
 ///
@@ -574,7 +672,7 @@ pub(super) unsafe fn call(
     bind: Bind<'_>,
 ) -> Result<(Option<Value>, Code), vm::Error> {
     let mut memory = Memory::new(types);
-    let mut places: Vec<u64> = target.object.into_iter().collect();
+    memory.is_delphi = matches!(target.convention, CallConv::Register | CallConv::Pascal);
     // Results of managed types start empty, and are let go of after the call.
     let result_place = match target.result {
         Some(ty) if target.safecall || types.returns_by_address(ty) => {
@@ -584,18 +682,16 @@ pub(super) unsafe fn call(
         }
         _ => None,
     };
-    if let Some(place) = result_place.filter(|_| !target.safecall) {
-        places.push(place as u64);
-    }
     let mut references = Vec::new();
+    let mut arguments = Vec::new();
     for (index, (param, value)) in target.params.iter().zip(args.iter()).enumerate() {
         let ty = param.ty;
         if let (Value::Proc(proc), Mode::In) = (value, param.mode) {
             let method = bind(*proc)?;
-            let room = memory.room(16);
+            let room = memory.room(2 * POINTER);
             // SAFETY: there is room for two addresses.
-            unsafe { room.cast::<[u64; 2]>().write(method) };
-            places.push(room as u64);
+            unsafe { room.cast::<[usize; 2]>().write(method) };
+            arguments.push(Argument::method(room));
             continue;
         }
         let room = memory.room(types.size(ty));
@@ -603,26 +699,28 @@ pub(super) unsafe fn call(
         unsafe { memory.write(ty, value, room)? };
         if param.mode != Mode::In {
             references.push((index, ty, room));
-            places.push(room as u64);
+            arguments.push(Argument::address(room as usize));
             continue;
         }
-        places.push(match types.kind(ty, target.is_c) {
-            Kind::Address => room as u64,
-            // SAFETY: the room has at least 8 bytes, and those after the value are 0.
-            _ => unsafe { room.cast::<u64>().read() },
-        });
+        // SAFETY: the value is there, and those bytes after it that are in its last place are 0.
+        arguments.push(unsafe { Argument::value(types, ty, target.convention, room) });
     }
-    if let Some(place) = result_place.filter(|_| target.safecall) {
-        places.push(place as u64);
-    }
-    // As in the original, registers without an argument are 0.
-    places.resize(places.len().max(4), 0);
+    let all = places::order(
+        target.convention,
+        target.safecall,
+        target
+            .object
+            .map(|object| Argument::address(object as usize)),
+        result_place.map(|room| Argument::address(room as usize)),
+        arguments,
+    );
     // SAFETY: the function takes these arguments, as the caller says.
-    let returned = unsafe { library::call(target.function, &places) };
+    let returned = unsafe { call_places(types, target, &all) };
     let error = Code::last();
     if target.safecall {
         super::ole::check(returned.integer as i32)?;
     }
+    memory.update_texts();
     memory.update_arrays()?;
     for (index, ty, room) in references {
         // SAFETY: the function leaves valid values.
@@ -660,8 +758,159 @@ fn hold_all(memory: &mut Memory<'_>, ty: TypeId, place: *mut u8) {
     }
 }
 
+/// An argument as it goes into registers and onto the stack.
+#[cfg(not(target_arch = "x86"))]
+struct Argument(u64);
+
+#[cfg(not(target_arch = "x86"))]
+impl Argument {
+    fn address(address: usize) -> Self {
+        Self(address as u64)
+    }
+
+    /// A method, which has two addresses, and is passed by its own.
+    fn method(room: *mut u8) -> Self {
+        Self(room as u64)
+    }
+
+    /// # Safety
+    /// The value must be there, in at least 8 bytes.
+    unsafe fn value(types: Types<'_>, ty: TypeId, convention: CallConv, room: *mut u8) -> Self {
+        match types.kind(ty, places::is_c(convention)) {
+            Kind::Address => Self(room as u64),
+            // SAFETY: as the caller says.
+            _ => Self(unsafe { room.cast::<u64>().read() }),
+        }
+    }
+}
+
+/// Calls the function of `target`.
+#[cfg(not(target_arch = "x86"))]
+unsafe fn call_places(_: Types<'_>, target: &Target<'_>, arguments: &[Argument]) -> Returned {
+    let mut places: Vec<u64> = arguments.iter().map(|argument| argument.0).collect();
+    // As in the original, registers without an argument are 0.
+    places.resize(places.len().max(4), 0);
+    // SAFETY: as the caller says.
+    unsafe { setup_win::library::call(target.function, &places) }
+}
+
+/// An argument as it goes into registers and onto the stack.
+#[cfg(target_arch = "x86")]
+struct Argument {
+    words: Vec<u32>,
+    fits_register: bool,
+}
+
+#[cfg(target_arch = "x86")]
+impl Argument {
+    fn address(address: usize) -> Self {
+        Self {
+            words: vec![address as u32],
+            fits_register: true,
+        }
+    }
+
+    /// A method, which has two addresses.
+    fn method(room: *mut u8) -> Self {
+        // SAFETY: the two addresses are there.
+        let words = unsafe { room.cast::<[u32; 2]>().read() };
+        Self {
+            words: words.to_vec(),
+            fits_register: false,
+        }
+    }
+
+    /// # Safety
+    /// The value must be there, in whole places of 4 bytes.
+    unsafe fn value(types: Types<'_>, ty: TypeId, convention: CallConv, room: *mut u8) -> Self {
+        match types.need(ty, convention) {
+            None => Self::address(room as usize),
+            Some(need) => Self {
+                // SAFETY: as the caller says.
+                words: unsafe { std::slice::from_raw_parts(room.cast::<u32>(), need.places) }
+                    .to_vec(),
+                fits_register: need.fits_register,
+            },
+        }
+    }
+}
+
+#[cfg(target_arch = "x86")]
+impl Types<'_> {
+    /// What a parameter by value needs, or `None` where its address is passed.
+    pub(super) fn need(&self, id: TypeId, convention: CallConv) -> Option<places::Need> {
+        let size = self.size(id);
+        let need = |fits_register| {
+            Some(places::Need {
+                places: size.div_ceil(4),
+                fits_register,
+            })
+        };
+        match self.get(id) {
+            Type::Single
+            | Type::Double
+            | Type::Extended
+            | Type::Currency
+            | Type::S64
+            | Type::U64 => need(false),
+            Type::Record(_) | Type::StaticArray { .. } if matches!(size, 1..=4) => need(size != 3),
+            Type::Record(_) if places::is_c(convention) && !self.is_managed(id) => need(false),
+            Type::Set { .. } if matches!(size, 1..=4) => need(true),
+            Type::Record(_) | Type::StaticArray { .. } | Type::Set { .. } | Type::Variant => None,
+            _ => need(true),
+        }
+    }
+
+    /// Where a function leaves a result of a type.
+    pub(super) fn real(&self, id: TypeId) -> setup_win::library::Real {
+        use setup_win::library::Real;
+        match self.get(id) {
+            Type::Single | Type::Double | Type::Extended => Real::Number,
+            Type::Currency => Real::Currency,
+            _ => Real::None,
+        }
+    }
+}
+
+/// Calls the function of `target`.
+#[cfg(target_arch = "x86")]
+unsafe fn call_places(types: Types<'_>, target: &Target<'_>, arguments: &[Argument]) -> Returned {
+    use setup_win::library::{Real, call_with};
+    let needs: Vec<places::Need> = arguments
+        .iter()
+        .map(|argument| places::Need {
+            places: argument.words.len(),
+            fits_register: argument.fits_register,
+        })
+        .collect();
+    let (found, size) = places::places(target.convention, &needs);
+    let mut registers = [0; 3];
+    let mut stack = vec![0; size];
+    for (argument, place) in arguments.iter().zip(found) {
+        match place {
+            places::Place::Register(number) => registers[number] = argument.words[0],
+            places::Place::Stack(at) => {
+                stack[at..at + argument.words.len()].copy_from_slice(&argument.words);
+            }
+        }
+    }
+    let real = match target.result {
+        Some(ty) if !target.safecall => types.real(ty),
+        _ => Real::None,
+    };
+    // SAFETY: as the caller says.
+    unsafe { call_with(target.function, registers, &stack, real) }
+}
+
 fn from_registers(memory: &Memory<'_>, ty: TypeId, returned: Returned) -> Result<Value, vm::Error> {
     let place = match memory.types.get(ty) {
+        #[cfg(target_arch = "x86")]
+        Type::Single | Type::Double | Type::Extended => {
+            return Ok(Value::Real(f64::from_bits(returned.real)));
+        }
+        #[cfg(target_arch = "x86")]
+        Type::Currency => returned.real,
+        #[cfg(not(target_arch = "x86"))]
         Type::Single | Type::Double | Type::Extended => returned.real,
         Type::ProcPtr | Type::Any => return Err(unsupported("a result of this type")),
         _ => returned.integer,

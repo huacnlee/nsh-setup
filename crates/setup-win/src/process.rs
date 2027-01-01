@@ -35,6 +35,7 @@ use windows_sys::Win32::{
 use crate::{
     error::{Code, Result},
     messages::{Woken, wait},
+    system,
     text::{wide, wide_zero},
 };
 
@@ -335,6 +336,8 @@ pub struct Command<'a> {
     pub show: i32,
     /// Whether to run it without a console, when waiting for its end.
     pub hide_console: bool,
+    /// Whether a 32-bit process shows the program the files of 64-bit Windows.
+    pub native_files: bool,
 }
 
 /// The directory in a path, without the backslash at its end.
@@ -433,6 +436,7 @@ impl Command<'_> {
             ends.extend(nul);
         }
         let mut process = PROCESS_INFORMATION::default();
+        let files = system::NativeFiles::show(self.native_files)?;
         // SAFETY: the texts end with a zero, and the handle of the thread is closed once.
         unsafe {
             Code::check(CreateProcessW(
@@ -449,6 +453,7 @@ impl Command<'_> {
             ))?;
             CloseHandle(process.hThread);
         }
+        drop(files);
         drop(ends);
         Ok(finish(Handle(process.hProcess), self.wait, idle, capture))
     }
@@ -535,6 +540,7 @@ mod tests {
             wait: Wait::UntilTerminated,
             show: 0,
             hide_console: false,
+            native_files: false,
         };
         assert_eq!(command.run(Some(&mut lines), &mut || {}), Ok(3));
         assert_eq!(

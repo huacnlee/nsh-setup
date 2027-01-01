@@ -16,7 +16,7 @@ use setup_win::{
 };
 
 use crate::{
-    Error, Result,
+    Error, IS_64BIT, Result,
     app::{Cx, RETRY_IGNORE_CANCEL},
     files::{Tree, remove},
     path,
@@ -36,7 +36,7 @@ pub use uninstall_info::{key_base_name, key_name};
 
 /// The version of the compiled script in uninstall logs. Its first half is not a version of the original, whose
 /// scripts have another format.
-pub const CODE_VERSION: u32 = 0x8000_0000 | 0x4e53_0001;
+pub const CODE_VERSION: u32 = 0x4e53_0001 | (IS_64BIT as u32) << 31;
 
 /// What was done to the uninstaller of the app.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -345,7 +345,7 @@ impl Installation<'_, '_> {
         let path = self.cx.expand(&entry.name)?;
         let path = self.cx.redirect_default(&path)?;
         let flags = DirFlags::EXTRA
-            | DirFlags::IS_64BIT
+            | DirFlags::own_bitness()
             | match entry.delete_type {
                 DeleteType::Files => DirFlags::DELETE_FILES,
                 DeleteType::FilesAndOrSubdirs => {
@@ -367,7 +367,7 @@ impl Installation<'_, '_> {
         };
         if entry.options.contains(RunOptions::SHELL_EXEC) {
             flags |= RunFlags::SHELL_EXEC | RunFlags::SHELL_EXEC_RESPECT_WAIT_FLAGS;
-        } else if self.cx.is_64bit(entry.bitness) {
+        } else if self.cx.is_64bit(entry.bitness)? {
             flags |= RunFlags::IS_64BIT;
         }
         flags |= match entry.show_cmd {
@@ -457,7 +457,10 @@ impl Installation<'_, '_> {
         self.log.is_64bit = self.cx.is_64bit_install_mode;
         self.log.app_name = self.cx.app_name.clone();
         self.log.app_id = app_id;
-        self.log.flags = LogFlags::WIN64;
+        self.log.flags = match self.cx.system.is_64bit() {
+            true => LogFlags::WIN64,
+            false => LogFlags::empty(),
+        };
         for (flag, is_set) in [
             (LogFlags::ADMIN_INSTALL_MODE, self.cx.is_admin_install_mode),
             (LogFlags::ADMIN_INSTALLED, self.cx.system.is_admin),

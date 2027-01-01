@@ -1,4 +1,6 @@
 ; A small installer that shows most pages of the wizard. smoke.ps1 installs it.
+#include "architecture.iss"
+
 [Setup]
 AppId=nsh-setup-smoke
 AppName=Smoke Test
@@ -10,7 +12,7 @@ DisableDirPage=no
 DisableProgramGroupPage=no
 OutputBaseFilename=smoke-setup
 PrivilegesRequired=lowest
-SetupArchitecture=x64
+SetupArchitecture={#Architecture}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern dynamic

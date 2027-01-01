@@ -1,8 +1,11 @@
 # Compiles smoke.iss, and installs and uninstalls it on this computer: silently, and then page by page with the
-# keyboard. Pictures of the pages go to -Pictures.
+# keyboard. Pictures of the pages go to -Pictures. With -Architecture x86, the installers are 32-bit programs, and -Library
+# is abi.dll.
 param(
     [Parameter(Mandatory)] [string] $Compiler,
     [Parameter(Mandatory)] [string] $Output,
+    [ValidateSet('x64', 'x86')] [string] $Architecture = 'x64',
+    [string] $Library,
     [string] $Pictures = "$Output\pictures"
 )
 $ErrorActionPreference = 'Stop'
@@ -65,7 +68,7 @@ function Save-Picture([string] $name) {
     $picture.Dispose()
 }
 
-& $Compiler /Q "/O$Output" "$PSScriptRoot\smoke.iss"
+& $Compiler /Q "/DArchitecture=$Architecture" "/O$Output" "$PSScriptRoot\smoke.iss"
 Assert ($LASTEXITCODE -eq 0) 'the script compiles'
 $setup = "$Output\smoke-setup.exe"
 
@@ -111,7 +114,7 @@ Assert-Installed
 Uninstall
 
 Write-Host '== keys'
-& $Compiler /Q "/O$Output" "$PSScriptRoot\keys.iss"
+& $Compiler /Q "/DArchitecture=$Architecture" "/O$Output" "$PSScriptRoot\keys.iss"
 Assert ($LASTEXITCODE -eq 0) 'the script with the keys compiles'
 $heard = "$Output\keys.txt"
 $process = Start-Process "$Output\keys-setup.exe" "/OUT=`"$heard`"" -PassThru
@@ -155,7 +158,7 @@ $differences | Out-String | Write-Host
 Assert (-not $differences) 'the script hears the same keys as with Inno Setup'
 
 Write-Host '== handles'
-& $Compiler /Q "/O$Output" "$PSScriptRoot\handles.iss"
+& $Compiler /Q "/DArchitecture=$Architecture" "/O$Output" "$PSScriptRoot\handles.iss"
 Assert ($LASTEXITCODE -eq 0) 'the script with the handles compiles'
 $answers = "$Output\handles.txt"
 $process = Start-Process "$Output\handles-setup.exe" @("/OUT=`"$answers`"", "/LOG=`"$Output\handles.log`"", '/SUPPRESSMSGBOXES') -PassThru
@@ -165,7 +168,7 @@ $differences | Out-String | Write-Host
 Assert (-not $differences) 'the handles of controls answer as with Inno Setup'
 
 Write-Host '== drag and drop'
-& $Compiler /Q "/O$Output" "$PSScriptRoot\drag.iss"
+& $Compiler /Q "/DArchitecture=$Architecture" "/O$Output" "$PSScriptRoot\drag.iss"
 Assert ($LASTEXITCODE -eq 0) 'the script with the labels compiles'
 Add-Type -Namespace Smoke -Name Mouse -MemberDefinition @'
 public struct Point { public int X; public int Y; }
@@ -209,6 +212,28 @@ $differences = Compare-Object (Get-Content "$PSScriptRoot\drag.txt") (Get-Conten
 $differences | Out-String | Write-Host
 Assert (-not $differences) 'labels hear the same of a drag as with Inno Setup'
 
+Write-Host '== window procedure'
+& $Compiler /Q "/DArchitecture=$Architecture" "/O$Output" "$PSScriptRoot\procedure.iss"
+Assert ($LASTEXITCODE -eq 0) 'the script with the window procedure compiles'
+$answers = "$Output\procedure.txt"
+$log = "$Output\procedure.log"
+Wait-Program (Start-Program "$Output\procedure-setup.exe" @("/OUT=`"$answers`"", '/SILENT', '/SUPPRESSMSGBOXES') $log) 'Setup' $log
+$differences = Compare-Object (Get-Content "$PSScriptRoot\procedure.txt") (Get-Content $answers) -SyncWindow 0
+$differences | Out-String | Write-Host
+Assert (-not $differences) 'a procedure of the script hears the same as with Inno Setup'
+
+if ($Library) {
+    Write-Host '== calling conventions'
+    & $Compiler /Q "/DLibrary=$Library" "/O$Output" "$PSScriptRoot\abi.iss"
+    Assert ($LASTEXITCODE -eq 0) 'the script with the DLL compiles'
+    $answers = "$Output\abi.txt"
+    $process = Start-Process "$Output\abi-setup.exe" @("/OUT=`"$answers`"", "/LOG=`"$Output\abi.log`"", '/SUPPRESSMSGBOXES') -PassThru
+    $null = $process.WaitForExit(60000)
+    $differences = Compare-Object (Get-Content "$PSScriptRoot\abi.txt") (Get-Content $answers) -SyncWindow 0
+    $differences | Out-String | Write-Host
+    Assert (-not $differences) 'a 32-bit DLL and the script call each other as with Inno Setup'
+}
+
 Write-Host '== global assembly cache'
 $library = "$Output\NshSetupSmoke.dll"
 $blob = [Security.Cryptography.RSACryptoServiceProvider]::new(2048).ExportCspBlob($true)
@@ -220,7 +245,7 @@ Set-Content "$Output\smoke.cs" 'public class Smoke {}'
 Assert ($LASTEXITCODE -eq 0) 'the assembly compiles'
 # Without the processor, Fusion does not find the assembly when it has to leave.
 $name = [Reflection.AssemblyName]::GetAssemblyName($library).FullName + ', ProcessorArchitecture=MSIL'
-& $Compiler /Q "/O$Output" "/DLibrary=$library" "/DStrongName=$name" "$PSScriptRoot\assembly.iss"
+& $Compiler /Q "/DArchitecture=$Architecture" "/O$Output" "/DLibrary=$library" "/DStrongName=$name" "$PSScriptRoot\assembly.iss"
 Assert ($LASTEXITCODE -eq 0) 'the script with the assembly compiles'
 $cached = "$env:windir\Microsoft.NET\assembly\GAC_MSIL\NshSetupSmoke"
 $log = "$Output\assembly.log"

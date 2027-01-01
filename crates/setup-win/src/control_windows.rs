@@ -145,7 +145,7 @@ pub fn create(class: &str, handler: Handler) -> Result<isize> {
         return Err(Code::last());
     }
     // SAFETY: the window was just made.
-    unsafe { SetWindowLongPtrW(window, GWLP_USERDATA, MARK) };
+    unsafe { SetWindowLongPtrW(window, GWLP_USERDATA, MARK as _) };
     Ok(window as isize)
 }
 
@@ -232,7 +232,7 @@ pub unsafe fn write_number(address: usize, number: u32) {
 
 fn is_control(window: HWND) -> bool {
     // SAFETY: the function accepts any window.
-    unsafe { GetWindowLongPtrW(window, GWLP_USERDATA) == MARK }
+    unsafe { GetWindowLongPtrW(window, GWLP_USERDATA) as isize == MARK }
 }
 
 /// The function to call in place of one of `user32.dll`, by its name, as Windows knows that these windows are hidden.

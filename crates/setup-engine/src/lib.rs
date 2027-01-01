@@ -69,5 +69,8 @@ pub mod wizard;
 pub use error::{Error, Result};
 pub use setup_forms::check_list;
 
+/// Whether this process has 64 bits.
+pub const IS_64BIT: bool = cfg!(target_pointer_width = "64");
+
 /// The version of Inno Setup whose installers this version writes and runs.
 pub const VERSION: &str = "7.2.0";

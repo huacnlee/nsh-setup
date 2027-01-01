@@ -100,7 +100,7 @@ impl Installation<'_, '_> {
         if how.temporary {
             self.cx.delete_dirs.push(dir.to_owned());
         } else if !how.stays {
-            let mut flags = DirFlags::IS_DIR | DirFlags::IS_64BIT;
+            let mut flags = DirFlags::IS_DIR | DirFlags::own_bitness();
             flags.set(DirFlags::CALL_CHANGE_NOTIFY, how.notify);
             self.log.add(Kind::DeleteDirOrFiles, flags.bits(), &[dir]);
         }

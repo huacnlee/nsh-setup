@@ -48,8 +48,10 @@ RUSTFLAGS="-C target-feature=+crt-static" \
 cargo build --release -p iss-compiler
 ```
 
-Releases use `scripts/programs.sh <directory>` for the two programs. It needs a nightly Rust and takes longer, and makes
-them about a tenth smaller.
+These are the 64-bit programs. Releases use `scripts/programs.sh <directory>`, which also makes the 32-bit ones,
+`Setup.e32` and `SetupLdr.e32`, that most installers have. It needs a nightly Rust and takes longer, and makes the
+programs about a tenth smaller. NSH 0.12.0 does not compile for 32-bit Windows, so the script builds them with a patched
+copy of one of its crates, from `patches/`.
 
 Put the programs for Windows and the messages in one directory, under the names that the compiler looks for, and name
 that directory in `NSH_SETUP_DIR`. Without the variable, it is the directory of `ISCC`.
@@ -61,6 +63,8 @@ cp target/x86_64-pc-windows-msvc/stub/Setup.exe dist/Setup.e64
 cp target/x86_64-pc-windows-msvc/stub/SetupLdr.exe dist/SetupLdr.e64
 NSH_SETUP_DIR=$PWD/dist target/release/ISCC my-app.iss
 ```
+
+Without the 32-bit programs, the compiler warns and takes the 64-bit ones.
 
 `cargo test --workspace` runs the tests of the crates, and `nsh test` those of the windows.
 

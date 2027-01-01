@@ -23,7 +23,7 @@ use setup_win::{
 };
 
 use crate::{
-    Error, Result,
+    Error, IS_64BIT, Result,
     applications::Applications,
     command_line::{Mode, SetupParameters},
     download::Login,
@@ -332,11 +332,17 @@ impl App {
     }
 
     /// Whether an entry is for 64-bit programs.
-    pub fn is_64bit(&self, bitness: Bitness) -> bool {
-        match bitness {
+    pub fn is_64bit(&self, bitness: Bitness) -> Result<bool> {
+        let is_64bit = match bitness {
             Bitness::InstallDefault => self.is_64bit_install_mode,
             Bitness::Bit32 => false,
-            Bitness::Bit64 | Bitness::Native | Bitness::CurrentProcess => true,
+            Bitness::Bit64 => true,
+            Bitness::Native => self.system.is_64bit(),
+            Bitness::CurrentProcess => IS_64BIT,
+        };
+        match is_64bit && !self.system.is_64bit() {
+            true => Err(self.internal_error("Cannot process 64-bit entry on 32-bit Windows")),
+            false => Ok(is_64bit),
         }
     }
 

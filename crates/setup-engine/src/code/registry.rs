@@ -30,6 +30,11 @@ impl App {
         let view = if root & BIT_32 != 0 {
             View::Bit32
         } else if root & BIT_64 != 0 {
+            if !self.system.is_64bit() {
+                return Err(self.internal_error(
+                    "Cannot access 64-bit registry keys on this version of Windows",
+                ));
+            }
             View::Bit64
         } else {
             self.default_view()

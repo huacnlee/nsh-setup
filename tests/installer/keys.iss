@@ -1,4 +1,6 @@
 ; Writes down what a form of [Code] hears of the keyboard. smoke.ps1 presses the keys.
+#include "architecture.iss"
+
 [Setup]
 AppName=Keys
 AppVersion=1.0
@@ -6,7 +8,7 @@ DefaultDirName={tmp}
 Uninstallable=no
 PrivilegesRequired=lowest
 OutputBaseFilename=keys-setup
-SetupArchitecture=x64
+SetupArchitecture={#Architecture}
 ArchitecturesAllowed=x64compatible
 
 [Code]

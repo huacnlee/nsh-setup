@@ -218,6 +218,8 @@ impl Process {
             .format("UninstallAppFullTitle", &[&log.app_name]);
         let problem = if !app.system.machine.supports(Architecture::X86) {
             "WindowsVersionNotSupported"
+        } else if log.flags.contains(LogFlags::WIN64) && !app.system.is_64bit() {
+            "UninstallOnlyOnWin64"
         } else if log.flags.contains(LogFlags::ADMIN_INSTALLED) && !app.system.is_admin {
             "OnlyAdminCanUninstall"
         } else {
@@ -238,6 +240,11 @@ impl Process {
         };
         let data = record.texts_wide(7);
         app.set_admin_install_mode(log.flags.contains(LogFlags::ADMIN_INSTALL_MODE));
+        if log.is_64bit && !app.system.is_64bit() {
+            return Err(app.internal_error(
+                "Install was done in 64-bit mode but not running 64-bit Windows now",
+            ));
+        }
         app.is_64bit_install_mode = log.is_64bit;
         let parameters = &self.parameters;
         let guards = parameters.redirection_guard

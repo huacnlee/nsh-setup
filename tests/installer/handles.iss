@@ -1,5 +1,7 @@
 ; Writes down what Windows answers for the handles of controls. smoke.ps1 compares it with handles.txt, which is what
 ; the original wrote.
+#include "architecture.iss"
+
 [Setup]
 AppName=Handles
 AppVersion=1.0
@@ -7,7 +9,7 @@ DefaultDirName={tmp}
 Uninstallable=no
 PrivilegesRequired=lowest
 OutputBaseFilename=handles-setup
-SetupArchitecture=x64
+SetupArchitecture={#Architecture}
 ArchitecturesAllowed=x64compatible
 
 [Code]

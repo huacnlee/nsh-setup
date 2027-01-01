@@ -34,6 +34,7 @@ use windows_sys::Win32::{
 
 use crate::{
     error::{Code, Result},
+    system,
     text::{from_pointer, from_wide, wide_zero},
 };
 
@@ -164,6 +165,8 @@ pub fn replace_on_restart(from: &str, to: Option<&str>) -> Result<()> {
     } else {
         0
     };
+    // A 32-bit process would get the directories of the system wrong.
+    let _files = system::NativeFiles::show(system::is_windows_64bit())?;
     move_ex(from, to, MOVEFILE_DELAY_UNTIL_REBOOT | replace)
 }
 

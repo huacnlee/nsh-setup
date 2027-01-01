@@ -111,6 +111,8 @@ fn exec(call: &mut Call<'_>, kind: Kind) -> Answer {
         show: call.int(3),
         wait: wait(call.int(4)),
         hide_console: matches!(kind, Kind::Log | Kind::Capture),
+        native_files: call.system.is_64bit()
+            && call.name.to_ascii_lowercase().ends_with("withnativesysdir"),
     };
     if command.hide_console && command.wait != Wait::UntilTerminated {
         let text = format!(
@@ -194,6 +196,7 @@ fn open(call: &mut Call<'_>, as_original_user: bool) -> Answer {
         show: call.int(4),
         wait: wait(call.int(5)),
         hide_console: false,
+        native_files: false,
     };
     let ui = call.ui.clone();
     let mut idle = || {

@@ -86,7 +86,12 @@ impl Installation<'_, '_> {
         for (text, out) in texts.into_iter().zip(&mut expanded) {
             *out = self.cx.expand(text)?;
         }
-        let [description, parameters, directory, icon, app_id] = expanded;
+        let [description, parameters, directory, mut icon, app_id] = expanded;
+        if self.cx.system.is_64bit() {
+            // Windows would write `%ProgramFiles%`, which is another directory to 64-bit programs.
+            let programs = path::add_backslash(&self.cx.system.program_files_32);
+            icon = icon.replace(&programs, r"%ProgramFiles(x86)%\");
+        }
         let stays = entry.options.contains(IconOptions::UNINS_NEVER_UNINSTALL);
         let name = self.cx.expand(&entry.name)?;
         // Expanding removes spaces at the end, so the extension has to be there first.

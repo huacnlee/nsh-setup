@@ -10,6 +10,7 @@ use bitflags::bitflags;
 
 #[allow(unused_imports, reason = "the documentation links to it")]
 use super::Kind;
+use crate::IS_64BIT;
 
 bitflags! {
     /// What a [`Kind::Run`] record does.
@@ -74,5 +75,25 @@ bitflags! {
         const ADMIN_INSTALL_MODE = 1 << 7;
         const REDIRECTION_GUARD = 1 << 13;
         const _ = !0;
+    }
+}
+
+impl FileFlags {
+    /// The flag of paths as this process sees them.
+    pub fn own_bitness() -> Self {
+        match IS_64BIT {
+            true => Self::IS_64BIT,
+            false => Self::empty(),
+        }
+    }
+}
+
+impl DirFlags {
+    /// The flag of paths as this process sees them.
+    pub fn own_bitness() -> Self {
+        match IS_64BIT {
+            true => Self::IS_64BIT,
+            false => Self::empty(),
+        }
     }
 }

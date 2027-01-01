@@ -10,7 +10,7 @@ use setup_win::{
     process::{Command, Output, Wait},
 };
 
-use crate::{Result, app::Cx, log::Log};
+use crate::{IS_64BIT, Result, app::Cx, log::Log};
 
 /// Puts what a program writes into the log.
 struct OutputLog<'a>(&'a mut Log);
@@ -60,7 +60,7 @@ impl Cx<'_> {
             true => "Type: ShellExec",
             false => "Type: Exec",
         });
-        let is_64bit = self.is_64bit(entry.bitness);
+        let is_64bit = self.is_64bit(entry.bitness)?;
         let original = self.expand(&entry.filename)?;
         let parameters = self.expand(&entry.parameters)?;
         let directory = self.expand(&entry.working_dir)?;
@@ -100,6 +100,7 @@ impl Cx<'_> {
             },
             show: entry.show_cmd,
             hide_console: logs_output,
+            native_files: is_64bit && !IS_64BIT,
         };
         let ui = self.ui.clone();
         let mut idle = || {

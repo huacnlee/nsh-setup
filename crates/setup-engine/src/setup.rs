@@ -32,8 +32,8 @@ use setup_win::{
 use sha2::{Digest, Sha256};
 
 use crate::{
-    Error, Result, VERSION,
-    app::{App, Cx, yes_no},
+    Error, IS_64BIT, Result, VERSION,
+    app::{App, Cx, bits, yes_no},
     code::script_error,
     command_line::{LogTo, Mode, SetupParameters},
     conditions::{Fit, fits},
@@ -296,6 +296,11 @@ impl Installer {
         let options = header.options;
         app.is_64bit_install_mode = !header.architectures_install_in_64bit_mode.is_empty()
             && app.architecture_matches(&header.architectures_install_in_64bit_mode)?;
+        if app.is_64bit_install_mode && !app.system.is_64bit() {
+            return Err(app.internal_error(
+                "ArchitecturesInstallIn64BitMode expression matched 32-bit system",
+            ));
+        }
 
         let mut privileges = header.privileges_required;
         let extra = app.override_privileges(&mut privileges)?;
@@ -662,7 +667,8 @@ impl App {
 
     pub(crate) fn log_version(&mut self) {
         self.log(format!(
-            "Setup version: {TITLE}, compatible with Inno Setup version {VERSION} (64-bit)"
+            "Setup version: {TITLE}, compatible with Inno Setup version {VERSION} ({})",
+            bits(IS_64BIT)
         ));
     }
 
@@ -693,8 +699,9 @@ impl App {
         ));
         let machine = self.system.machine.clone();
         self.log(format!(
-            "Windows architecture: {} (64-bit)",
-            machine.processor.name()
+            "Windows architecture: {} ({})",
+            machine.processor.name(),
+            bits(self.system.is_64bit())
         ));
         let names: Vec<&str> = [
             Architecture::X86,
@@ -873,11 +880,10 @@ impl Cx<'_> {
             // The path can have constants whose value is not known yet. Then the size stays unknown as well.
             let source = match file.kind {
                 FileKind::Uninstaller => Ok(self.self_exe.clone()),
-                FileKind::User => {
-                    let is_64bit = self.is_64bit(file.bitness);
-                    self.expand(&file.source)
-                        .and_then(|source| self.redirect(is_64bit, &source))
-                }
+                FileKind::User => self.expand(&file.source).and_then(|source| {
+                    let is_64bit = self.is_64bit(file.bitness)?;
+                    self.redirect(is_64bit, &source)
+                }),
             };
             if let Ok(source) = source {
                 let recurses = file

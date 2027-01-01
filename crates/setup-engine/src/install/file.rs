@@ -29,7 +29,7 @@ use sha2::{Digest, Sha256};
 
 use super::{ForAll, Installation, Registration, UninstallerFile, dirs::MakeDir};
 use crate::{
-    Error, Result,
+    Error, IS_64BIT, Result,
     app::{App, Cx, RETRY_SKIP_CANCEL, bits},
     archive,
     delphi::add_period,
@@ -741,7 +741,7 @@ impl Installation<'_, '_> {
     }
 
     fn uninstall_flags(&self, file: &File, is_64bit: bool) -> FileFlags {
-        let mut flags = FileFlags::IS_64BIT;
+        let mut flags = FileFlags::own_bitness();
         for (option, flag) in [
             (FileOptions::REGISTER_SERVER, FileFlags::REGISTERED_SERVER),
             (
@@ -757,7 +757,7 @@ impl Installation<'_, '_> {
         ] {
             flags.set(flag, file.options.contains(option));
         }
-        if !is_64bit && flags.contains(FileFlags::REGISTERED_SERVER) {
+        if is_64bit != IS_64BIT && flags.contains(FileFlags::REGISTERED_SERVER) {
             flags |= FileFlags::REGISTERED_WITH_OPPOSITE_BITNESS;
         }
         flags
@@ -1366,7 +1366,7 @@ impl Installation<'_, '_> {
                 continue;
             }
             self.cx.before_file(file);
-            let is_64bit = self.cx.is_64bit(file.bitness);
+            let is_64bit = self.cx.is_64bit(file.bitness)?;
             match file.location {
                 Some(index) => {
                     let source = Source::Packed(index as usize);

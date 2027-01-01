@@ -58,6 +58,11 @@ jobs:
       - if: runner.os == 'Windows'
         run: nsh build --release
       - run: cargo test --workspace --locked --no-fail-fast
+      # Most installers are 32-bit programs, as those of Inno Setup. release.yml builds the whole programs.
+      - if: runner.os == 'Windows'
+        run: |
+          rustup target add i686-pc-windows-msvc
+          cargo test -p setup-win -p setup-engine --target i686-pc-windows-msvc --locked --no-fail-fast
 
   windows:
     name: windows of the app

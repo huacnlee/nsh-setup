@@ -233,7 +233,7 @@ pub(super) const TABLE: &[(&str, Function)] = &[
         ))
     }),
     ("getwindowsversionex", windows_version),
-    ("iswin64", |_| answer(true)),
+    ("iswin64", |c| answer(c.system.is_64bit())),
     ("is64bitinstallmode", |c| answer(c.is_64bit_install_mode)),
     ("iswindark", |_| answer(system::is_dark())),
     ("isdarkinstallmode", |c| answer(is_dark_mode(&c.cx))),
@@ -254,9 +254,7 @@ pub(super) const TABLE: &[(&str, Function)] = &[
     ("isx86", is_architecture),
     ("isx86os", is_architecture),
     ("isx86compatible", is_architecture),
-    ("iscurrentprocess64bit", |_| {
-        answer(cfg!(target_pointer_width = "64"))
-    }),
+    ("iscurrentprocess64bit", |_| answer(crate::IS_64BIT)),
     ("rmsessionstarted", |c| answer(c.has_session())),
     ("registerextracloseapplicationsresource", |c| {
         let file = c.text(0);

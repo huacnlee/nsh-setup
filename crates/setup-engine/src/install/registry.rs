@@ -70,7 +70,7 @@ impl Installation<'_, '_> {
         if !name.is_empty() {
             self.cx.log(format!("Value name: {name}"));
         }
-        let is_64bit = self.cx.is_64bit(entry.bitness);
+        let is_64bit = self.cx.is_64bit(entry.bitness)?;
         let view = View::of(is_64bit);
         if view != self.cx.default_view() {
             self.cx

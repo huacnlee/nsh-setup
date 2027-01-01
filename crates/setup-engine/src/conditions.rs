@@ -160,7 +160,7 @@ impl App {
     pub fn is_architecture(&self, name: &str) -> Result<bool> {
         let machine = &self.system.machine;
         Ok(match name {
-            "win64" => true,
+            "win64" => self.system.is_64bit(),
             "arm32compatible" => machine.supports(Architecture::Arm32),
             "x64compatible" => machine.supports(Architecture::X64),
             "x86compatible" => machine.supports(Architecture::X86),

@@ -1,0 +1,35 @@
+bits 1 0 0
+sizes 10 4 8
+StdMix 54321
+StdWide 40000000010
+StdReal 15.75
+StdRec 321
+StdRet 5 6 11
+StdRet4 7 8
+StdExt 2.2
+StdSingle 2.5
+StdCur 24.6912
+CMix 54321
+CWide 40000000010
+CReal 15.75
+CRec 321
+CRet 5 6 11
+CRet4 7 8
+CExt 2.2
+CSingle 2.5
+RegMix 54321
+RegWide 40000000010
+RegReal 15.75
+RegRec 321
+RegRet 5 6 11
+RegVar 5 77
+PasMix 54321
+PasRet 5 6 11
+CallMix 54321
+CallWide 20000000004
+CallReal 2
+CallVar 45
+CallMethod 3443
+exec 7
+native 64
+wow 32

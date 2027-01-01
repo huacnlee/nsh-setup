@@ -37,6 +37,7 @@ pub mod system;
 pub mod temp;
 pub mod text;
 pub mod timers;
+pub mod window_procedures;
 
 pub use error::{Code, Result};
 

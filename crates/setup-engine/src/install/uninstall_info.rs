@@ -17,7 +17,7 @@ use setup_win::{
 
 use super::{Installation, UninstallerFile, dirs::MakeDir};
 use crate::{
-    Error, Result, VERSION,
+    Error, IS_64BIT, Result, VERSION,
     app::{bits, yes_no},
     path,
     ui::Question,
@@ -84,7 +84,7 @@ impl Installation<'_, '_> {
     pub(super) fn find_uninstall_files(&mut self) -> Result<()> {
         let setup = self.cx.setup.clone();
         let directory = self.cx.expand(&setup.header.uninstall_files_dir)?;
-        let directory = self.cx.redirect(true, &directory)?;
+        let directory = self.cx.redirect(IS_64BIT, &directory)?;
         // The path goes into the registry and into shortcuts.
         let directory = path::to_normal(&directory);
         self.cx
@@ -248,7 +248,8 @@ impl Installation<'_, '_> {
         );
         let mut other_mode = key_exists(view, other_root, key);
         // `HKCU` has no part of its own for 64-bit programs.
-        let shown = match is_admin {
+        let is_windows_64bit = self.cx.system.is_64bit();
+        let shown = match is_admin || !is_windows_64bit {
             true => mode_name(other_root).to_owned(),
             false => format!("{} {}", mode_name(other_root), bits(view.is_64bit())),
         };
@@ -256,12 +257,14 @@ impl Installation<'_, '_> {
             "Detected previous {shown} install? {}",
             yes_no(other_mode)
         ));
-        let other_bits = key_exists(other_view, Root::LOCAL_MACHINE, key);
-        self.cx.log(format!(
-            "Detected previous administrative {} install? {}",
-            bits(other_view.is_64bit()),
-            yes_no(other_bits)
-        ));
+        let other_bits = is_windows_64bit && key_exists(other_view, Root::LOCAL_MACHINE, key);
+        if is_windows_64bit {
+            self.cx.log(format!(
+                "Detected previous administrative {} install? {}",
+                bits(other_view.is_64bit()),
+                yes_no(other_bits)
+            ));
+        }
         other_mode |= other_bits && !is_admin;
         if !other_mode && !other_bits {
             return name;
@@ -295,7 +298,9 @@ impl Installation<'_, '_> {
         if key_exists(view, root, &subkey) {
             let mode = mode_name(root);
             let shown = match root {
-                Root::LOCAL_MACHINE => format!("{mode} {}", bits(view.is_64bit())),
+                Root::LOCAL_MACHINE if self.cx.system.is_64bit() => {
+                    format!("{mode} {}", bits(view.is_64bit()))
+                }
                 _ => mode.to_owned(),
             };
             self.cx.log(format!(

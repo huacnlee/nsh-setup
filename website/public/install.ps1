@@ -51,8 +51,15 @@ if ((Test-Path -LiteralPath $InstallDir) -and -not (Test-Ours $InstallDir)) {
 }
 
 if ($Version -eq 'latest') {
-    try { $Version = (Invoke-RestMethod -UseBasicParsing -Uri 'https://api.github.com/repos/huacnlee/nsh-setup/releases/latest').tag_name }
-    catch { throw "GitHub did not tell the latest release. See $repository/releases." }
+    # The page of the latest release is a redirect to that of its tag. The API would count requests by address.
+    try {
+        $request = [Net.WebRequest]::Create("$repository/releases/latest")
+        $request.Method = 'HEAD'
+        $request.UserAgent = 'nsh-setup-install'
+        $response = $request.GetResponse()
+        $Version = $response.ResponseUri.Segments[-1]
+        $response.Dispose()
+    } catch { throw "GitHub did not tell the latest release. See $repository/releases." }
 }
 $Version = $Version -replace '^v', ''
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "`"$Version`" is no version, such as 0.1.1." }

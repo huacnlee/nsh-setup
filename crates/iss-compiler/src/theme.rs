@@ -10,6 +10,9 @@ use serde_json::{Map, Value, json};
 /// Every token of nsh-ui, at its default.
 const DEFAULT: &str = include_str!("../../../files/Themes/default.json");
 
+/// The theme of the windows, which that of an author goes over.
+const OWN: &str = include_str!("../../../theme.json");
+
 const SECTIONS: [&str; 3] = ["theme", "light", "dark"];
 
 /// Whether a file for a style is a theme.
@@ -47,9 +50,14 @@ pub(crate) fn read(data: &[u8]) -> Result<(String, Vec<String>), String> {
         ));
     }
     let default: Value = serde_json::from_str(DEFAULT).map_err(|error| error.to_string())?;
+    let own: Value = serde_json::from_str(OWN).map_err(|error| error.to_string())?;
     let mut result = json!({ "cssVars": variables });
+    // The values of the windows come first. They name each other, and a default in between could name them back.
+    complete(&mut result, &own);
     complete(&mut result, &default);
+    add_named(&mut result, &own, &default);
     check(&theme, &result, &default)?;
+    check_over(&result, own)?;
 
     let result = result.to_string();
     let known: BTreeSet<&String> = sections(&default).flat_map(Map::keys).collect();
@@ -90,6 +98,37 @@ fn complete(theme: &mut Value, default: &Value) {
     }
 }
 
+/// The names of the tokens in a value, such as `a` in `var(--a)`.
+fn names_in(value: &Value) -> impl Iterator<Item = &str> {
+    let parts = value.as_str().unwrap_or_default().split("var(--").skip(1);
+    parts.filter_map(|part| part.split([')', ',']).next().map(str::trim))
+}
+
+/// Adds the defaults of tokens that only the values of a theme name. The windows know those of their own theme alone.
+fn add_named(theme: &mut Value, own: &Value, default: &Value) {
+    loop {
+        let missing: BTreeSet<String> = sections(theme)
+            .flat_map(Map::values)
+            .flat_map(names_in)
+            .filter(|name| {
+                let has = |theme| sections(theme).any(|section| section.contains_key(*name));
+                !has(theme) && !has(own) && has(default)
+            })
+            .map(str::to_owned)
+            .collect();
+        if missing.is_empty() {
+            return;
+        }
+        for name in missing {
+            for part in SECTIONS {
+                if let Some(value) = section(default, part).and_then(|section| section.get(&name)) {
+                    theme["cssVars"][part][&name] = value.clone();
+                }
+            }
+        }
+    }
+}
+
 /// Checks that each token has a value of its kind: a color, or a number.
 fn check(theme: &Value, complete: &Value, default: &Value) -> Result<(), String> {
     let read = |theme: &Value| {
@@ -122,6 +161,22 @@ fn check(theme: &Value, complete: &Value, default: &Value) -> Result<(), String>
     Ok(())
 }
 
+/// Checks a theme over that of the windows, as they take it. They refuse one with a value that NSH cannot read, such as
+/// two tokens that name each other, and then there is no window.
+fn check_over(theme: &Value, mut own: Value) -> Result<(), String> {
+    for name in SECTIONS {
+        for (token, value) in section(theme, name).into_iter().flatten() {
+            own["cssVars"][name][token] = value.clone();
+        }
+    }
+    let (_, refused) =
+        nsh_base::Theme::from_json_lenient(&own.to_string()).map_err(|error| error.to_string())?;
+    match refused.is_empty() {
+        true => Ok(()),
+        false => Err(refused.join(", ")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,6 +201,28 @@ mod tests {
         assert!(super::read(b"{}").is_err());
         assert!(super::read(br#"{"cssVars":{"night":{}}}"#).is_err());
         assert!(super::read(DEFAULT.as_bytes()).unwrap().1.is_empty());
+    }
+
+    #[test]
+    fn each_token_can_be_set_for_one_appearance() {
+        let default: Value = serde_json::from_str(DEFAULT).unwrap();
+        let own: Value = serde_json::from_str(OWN).unwrap();
+        for appearance in ["light", "dark"] {
+            let tokens = section(&default, appearance).into_iter().flatten();
+            for (token, _) in tokens.chain(section(&own, appearance).into_iter().flatten()) {
+                let theme = json!({ "cssVars": { appearance: { token: "#2a2a2d" } } });
+                let result = super::read(theme.to_string().as_bytes());
+                assert!(result.is_ok(), "{appearance} {token}: {result:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn tokens_that_name_each_other_are_an_error() {
+        // The windows have a `popover-border` that names `menu-border`.
+        let theme = r#"{"cssVars":{"dark":{"menu-border":"var(--popover-border)"}}}"#;
+        let error = super::read(theme.as_bytes()).unwrap_err();
+        assert!(error.contains("border"), "{error}");
     }
 
     #[test]

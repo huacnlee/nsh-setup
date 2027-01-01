@@ -58,6 +58,8 @@ function bindKeys(
   effect(() => {
     if (isListOpen()) return;
     keymap.bind("enter", submit, { overFocused: true });
+    // The system would press the control with the keyboard, such as a box, which only the space bar does here.
+    keymap.bind("enter", submit, { forFocus: true });
     keymap.bind("escape", () => press(find((node) => node.isCancel)), { when: "always" });
   });
   // A box for lines can take the Tab key as a letter, and leave the Enter key to the window.

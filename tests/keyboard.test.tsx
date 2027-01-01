@@ -31,6 +31,12 @@ test("the wizard can be used with the keyboard alone", async () => {
   expect(isChecked()).toBe(false);
   await app.keyboard.press("Alt+d");
   await app.waitUntil(isChecked);
+  // Enter is for the default button also where a box has the keyboard.
+  await app.keyboard.press("Enter");
+  await app.waitFor("Nothing done");
+  await app.keyboard.press("Alt+b");
+  await app.waitFor("Select Additional Tasks");
+  expect(isChecked()).toBe(true);
   for (const page of ["Select Start Menu Folder", "Select Components"]) {
     await app.keyboard.press("Alt+b");
     await app.waitFor(page);

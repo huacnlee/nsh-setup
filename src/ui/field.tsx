@@ -20,6 +20,8 @@ export function Field(props: {
   hasBorder?: boolean;
   tabStop?: boolean;
   maxLength?: number;
+  /** What it shows while it is empty. */
+  placeholder?: string | null;
   /** What screen readers call it. */
   label?: string;
   textStyle?: TextStyle;
@@ -40,6 +42,7 @@ export function Field(props: {
           ref={(field) => props.ref?.(field)}
           testID={props.testID}
           accessibilityLabel={props.label}
+          placeholder={props.placeholder}
           variant={props.hasBorder === false ? "unstyled" : "default"}
           value={props.value}
           masked={props.masked}
@@ -65,6 +68,7 @@ export function Field(props: {
         ref={(field) => props.ref?.(field)}
         testID={props.testID}
         accessibilityLabel={props.label}
+          placeholder={props.placeholder}
         variant={props.hasBorder === false ? "unstyled" : "default"}
         value={props.value}
         readonly={props.readOnly}

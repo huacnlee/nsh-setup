@@ -11,6 +11,7 @@ mod controls;
 mod folders;
 mod forms;
 mod graphics;
+mod handles;
 pub(crate) mod pages;
 mod streams;
 mod strings;
@@ -80,6 +81,8 @@ struct Object {
 pub(super) struct Objects {
     list: Vec<Option<Object>>,
     controls: HashMap<Id, ObjectRef>,
+    /// The windows that stand for controls.
+    windows: HashMap<isize, Id>,
     /// What the windows of Setup belong to, once it is there.
     application: ObjectRef,
     /// The number of the next page.
@@ -365,6 +368,13 @@ impl Cx<'_> {
         }
         if let Some(id) = control {
             self.code.objects.controls.remove(&id);
+            self.code.objects.windows.retain(|window, own| {
+                let stays = *own != id;
+                if !stays {
+                    setup_win::control_windows::destroy(*window);
+                }
+                stays
+            });
             let mut forms = self.ui.change();
             forms.forget(id);
             forms.touch();

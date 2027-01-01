@@ -518,7 +518,7 @@ fn selected(tree: &Tree, id: Id) -> (Vec<u16>, usize, usize) {
     (units, start, end)
 }
 
-fn select(tree: &mut Tree, id: Id, start: usize, length: usize) {
+pub(super) fn select(tree: &mut Tree, id: Id, start: usize, length: usize) {
     let count = tree[id].text.encode_utf16().count();
     let selection = &mut tree[id].look.selection;
     selection.start = start.min(count);
@@ -817,9 +817,8 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
             return Ok(Some(call.object_or_nil(control).into()));
         }
         "handle" => {
-            // Only forms are windows here.
             if kind != Kind::Form {
-                return Ok(None);
+                return Ok(Some((super::handles::handle(call, id)? as i64).into()));
             }
             let handle = call.ui.change().window_of(id);
             return Ok(Some((handle as i64).into()));

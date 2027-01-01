@@ -396,6 +396,11 @@ impl Forms {
         self.show();
     }
 
+    /// Does as if the user did something, once the script has returned.
+    pub(crate) fn press(&mut self, input: Input) {
+        self.waiting.push_back(input);
+    }
+
     /// What the user did while the program was busy. The controls have done their own part of it.
     pub(crate) fn next_waiting(&mut self) -> Option<Input> {
         while let Some(input) = self.waiting.pop_front() {

@@ -11,7 +11,7 @@ use pascal_script::{
     vm::{self, ProcRef, Value, Vm},
 };
 use setup_win::{
-    Code,
+    Code, control_windows,
     library::{self, Function as Address, Incoming, Library, Returned},
     timers,
 };
@@ -95,7 +95,11 @@ impl Libraries {
         let found = library::function(library, function)?;
         let name = path::name(dll).to_ascii_lowercase();
         let is_user = matches!(name.as_str(), "user32" | "user32.dll");
-        let replacement = is_user.then(|| timers::replacement(function)).flatten();
+        let replacement = is_user
+            .then(|| {
+                timers::replacement(function).or_else(|| control_windows::replacement(function))
+            })
+            .flatten();
         Ok(replacement.unwrap_or(found))
     }
 }
@@ -106,6 +110,23 @@ thread_local! {
 
     /// Whether something outside may call the script at any time, as a timer does.
     static HAS_CALLBACKS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Notes that something outside may ask for the script or its controls at any time.
+pub(super) fn expect_calls() {
+    HAS_CALLBACKS.set(true);
+}
+
+/// Does something for a call from outside. Returns nothing if no script runs on this thread.
+pub(super) fn with_running<T>(work: impl FnOnce(&mut App, &mut Vm) -> T) -> Option<T> {
+    let (app, vm) = RUNNING.get()?;
+    // SAFETY: the script runs on this thread, and waits for the function that called this.
+    unsafe { Some(work(&mut *app, &mut *vm)) }
+}
+
+/// Keeps an error for the script, which goes on with it after the call of the DLL.
+pub(super) fn fail(error: vm::Error) {
+    with_running(|app, _| app.code.libraries.failure.get_or_insert(error).clone());
 }
 
 /// Whether the script gave one of its procedures to Windows or a DLL.

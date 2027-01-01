@@ -11,6 +11,7 @@
 pub mod assembly;
 pub mod browse;
 pub mod canvas;
+pub mod control_windows;
 pub mod dialogs;
 pub mod error;
 pub mod files;

@@ -182,6 +182,7 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
       tabStop={props.node.isTabStop}
       maxLength={props.node.maxLength}
       label={labelOf(props)}
+      placeholder={props.node.placeholder}
       textStyle={textStyle(props.node)}
       onKeyPress={letters()}
     />

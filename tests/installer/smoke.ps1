@@ -150,6 +150,16 @@ $differences = Compare-Object (Get-Content "$PSScriptRoot\keys.txt") (Get-Conten
 $differences | Out-String | Write-Host
 Assert (-not $differences) 'the script hears the same keys as with Inno Setup'
 
+Write-Host '== handles'
+& $Compiler /Q "/O$Output" "$PSScriptRoot\handles.iss"
+Assert ($LASTEXITCODE -eq 0) 'the script with the handles compiles'
+$answers = "$Output\handles.txt"
+$process = Start-Process "$Output\handles-setup.exe" @("/OUT=`"$answers`"", "/LOG=`"$Output\handles.log`"", '/SUPPRESSMSGBOXES') -PassThru
+$null = $process.WaitForExit(60000)
+$differences = Compare-Object (Get-Content "$PSScriptRoot\handles.txt") (Get-Content $answers) -SyncWindow 0
+$differences | Out-String | Write-Host
+Assert (-not $differences) 'the handles of controls answer as with Inno Setup'
+
 Write-Host '== global assembly cache'
 $library = "$Output\NshSetupSmoke.dll"
 $blob = [Security.Cryptography.RSACryptoServiceProvider]::new(2048).ExportCspBlob($true)

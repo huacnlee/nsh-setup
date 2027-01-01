@@ -248,6 +248,8 @@ pub struct ViewNode {
     pub note: Option<String>,
     /// Whether it is as large as a command.
     pub is_command: bool,
+    /// What it shows while it is empty.
+    pub placeholder: Option<String>,
     /// Whether the Tab key is a letter in it.
     pub wants_tabs: bool,
     /// Whether the Enter key in it is for the window.
@@ -563,6 +565,7 @@ impl ViewNode {
             is_cancel: false,
             note: None,
             is_command: false,
+            placeholder: Some(control.look.placeholder.clone()).filter(|text| !text.is_empty()),
             wants_tabs: control.look.wants_tabs,
             leaves_returns: control.look.leaves_returns,
             is_read_only: false,

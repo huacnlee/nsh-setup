@@ -292,6 +292,8 @@ pub struct Look {
     pub letter_case: LetterCase,
     /// The selected letters of a box for text.
     pub selection: Selection,
+    /// What an empty box for text shows.
+    pub placeholder: String,
     /// Whether a box for lines gets the Tab key as a letter.
     pub wants_tabs: bool,
     /// Whether the Enter key in a box for lines is for the window.

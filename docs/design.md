@@ -153,7 +153,11 @@ ext/setup-native/  the bridge
 ### Windows and classes of `[Code]`
 
 - Drag and drop is an error that names it.
-- Only forms have a `Handle`. Controls are drawn and are no windows, so theirs is an error that names it.
+- Controls are drawn and are no windows. A hidden window stands for each one whose `Handle` a script asks for, and is where
+  the control was at that time. It does what the common messages and functions of Windows ask to the control: its text,
+  place, state, selection and items, the hint in an empty field, and a click. The log names messages without an effect.
+  `Enabled` and `Visible` follow such calls, which they do not in the original. Another window or a drawing within such a
+  window is not seen.
 - The windows belong to another thread than `[Code]`. A timer with a procedure for the `Handle` of a form works. To replace
   the procedure of such a window with `SetWindowLongPtr` does not: the call returns 0, and the log says why.
 - `OnKeyDown` hears of each key, but cannot keep the arrows and the space bar from a control: the log says so when a script

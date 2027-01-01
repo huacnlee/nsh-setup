@@ -24,6 +24,7 @@ use setup_engine::forms::Screen;
 use setup_forms::{Data, Held, Id, Input, Key, Kind, Tree};
 use setup_native::{Appearance, Remote};
 use setup_win::{
+    dialogs::{self, Buttons, Kind as BoxKind},
     keys::{self, Heard},
     messages, system,
 };
@@ -39,6 +40,10 @@ struct Windows {
     remote: Remote,
     start: Sender<Start>,
     is_started: bool,
+    /// The forms that the user has to see.
+    visible: Vec<Id>,
+    /// Since when none of them was there, or nothing once one was.
+    unseen_since: Option<Instant>,
     /// The windows that wait for another one, by the form that they wait for.
     held: HashMap<Id, isize>,
 }
@@ -109,6 +114,26 @@ impl Windows {
     }
 }
 
+impl Windows {
+    /// Ends the program when it waits for the user, and no window came up. It would stay in the background forever.
+    fn check_seen(&mut self) {
+        /// A computer that is busy needs some time.
+        const LIMIT: Duration = Duration::from_secs(60);
+        const TEXT: &str = "This program cannot show its window, and ends.\n\n\
+                            Please tell the publisher of this app.";
+        let is_shown = |form: &Id| self.remote.handle(*form).is_some_and(messages::is_visible);
+        if self.visible.iter().any(is_shown) {
+            self.unseen_since = None;
+        } else if !self.visible.is_empty()
+            && self.unseen_since.is_some_and(|time| time.elapsed() > LIMIT)
+        {
+            let (kind, no_window) = (BoxKind::CriticalError, messages::Window(0));
+            dialogs::message(no_window, TEXT, "Setup", kind, Buttons::OK, false);
+            std::process::exit(1);
+        }
+    }
+}
+
 fn decode(code_page: u32, text: &[u8]) -> String {
     String::from_utf16_lossy(&system::decode(code_page, text))
 }
@@ -123,6 +148,8 @@ impl Screen for Windows {
         if !self.is_started && !has_window {
             return;
         }
+        let forms = tree.forms().iter().copied();
+        self.visible = forms.filter(|form| tree[*form].is_visible).collect();
         self.hold_owners(tree);
         note_menu_items(tree);
         note_hearers(tree);
@@ -130,6 +157,7 @@ impl Screen for Windows {
             .show(tree, dpi.unsigned_abs(), appearance, &decode);
         if !self.is_started {
             self.is_started = true;
+            self.unseen_since = Some(Instant::now());
             // The first thread waits for it.
             let _ = self.start.send(Start);
         }
@@ -137,6 +165,23 @@ impl Screen for Windows {
     }
 
     fn wait(&mut self, time: Option<Duration>) -> Option<Input> {
+        /// How often to look for the first window.
+        const PAUSE: Duration = Duration::from_millis(250);
+        while self.unseen_since.is_some() && time != Some(Duration::ZERO) && !self.remote.is_over()
+        {
+            let input = self
+                .remote
+                .wait(Some(time.map_or(PAUSE, |time| time.min(PAUSE))));
+            if input.is_some() {
+                // It comes from a window.
+                self.unseen_since = None;
+                return input;
+            }
+            self.check_seen();
+            if time.is_some() {
+                return None;
+            }
+        }
         self.remote.wait(time)
     }
 
@@ -169,6 +214,10 @@ impl Screen for Windows {
         self.remote.set_theme(theme);
     }
 
+    fn problem(&mut self) -> Option<String> {
+        self.remote.take_problem()
+    }
+
     fn tells(&self, kind: Kind, event: &str) -> bool {
         // The keys are those of Windows, and so for all controls.
         matches!(event, "onkeydown" | "onkeyup" | "onkeypress") || setup_native::tells(kind, event)
@@ -197,6 +246,8 @@ pub(crate) fn run(work: impl FnOnce(Box<dyn Screen>) -> i32 + Send + 'static) ->
                 remote,
                 start,
                 is_started: false,
+                visible: Vec::new(),
+                unseen_since: None,
                 held: HashMap::new(),
             }));
             // This also ends the first thread, which knows no end by itself.

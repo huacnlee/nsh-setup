@@ -62,6 +62,7 @@ struct Shared {
     documents: HashMap<u32, Vec<ParagraphView>>,
     dpi: u32,
     theme: Option<String>,
+    problem: Option<String>,
     find: Option<Find>,
     handles: HashMap<u32, isize>,
     hears_all_keys: bool,
@@ -118,6 +119,16 @@ impl Remote {
         if let Some(shared) = shared().as_mut() {
             shared.theme = Some(theme.to_owned());
         }
+    }
+
+    /// Whether the windows are gone for good, and nothing comes from them any more.
+    pub fn is_over(&self) -> bool {
+        shared().is_none()
+    }
+
+    /// What went wrong with the windows since the last call.
+    pub fn take_problem(&self) -> Option<String> {
+        shared().as_mut()?.problem.take()
     }
 
     /// Sets what finds the windows of the system, so that their handles are known.
@@ -282,6 +293,13 @@ impl Installer {
     /// The theme of the installer's author, as JSON, or null while there is none.
     pub fn theme() -> Option<String> {
         shared().as_ref()?.theme.clone()
+    }
+
+    /// The windows could not take the theme of the author, and keep their own.
+    pub fn refuse_theme(reason: String) {
+        if let Some(shared) = shared().as_mut() {
+            shared.problem = Some(format!("The theme is not used: {reason}"));
+        }
     }
 
     /// The paragraphs of a long text.

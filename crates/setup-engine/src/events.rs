@@ -185,6 +185,10 @@ impl Cx<'_> {
             }
             let time = self.code.has_callbacks().then_some(PAUSE);
             let input = self.ui.change().wait(time);
+            let problem = self.ui.change().problem();
+            if let Some(problem) = problem {
+                self.log(problem);
+            }
             if input.is_some() || time.is_none() {
                 return input;
             }

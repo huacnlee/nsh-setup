@@ -6,11 +6,17 @@
 
 use setup_format::model::{Run, RunOptions, RunWait};
 use setup_win::{
+    error::Code,
     files,
     process::{Command, Output, Wait},
 };
 
-use crate::{IS_64BIT, Result, app::Cx, log::Log};
+use crate::{IS_64BIT, Result, app::Cx, command_line::Mode, log::Log};
+
+/// What Windows says of a program that only runs as administrator.
+const ELEVATION_REQUIRED: Code = Code(740);
+/// What Windows says when the user does not allow that.
+const CANCELLED: Code = Code(1223);
 
 /// Puts what a program writes into the log.
 struct OutputLog<'a>(&'a mut Log);
@@ -114,7 +120,7 @@ impl Cx<'_> {
             true => Some(self.expand(&entry.verb)?),
             false => None,
         };
-        let result = if let Some(client) = original_user {
+        let mut result = if let Some(client) = &original_user {
             client
                 .run(&command, verb.as_deref(), &mut idle)
                 .map_err(|error| self.spawn_error(error))?
@@ -134,11 +140,32 @@ impl Cx<'_> {
         } else {
             command.run(None, &mut idle)
         };
-        let function = if uses_shell {
+        let mut function = if uses_shell {
             "ShellExecuteEx"
         } else {
             "CreateProcess"
         };
+        // The original only shows the error. The app may ask for an administrator, or the user may have set that in
+        // Windows, which no script can know. Without windows, nobody is there to answer.
+        if !uses_shell
+            && !logs_output
+            && original != ">"
+            && self.mode == Mode::Normal
+            && result == Err(ELEVATION_REQUIRED)
+        {
+            self.log("The program has to run as administrator. Asking the user.");
+            function = "ShellExecuteEx";
+            result = match &original_user {
+                Some(client) => client
+                    .run(&command, Some(""), &mut idle)
+                    .map_err(|error| self.spawn_error(error))?,
+                None => command.open("", &mut idle),
+            };
+            if result == Err(CANCELLED) {
+                self.log("The user did not allow it.");
+                return Ok(());
+            }
+        }
         let code = result.map_err(|code| {
             let text = self.messages.format("ErrorExecutingProgram", &[&filename]);
             format!(

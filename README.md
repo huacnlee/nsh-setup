@@ -110,6 +110,18 @@ ISCC my-app.iss
 
 The [help of Inno Setup](https://jrsoftware.org/ishelp/) describes everything else that a script can do.
 
+## Test your installer
+
+`Test-Setup.ps1` of NSH Setup goes through the windows of an installer as a user does. It fails if no window comes, a
+message box opens, the progress goes back or Setup does not end well. Run it in CI before you publish, as a silent
+installation shows none of that:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\nsh-setup\Test-Setup.ps1" my-app-setup.exe
+```
+
+It installs the app for real. With `-OpenOnly`, it only looks for the window.
+
 ## Your own style
 
 Give the wizard a theme of [nsh-ui](https://ui.nsh.dev), in the format that apps made with Native Shell use. Name only
@@ -133,7 +145,8 @@ WizardStyleFile=theme.json
 ```
 
 The installer and the uninstaller both use it. `Themes/default.json` of NSH Setup lists every token with its default,
-and the [gallery of nsh-ui](https://ui.nsh.dev) shows what they do. The compiler refuses a value that it cannot read. If the
+and the [gallery of nsh-ui](https://ui.nsh.dev) shows what they do. The compiler refuses a theme with a mistake: a token
+that does not exist, a value of the wrong kind, or tokens that name each other. If the
 same script also has to compile with Inno Setup, which takes only `.vsf` files there, put the line between
 `#if FileExists(CompilerPath + "Themes\default.json")` and `#endif`.
 

@@ -59,6 +59,11 @@ pub trait Screen {
         let _ = theme;
     }
 
+    /// What went wrong with the windows since the last call, for the log. They went on without it.
+    fn problem(&mut self) -> Option<String> {
+        None
+    }
+
     /// Answers a question in the place of a box of Windows. A screen for people leaves that to the box.
     fn answer(&mut self, question: &Question<'_>) -> Option<(Answer, bool)> {
         let _ = question;
@@ -317,6 +322,11 @@ impl Forms {
     pub fn ask(&mut self, question: &Question<'_>) -> (Answer, bool) {
         self.answer(question)
             .unwrap_or_else(|| ask_with_box(question, dialogs::front_window()))
+    }
+
+    /// What went wrong with the windows, for the log.
+    pub(crate) fn problem(&mut self) -> Option<String> {
+        self.screen.as_mut()?.problem()
     }
 
     /// Whether windows are shown.

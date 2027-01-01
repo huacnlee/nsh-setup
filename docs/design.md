@@ -177,6 +177,15 @@ ext/setup-native/  the bridge
   some controls by a few pixels.
 - With `CharCase`, the case of text that is already there can differ.
 
+### Starting programs, and windows that do not come
+
+- A program of `[Run]` that Windows only runs as administrator starts through the shell, which asks the user. The
+  original shows the error 740 of `CreateProcess`, which a script can only avoid with `shellexec`. If the user does not
+  allow it, the log says so. Silent installations show the error, as in the original, since nobody is there to answer.
+- If no window comes up within a minute, a box of Windows says so and the program ends. It would stay in the background.
+- A theme that the windows cannot take does not stop them. They keep their own, and the log has the reason. The compiler
+  refuses such a theme in the first place.
+
 ### The look
 
 - **The layout is our own.** Only the pages, their order, the buttons and the keys are those of the original. Margins are

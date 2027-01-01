@@ -89,14 +89,8 @@ impl Compiler<'_> {
             Err(error) => abort!(READ_ERROR, file, ispp::system_message(&error)),
         };
         if is_theme {
-            let (theme, unknown) = theme::read(&data)
+            self.setup.header.wizard_theme = theme::read(&data)
                 .map_err(|error| format!("The theme \"{file}\" is not valid: {error}"))?;
-            for name in unknown {
-                self.warn(format!(
-                    "The theme \"{file}\" sets \"{name}\", which is no token of nsh-ui."
-                ));
-            }
-            self.setup.header.wizard_theme = theme;
         } else {
             let tokens = style::read(&data)
                 .map_err(|error| format!("The style \"{file}\" is not valid: {error}"))?;
@@ -114,6 +108,10 @@ impl Compiler<'_> {
         let (name, mut program) = self.read_program("Setup", architecture)?;
         self.read_style(false)?;
         self.read_style(true)?;
+        if !self.setup.header.wizard_theme.is_empty() {
+            self.setup.header.wizard_theme = theme::finish(&self.setup.header.wizard_theme)
+                .map_err(|error| format!("The style of the wizard is not valid: {error}"))?;
+        }
 
         let mut resources = pe::resources(&program)?;
         let status = if self.setup.header.wizard_dark_style == DarkStyle::Light

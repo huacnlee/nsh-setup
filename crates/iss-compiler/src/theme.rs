@@ -33,11 +33,31 @@ fn section<'a>(theme: &'a Value, name: &str) -> Option<&'a Map<String, Value>> {
     theme.get("cssVars")?.get(name)?.as_object()
 }
 
-/// Checks a theme, and completes it. Returns it with the names in it that change nothing.
-pub(crate) fn read(data: &[u8]) -> Result<(String, Vec<String>), String> {
+/// Every token with the value that the windows give it, or else its default.
+fn base() -> Result<Value, String> {
+    let read = |text| serde_json::from_str::<Value>(text).map_err(|error| error.to_string());
+    let (mut base, own) = (read(DEFAULT)?, read(OWN)?);
+    put_over(&mut base, &own);
+    Ok(base)
+}
+
+/// Puts the values of a theme over those of another one.
+fn put_over(base: &mut Value, theme: &Value) {
+    for name in SECTIONS {
+        for (token, value) in section(theme, name).into_iter().flatten() {
+            base["cssVars"][name][token] = value.clone();
+        }
+    }
+}
+
+/// Checks a theme, and completes it. Whatever is wrong is an error here, so that nobody gets an installer with it.
+pub(crate) fn read(data: &[u8]) -> Result<String, String> {
     let text = std::str::from_utf8(data).map_err(|_| "it is not UTF-8".to_owned())?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let theme: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
+    if let Some(name) = SECTIONS.iter().find(|name| theme.get(name).is_some()) {
+        return Err(format!("\"{name}\" belongs into \"cssVars\""));
+    }
     let Some(variables) = theme.get("cssVars").and_then(Value::as_object) else {
         return Err("it has no object \"cssVars\"".to_owned());
     };
@@ -49,27 +69,48 @@ pub(crate) fn read(data: &[u8]) -> Result<(String, Vec<String>), String> {
             "\"cssVars\" has \"{name}\", and can have \"theme\", \"light\" and \"dark\""
         ));
     }
-    let default: Value = serde_json::from_str(DEFAULT).map_err(|error| error.to_string())?;
-    let own: Value = serde_json::from_str(OWN).map_err(|error| error.to_string())?;
-    let mut result = json!({ "cssVars": variables });
-    // The values of the windows come first. They name each other, and a default in between could name them back.
-    complete(&mut result, &own);
-    complete(&mut result, &default);
-    add_named(&mut result, &own, &default);
-    check(&theme, &result, &default)?;
-    check_over(&result, own)?;
-
-    let result = result.to_string();
-    let known: BTreeSet<&String> = sections(&default).flat_map(Map::keys).collect();
-    let names: BTreeSet<&String> = sections(&theme).flat_map(Map::keys).collect();
-    let unknown = names
-        .into_iter()
-        .filter(|name| !known.contains(name) && *name != "font-sans")
-        // A theme can have variables of its own, for its other values.
-        .filter(|name| !result.contains(&format!("var(--{name}")))
-        .cloned()
+    if let Some(name) = variables
+        .iter()
+        .find_map(|(name, tokens)| (!tokens.is_object()).then_some(name))
+    {
+        return Err(format!("\"{name}\" is not an object"));
+    }
+    let base = base()?;
+    let known: BTreeSet<&String> = sections(&base).flat_map(Map::keys).collect();
+    // A theme can have variables of its own, for its other values.
+    let named: BTreeSet<&str> = sections(&theme)
+        .flat_map(Map::values)
+        .flat_map(names_in)
         .collect();
-    Ok((result, unknown))
+    if let Some(name) = sections(&theme)
+        .flat_map(Map::keys)
+        .find(|name| !known.contains(name) && !named.contains(name.as_str()))
+    {
+        return Err(format!(
+            "\"{name}\" is no token. Themes\\default.json lists them all"
+        ));
+    }
+    let mut result = json!({ "cssVars": variables });
+    complete(&mut result, &base);
+    check(&theme, &result, &base)?;
+    finish(&result.to_string())
+}
+
+/// Completes a theme from any source, and makes sure that the windows can take it.
+pub(crate) fn finish(theme: &str) -> Result<String, String> {
+    let mut theme: Value = serde_json::from_str(theme).map_err(|error| error.to_string())?;
+    let mut own: Value = serde_json::from_str(OWN).map_err(|error| error.to_string())?;
+    let base = base()?;
+    complete(&mut theme, &base);
+    add_named(&mut theme, &own, &base);
+    // They refuse a theme with a value that NSH cannot read, such as two tokens that name each other.
+    put_over(&mut own, &theme);
+    let (_, refused) =
+        nsh_base::Theme::from_json_lenient(&own.to_string()).map_err(|error| error.to_string())?;
+    match refused.is_empty() {
+        true => Ok(theme.to_string()),
+        false => Err(refused.join(", ")),
+    }
 }
 
 /// Puts tokens for one of light and dark over those of a theme, which may be an empty text.
@@ -137,11 +178,7 @@ fn check(theme: &Value, complete: &Value, default: &Value) -> Result<(), String>
     let kinds = read(default)?;
     // NSH leaves out what it cannot read. So each value is read a second time, under a name that has no default.
     let mut values = default.clone();
-    for name in SECTIONS {
-        for (token, value) in section(complete, name).into_iter().flatten() {
-            values["cssVars"][name][token] = value.clone();
-        }
-    }
+    put_over(&mut values, complete);
     let mut checks = Vec::new();
     for name in SECTIONS {
         for (token, value) in section(theme, name).into_iter().flatten() {
@@ -161,22 +198,6 @@ fn check(theme: &Value, complete: &Value, default: &Value) -> Result<(), String>
     Ok(())
 }
 
-/// Checks a theme over that of the windows, as they take it. They refuse one with a value that NSH cannot read, such as
-/// two tokens that name each other, and then there is no window.
-fn check_over(theme: &Value, mut own: Value) -> Result<(), String> {
-    for name in SECTIONS {
-        for (token, value) in section(theme, name).into_iter().flatten() {
-            own["cssVars"][name][token] = value.clone();
-        }
-    }
-    let (_, refused) =
-        nsh_base::Theme::from_json_lenient(&own.to_string()).map_err(|error| error.to_string())?;
-    match refused.is_empty() {
-        true => Ok(()),
-        false => Err(refused.join(", ")),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,10 +207,8 @@ mod tests {
         let of = |light: &str| format!(r#"{{"name":"x","cssVars":{{"light":{light}}}}}"#);
         let read = |light: &str| super::read(of(light).as_bytes());
 
-        let (short, unknown) =
-            read(r##"{"brand":"#e11d48","primary":"var(--brand)","primry":"#fff"}"##).unwrap();
+        let short = read(r##"{"brand":"#e11d48","primary":"var(--brand)"}"##).unwrap();
         assert!(!short.contains("\"name\""));
-        assert_eq!(unknown, ["primry"]);
 
         // The other appearance keeps the default.
         let theme: Value = serde_json::from_str(&short).unwrap();
@@ -198,9 +217,18 @@ mod tests {
         let error = read(r#"{"primary":"no color"}"#).unwrap_err();
         assert_eq!(error, r#""primary" cannot be "no color""#);
         assert!(read(r##"{"radius":"#fff"}"##).is_err());
+        let error = read(r##"{"primry":"#fff"}"##).unwrap_err();
+        assert!(error.starts_with(r#""primry" is no token"#), "{error}");
+        assert!(
+            read(r#"{"field":"12px"}"#).is_err(),
+            "a token of the windows alone"
+        );
+        assert!(read(r#"{"primary":"var(--nothing)"}"#).is_err());
+        assert!(super::read(br##"{"cssVars":{},"light":{"primary":"#fff"}}"##).is_err());
+        assert!(super::read(br#"{"cssVars":{"light":[]}}"#).is_err());
         assert!(super::read(b"{}").is_err());
         assert!(super::read(br#"{"cssVars":{"night":{}}}"#).is_err());
-        assert!(super::read(DEFAULT.as_bytes()).unwrap().1.is_empty());
+        assert!(super::read(DEFAULT.as_bytes()).is_ok());
     }
 
     #[test]
@@ -223,6 +251,17 @@ mod tests {
         let theme = r#"{"cssVars":{"dark":{"menu-border":"var(--popover-border)"}}}"#;
         let error = super::read(theme.as_bytes()).unwrap_err();
         assert!(error.contains("border"), "{error}");
+    }
+
+    #[test]
+    fn the_windows_take_each_built_in_style() {
+        for name in ["polar", "slate", "stellar", "zircon"] {
+            for is_dark in [false, true] {
+                let tokens = crate::style::built_in(name, is_dark).unwrap();
+                let result = finish(&with("", is_dark, tokens));
+                assert!(result.is_ok(), "{name} {is_dark}: {result:?}");
+            }
+        }
     }
 
     #[test]

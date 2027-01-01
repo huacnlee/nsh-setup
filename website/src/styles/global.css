@@ -80,6 +80,7 @@ main:focus { outline: none; }
 .controls { margin-right: -7px; }
 .controls > * { padding-inline: 7px; font-size: 13px; }
 :is(.sections a, .controls > *):is(:hover, [aria-current]) { color: var(--ink); }
+.github svg { width: 16px; height: 16px; }
 #theme-toggle svg { width: 15px; height: 15px; }
 
 /* The top: what it does, and two of its windows */

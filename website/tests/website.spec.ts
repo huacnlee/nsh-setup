@@ -48,6 +48,16 @@ for (const { path, lang, address, t } of languages) {
     }
   });
 
+  test(`${lang}: the bar leads to GitHub, on a phone too`, async ({ page }) => {
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const link = page.locator('.bar').getByRole('link', { name: 'GitHub' });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', repo);
+    }
+  });
+
   test(`${lang}: links within the page and the site lead somewhere`, async ({ page }) => {
     await page.goto(path);
     const hrefs = await page.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href')!));

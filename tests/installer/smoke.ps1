@@ -93,7 +93,9 @@ Save-Picture 'menu'
 [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
 Start-Sleep -Seconds 1
 Save-Picture 'about'
-Assert $shell.AppActivate('About Setup') 'the About box opens'
+# AppActivate ties the input of this process to that of the box, and the wizard gets no keys after that.
+Add-Type -Namespace Smoke -Name Window -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string type, string title);'
+Assert ([Smoke.Window]::FindWindow([NullString]::Value, 'About Setup') -ne [IntPtr]::Zero) 'the About box opens'
 [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
 Start-Sleep -Milliseconds 500
 # Enter presses the default button, which is Next, Install or Finish.

@@ -39,7 +39,7 @@ export function CheckBox(props: CheckProps) {
       onFocusIn={props.onFocus}
       onChange={props.onChange}
       class={`group flex-row disabled:opacity-50 ${row(props)}`}
-      indicatorClass={`size-(--checkbox-size-sm) shrink-0 items-center justify-center rounded-(--checkbox-radius) border border-checkbox-border bg-checkbox transition-colors ${instant} group-focus-visible:border-ring checked:border-checkbox-checked checked:bg-checkbox-checked indeterminate:border-checkbox-checked indeterminate:bg-checkbox-checked ${props.isTall ? "mt-0.5" : ""}`}
+      indicatorClass={`size-(--checkbox-size-sm) shrink-0 items-center justify-center rounded-(--checkbox-radius) border border-checkbox-border bg-checkbox transition-colors ${instant} group-focus-visible:border-ring checked:border-checkbox-checked checked:bg-checkbox-checked indeterminate:border-checkbox-checked indeterminate:bg-checkbox-checked ${baseline} ${props.isTall ? "mt-0.5" : ""}`}
       indicator={
         <If when={props.state !== "off"}>
           <Icon name={props.state === "mixed" ? "minus" : "check"} size={11} stroke={3} tone="checkbox-checked-foreground" />

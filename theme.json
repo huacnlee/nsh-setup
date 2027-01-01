@@ -16,7 +16,7 @@
       "radius-box": "calc(max(var(--radius) - 5px, 0px))",
       "radius-card": "var(--radius)",
       "checkbox-size-sm": "14px",
-      "checkbox-radius": "calc(max(var(--radius) - 6px, 0px))"
+      "checkbox-radius": "calc(min(max(var(--radius) - 6px, 0px), 4px))"
     },
     "light": {
       "background": "#f6f7f9",

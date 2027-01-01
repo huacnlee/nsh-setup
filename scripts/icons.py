@@ -1,32 +1,42 @@
 #!/usr/bin/env python3
-"""Draws the icon of installers, and writes crates/setup-resources/assets/Setup.icon{,.dark}.res.
+"""Draws the logo: two equal parts that hold each other, and so an S.
 
-Needs rsvg-convert and ImageMagick. The files are in the repository, so that a build needs neither.
+Writes the icons of installers, the default pictures of the wizard, and the icons of the website. Needs rsvg-convert and
+ImageMagick. The files are in the repository, so that a build needs neither.
 """
 
 import struct
 import subprocess
 from pathlib import Path
 
-ASSETS = Path(__file__).parent.parent / "crates/setup-resources/assets"
-ICONS = {
-    ("Setup.icon.res", "MAINICON"): ("#d63c1d", "#7337e1", "#0050f4"),
-    ("Setup.icon.dark.res", "MAINICON_DARK"): ("#ff7352", "#b276ff", "#0082ff"),
+ROOT = Path(__file__).parent.parent
+ASSETS = ROOT / "crates/setup-resources/assets"
+# The color of the tile, and that of its edge.
+LIGHT = ("#0b0b0c", "#0b0b0c")
+# Black would be lost on a dark window.
+DARK = ("#232427", "#37383c")
+ICONS = {("Setup.icon.res", "MAINICON"): LIGHT, ("Setup.icon.dark.res", "MAINICON_DARK"): DARK}
+PICTURES = {
+    "crates/iss-compiler/assets/WizardImage150.png": (LIGHT, 384),
+    "crates/iss-compiler/assets/WizardImage150_Dark.png": (DARK, 384),
+    "crates/iss-compiler/assets/WizardSmallImage250.png": (LIGHT, 147),
+    "crates/iss-compiler/assets/WizardSmallImage250_Dark.png": (DARK, 147),
+    "website/public/icon.png": (LIGHT, 180),
 }
 SIZES = [256, 64, 48, 40, 32, 24, 20, 16]
 RT_ICON, RT_GROUP_ICON, ENGLISH = 3, 14, 1033
+PART = "M164 68H102a30 30 0 0 0 0 60"
 
 
-def svg(colors, size):
-    # Small icons have less room around the arrow, and thicker lines.
-    scale, stroke = (6.4, 2.6) if size <= 24 else (5.6, 2.2) if size <= 48 else (5, 2)
-    start = 120 - 12 * scale
-    stops = "".join(f'<stop offset="{at}" stop-color="{color}"/>' for at, color in zip((0, 0.55, 1), colors))
+def svg(colors, size=256):
+    # Small icons have less room around the letter.
+    scale = 1.3 if size <= 24 else 1.14 if size <= 48 else 1
+    tile, edge = colors
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">{stops}</linearGradient></defs>
-<rect width="240" height="240" rx="56.4" fill="url(#g)"/>
-<path transform="translate({start} {start}) scale({scale})" d="M12 3v12m-5-5 5 5 5-5M4.5 20.5h15" fill="none"
- stroke="#fff" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round"/></svg>""".encode()
+<rect x="2" y="2" width="236" height="236" rx="54" fill="{tile}" stroke="{edge}" stroke-width="4"/>
+<g transform="translate(120 120) scale({scale}) translate(-120 -120)" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round">
+<path d="{PART}"/><path transform="rotate(180 120 120)" d="{PART}"/></g></svg>
+""".encode()
 
 
 def image(colors, size):
@@ -62,3 +72,9 @@ for (file, name), colors in ICONS.items():
         group += struct.pack("<BBBBHHIH", size % 256, size % 256, 0, 0, 1, 32, len(data), number)
     out += resource(RT_GROUP_ICON, name, group, 0x1030)
     (ASSETS / file).write_bytes(out)
+
+for file, (colors, size) in PICTURES.items():
+    png = ["rsvg-convert", "-w", str(size), "-h", str(size)]
+    drawn = subprocess.run(png, input=svg(colors, size), stdout=subprocess.PIPE, check=True).stdout
+    subprocess.run(["magick", "png:-", "-strip", f"png32:{ROOT / file}"], input=drawn, check=True)
+(ROOT / "website/public/icon.svg").write_bytes(svg(LIGHT))

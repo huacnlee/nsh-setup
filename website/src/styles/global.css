@@ -17,9 +17,8 @@
   --edge-line: #d1d2d5;
   --underline: #0667d8;
   --ring: #0969da;
-  --mark-from: #d63c1d;
-  --mark-middle: #7337e1;
-  --mark-to: #0050f4;
+  --mark: #0b0b0c;
+  --mark-edge: #0b0b0c;
   --head: 'Archivo Variable', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
   --mono: 'Martian Mono Variable', Menlo, Consolas, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', monospace;
   --gutter: clamp(20px, 5vw, 72px);
@@ -36,9 +35,8 @@
   --edge-line: #424549;
   --underline: #3485fa;
   --ring: #2f81f7;
-  --mark-from: #ff7352;
-  --mark-middle: #b276ff;
-  --mark-to: #0082ff;
+  --mark: #232427;
+  --mark-edge: #37383c;
   color-scheme: dark;
 }
 

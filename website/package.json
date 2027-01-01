@@ -8,8 +8,9 @@
     "test": "bun --bun x playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^6.0.2",
-    "@fontsource-variable/geist-mono": "^6.0.2",
+    "@fontsource-variable/funnel-display": "^6.0.1",
+    "@fontsource-variable/funnel-sans": "^6.0.1",
+    "@fontsource-variable/google-sans-code": "^6.0.2",
     "astro": "^7.3.1"
   },
   "devDependencies": {

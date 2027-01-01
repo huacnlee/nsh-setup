@@ -5,8 +5,9 @@
     "": {
       "name": "nsh-setup-website",
       "dependencies": {
-        "@fontsource-variable/geist": "^6.0.2",
-        "@fontsource-variable/geist-mono": "^6.0.2",
+        "@fontsource-variable/funnel-display": "^6.0.1",
+        "@fontsource-variable/funnel-sans": "^6.0.1",
+        "@fontsource-variable/google-sans-code": "^6.0.2",
         "astro": "^7.3.1",
       },
       "devDependencies": {
@@ -118,9 +119,11 @@
 
     "@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "https://registry.yarnpkg.com/@emnapi/wasi-threads/-/wasi-threads-2.2.0.tgz", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
 
-    "@fontsource-variable/geist": ["@fontsource-variable/geist@6.0.2", "", {}, "sha512-3yIXCMJPy8zaLUpfw8CryHR5iM+QsVJ56BkYwpU603p3d/9m8IigayEo14uWswYzgs13+pZ3Z22BHyWCj/AdXA=="],
+    "@fontsource-variable/funnel-display": ["@fontsource-variable/funnel-display@6.0.1", "https://registry.yarnpkg.com/@fontsource-variable/funnel-display/-/funnel-display-6.0.1.tgz", {}, "sha512-qTpQmpd2f3PeGrJwKsSMxtp9s115R3fvuDPKKa3iuOADcy5MaoTUrwwkG2aulx6ZZ0KD4xAzx27WGfTzlgORXA=="],
 
-    "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.2", "", {}, "sha512-RP9ishAvx0A6oybL9Xw+r/BmeQH7uxGfstap9KNO9UkXc4Ces+yRRoO8vW+GgFl3juKSOE0rqUGarwi07ymJPw=="],
+    "@fontsource-variable/funnel-sans": ["@fontsource-variable/funnel-sans@6.0.1", "https://registry.yarnpkg.com/@fontsource-variable/funnel-sans/-/funnel-sans-6.0.1.tgz", {}, "sha512-Z7Adbd1dbyTcKg93ZzTtWT2AvFwje04HBgJsVEIrLIcNcVm+tPNFWDNXcmMIKxz7xQWksba3RvHX22qGtAD4gQ=="],
+
+    "@fontsource-variable/google-sans-code": ["@fontsource-variable/google-sans-code@6.0.2", "https://registry.yarnpkg.com/@fontsource-variable/google-sans-code/-/google-sans-code-6.0.2.tgz", {}, "sha512-8DDKXBSeYY08YMAIUc9DoG4ogBCTloaOFttie8TxlacIOn8jsoPFQyClOGuk8xwVSbAj6xmCJ8BvxowwjCMtjQ=="],
 
     "@img/colour": ["@img/colour@1.1.0", "https://registry.yarnpkg.com/@img/colour/-/colour-1.1.0.tgz", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 

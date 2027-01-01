@@ -1,7 +1,8 @@
 ---
 import '../styles/global.css';
-import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
-import geistMono from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url';
+import display from '@fontsource-variable/funnel-display/files/funnel-display-latin-wght-normal.woff2?url';
+import sans from '@fontsource-variable/funnel-sans/files/funnel-sans-latin-wght-normal.woff2?url';
+import mono from '@fontsource-variable/google-sans-code/files/google-sans-code-latin-wght-normal.woff2?url';
 import { Image } from 'astro:assets';
 import Code from '../components/Code.astro';
 import Copy from '../components/Copy.astro';
@@ -37,7 +38,7 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88
     <link rel="alternate" hreflang="en" href={absolute('')} />
     <link rel="alternate" hreflang="zh-CN" href={absolute('zh-CN/')} />
     <link rel="alternate" hreflang="x-default" href={absolute('')} />
-    {[geist, geistMono].map(font => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
+    {[display, sans, mono].map(font => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
     <link rel="icon" type="image/svg+xml" href={asset('icon.svg')} />
     <link rel="apple-touch-icon" href={asset('icon.png')} />
     <meta property="og:title" content={`NSH Setup: ${t.title}`} />
@@ -211,7 +212,7 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88
       const apply = (dark: boolean) => {
         root.dataset.theme = dark ? 'dark' : 'light';
         toggle.setAttribute('aria-pressed', String(dark));
-        document.querySelector('meta[name="theme-color"]')!.setAttribute('content', dark ? '#000000' : '#ffffff');
+        document.querySelector('meta[name="theme-color"]')!.setAttribute('content', dark ? '#0b0c0e' : '#ffffff');
       };
       apply(root.dataset.theme === 'dark');
       toggle.addEventListener('click', () => {

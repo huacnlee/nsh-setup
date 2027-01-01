@@ -1,5 +1,4 @@
 ---
-// The mark: the picture that the wizard has by default. The tile follows the theme. scripts/icons.py draws the files.
-const blocks = [[54, 54], [54, 126], [126, 126], [136, 44, 14]];
+// The mark: a parcel. scripts/icons.py draws the files.
 ---
-<svg class="mark" viewBox="0 0 240 240" aria-hidden="true"><rect x="2" y="2" width="236" height="236" rx="54" fill="var(--mark)" stroke="var(--mark-edge)" stroke-width="4" /><g transform="translate(-4 4)" fill="#fff">{blocks.map(([x, y, turn]) => <rect {x} {y} width="60" height="60" rx="15" transform={turn ? `rotate(${turn} ${x + 30} ${y + 30})` : undefined} />)}</g></svg>
+<svg class="mark" viewBox="10 10 220 220" aria-hidden="true"><path fill="#C68642" d="M113.8 17.3Q120 14 126.2 17.3L209.8 61.7Q216 65 216 72L216 168Q216 175 209.8 178.3L126.2 222.7Q120 226 113.8 222.7L30.2 178.3Q24 175 24 168L24 72Q24 65 30.2 61.7Z" /><path fill="#A0662E" d="M120 116L214.5 65.9Q216 68.5 216 72L216 168Q216 175 209.8 178.3L126.2 222.7Q123.1 224.4 120 224.4Z" /><path fill="#DFA464" d="M120 116L25.5 65.9Q27.1 63.4 30.2 61.7L113.8 17.3Q120 14 126.2 17.3L209.8 61.7Q212.9 63.4 214.5 65.9Z" /><path fill="#FBE3B5" d="M58.6 83.4L85.4 97.6L181.4 46.6L154.6 32.4Z" /><path fill="#EAC48A" d="M58.6 83.4L85.4 97.6V141.6L58.6 127.4Z" /><rect x="31" y="26" width="34" height="11" rx="5.5" fill="#4E2D12" transform="matrix(1 -.529 0 1 120 116)" /></svg>

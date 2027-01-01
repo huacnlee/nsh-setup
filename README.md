@@ -154,7 +154,7 @@ nsh package --target windows
 | DLLs that `[Code]` can call | 32-bit, or 64-bit with a 64-bit Setup | 64-bit |
 | `Handle` in `[Code]` | Of forms and controls | The same, but controls only answer the common messages |
 | Custom styles | `.vsf` files | `theme.json` |
-| Size of a small installer | 2.3 MB | 5 MB |
+| Size of a small installer | 2.3 MB | 4.6 MB |
 
 A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. NSH Setup makes a 64-bit one
 and warns you.

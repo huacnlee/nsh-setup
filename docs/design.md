@@ -226,7 +226,7 @@ ext/setup-native/  the bridge
 
 - A 32-bit Setup, which `[Code]` with 32-bit DLLs needs, is not possible yet: `nsh-platform-windows` 0.12.0 does not
   compile for `i686-pc-windows-msvc`.
-- The NSH runtime is added to every installer. `Setup.e64` is 13 MB, and a small installer 5.1 MB,
+- The NSH runtime is added to every installer. `Setup.e64` is 12.2 MB, and a small installer 4.6 MB,
   where the original makes one of 2.3 MB.
 - Installing over an app that the original installed: the uninstall key can be reused, but the old `unins000.dat` has
   to be read or kept side by side.

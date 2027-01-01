@@ -16,7 +16,13 @@ testing = ["dep:env_logger"]
 [target.'cfg(windows)'.dependencies]
 env_logger = { version = "0.11", default-features = false, optional = true }
 nsh-base = { version = "0.12.0", default-features = false }
-nsh-core = "0.12.0"
+# The gates leave out what Setup does not use: files read from TSX, sound and web fonts.
+nsh-core = { version = "0.12.0", features = [
+    "audio-gate",
+    "fs-gate",
+    "media-session-gate",
+    "woff-gate",
+] }
 nsh-ui = { git = "https://github.com/native-shell/nsh-ui", tag = "v0.3.0" }
 nsh-platform-windows = { version = "0.12.0", default-features = false, features = ["js"] }
 setup-engine.workspace = true

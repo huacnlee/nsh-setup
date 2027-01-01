@@ -47,6 +47,12 @@ jobs:
           version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "setup") | .version')"
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "The version in Cargo.toml is $version"; exit 1; }
 
+      # The one in scripts/programs.sh, for the programs in each installer.
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          toolchain: nightly-2026-12-16
+          components: rust-src
+          targets: x86_64-pc-windows-msvc
       - uses: dtolnay/rust-toolchain@stable
       - id: nsh
         uses: native-shell/setup-nsh@v1
@@ -59,18 +65,16 @@ jobs:
 
       - name: Build
         env:
-          # The programs must start on a new Windows, which has no Visual C++ runtime.
+          # The compiler too must start on a new Windows, which has no Visual C++ runtime.
           RUSTFLAGS: -C target-feature=+crt-static
         run: |
-          nsh build --release
-          cargo build --locked --profile stub -p setup -p setup-ldr --target x86_64-pc-windows-msvc
+          scripts/programs.sh programs
           cargo build --locked --release -p iss-compiler -p iscmplr --target x86_64-pc-windows-msvc
 
       - name: Package
         run: |
           target=target/x86_64-pc-windows-msvc
-          mkdir -p programs dist
-          cp "$target"/stub/{Setup,SetupLdr}.exe programs/
+          mkdir -p dist
           scripts/package.sh out/nsh-setup programs "$target/release/ISCC.exe" "$target/release/ISCmplr.dll"
           (cd out && 7z a -tzip ../dist/nsh-setup-windows-x86_64.zip nsh-setup > /dev/null)
           ls -l out/nsh-setup dist

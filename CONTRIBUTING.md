@@ -48,6 +48,9 @@ RUSTFLAGS="-C target-feature=+crt-static" \
 cargo build --release -p iss-compiler
 ```
 
+Releases use `scripts/programs.sh <directory>` for the two programs. It needs a nightly Rust and takes longer, and makes
+them about a tenth smaller.
+
 Put the programs for Windows and the messages in one directory, under the names that the compiler looks for, and name
 that directory in `NSH_SETUP_DIR`. Without the variable, it is the directory of `ISCC`.
 

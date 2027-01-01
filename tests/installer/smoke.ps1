@@ -106,6 +106,9 @@ for ($i = 0; $i -lt 60 -and -not $isFound; $i++) {
     Start-Sleep -Milliseconds 500
     $isFound = $shell.AppActivate('Setup - Smoke Test')
 }
+# The window has its title before it is ready for keys.
+Start-Sleep -Seconds 1
+$null = $shell.AppActivate('Setup - Smoke Test')
 Save-Picture '00'
 Assert $isFound 'the wizard has a window'
 # Alt and the space bar open the menu of the window, and the up arrow goes to its last item.

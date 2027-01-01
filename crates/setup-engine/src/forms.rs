@@ -308,11 +308,19 @@ impl SharedForms {
         if window_procedures::is_calling() {
             return;
         }
-        wait_until(LIMIT, || {
+        let is_settled = || {
             let forms = self.get();
             let screen = forms.screen.as_ref();
             screen.is_none_or(|screen| screen.is_settled(&forms.tree))
-        });
+        };
+        if is_settled() {
+            return;
+        }
+        // The windows may not know of it yet.
+        if self.get().is_changed {
+            self.show();
+        }
+        wait_until(LIMIT, is_settled);
     }
 
     /// Shows the changes now.
@@ -340,6 +348,8 @@ impl SharedForms {
     pub fn process(&self) {
         messages::process_messages();
         self.change().process();
+        // As in the original, a window is there before the program goes on, and its script has heard of that.
+        self.settle();
     }
 
     /// Lets windows do their work. Returns whether the user wants to cancel.

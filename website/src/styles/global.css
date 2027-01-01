@@ -2,7 +2,7 @@
 @import '@fontsource-variable/funnel-sans/wght.css';
 @import '@fontsource-variable/google-sans-code/wght.css';
 
-/* One sheet of paper, with no boxes on it. What a part says stands at the left, and what it shows, a window, code or a table,
+/* One sheet of paper, with no boxes on it. What a part says stands at the left, and what it shows, a window or code,
    beside it, on the same two lines from the top to the bottom. Black and cool grays: the parcel is the only color.
    Headings are in ink, sentences in text, and labels in soft. */
 :root {
@@ -156,12 +156,6 @@ h2:lang(zh-CN) { font-size: 27px; line-height: 1.42; letter-spacing: 0; }
 .code pre.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .code + .code, .code pre + .pane-bar { margin-top: 14px; }
 
-table { width: 100%; border-collapse: collapse; table-layout: fixed; line-height: 1.45; }
-th, td { padding: 13px 18px 13px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
-thead th { padding-top: 0; color: var(--soft); font-size: 14px; font-weight: 400; }
-tbody th { font-weight: 400; }
-tbody td:nth-child(2) { color: var(--soft); }
-
 /* Last: the files */
 .downloads li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 12px; border-bottom: 1px solid var(--line); }
 .installers { display: grid; gap: 16px; margin-bottom: 28px; }
@@ -182,16 +176,6 @@ footer ul { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--ink); }
 footer a { text-decoration: none; }
 footer a:hover { text-decoration: underline; }
 
-@media (max-width: 559px) {
-  /* A row of the table becomes a line and its two answers. */
-  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  table, tbody { display: block; }
-  tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; padding-block: 14px; border-bottom: 1px solid var(--line); }
-  th, td { padding: 0; border: 0; }
-  tbody th { grid-column: 1 / -1; font-weight: 500; }
-  td::before { content: 'Inno Setup'; display: block; color: var(--soft); font-size: 12px; font-weight: 400; }
-  td:nth-child(3)::before { content: 'NSH Setup'; }
-}
 @media (min-width: 640px) {
   .controls .sponsor-link { display: grid; }
   .theme .modes { grid-template-columns: 1fr 1fr; gap: 24px; }

@@ -27,7 +27,7 @@ const shared = language === 'en' ? 'og.png' : 'og-zh-CN.png';
 const home = language === 'en' ? '' : 'zh-CN/';
 const file = (path: string) => `${repo}/blob/main/${path}`;
 const buildGuide = file('CONTRIBUTING.md#build');
-const sections = [['wizard', t.wizardNav], ['style', t.styleNav], ['differences', t.differencesNav], ['get', t.download]];
+const sections = [['wizard', t.wizardNav], ['style', t.styleNav], ['get', t.download]];
 const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88vw' };
 ---
 <!doctype html>
@@ -171,21 +171,6 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88
           <p><Text text={t.nshBody} /></p>
         </div>
         <Code {language} id="nsh-package" label={t.nshLabel} code={nshPackage} wrap />
-      </section>
-
-      <section id="differences" class="part" aria-labelledby="differences-title">
-        <div class="text">
-          <h2 id="differences-title">{t.differencesTitle}</h2>
-          <p><Text text={t.differencesBody} /></p>
-        </div>
-        <div>
-          <table>
-            <thead><tr>{t.differencesHead.map(head => <th scope="col">{head}</th>)}</tr></thead>
-            <tbody>{t.differences.map(([subject, inno, nsh]) => <tr><th scope="row"><Text text={subject} /></th><td><Text text={inno} /></td><td><Text text={nsh} /></td></tr>)}</tbody>
-          </table>
-          <p class="note"><Text text={t.differencesArchitecture} /></p>
-          <p class="note"><Text text={t.differencesMore} /></p>
-        </div>
       </section>
 
       <section id="get" class="part" aria-labelledby="get-title">

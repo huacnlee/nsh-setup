@@ -129,21 +129,6 @@ const en = {
   nshBody: '`nsh package` uses the `ISCC` that it finds on your `PATH`. With that of NSH Setup there, one command makes the installer of your app.',
   nshLabel: 'Package the app',
 
-  differencesNav: 'Differences',
-  differencesTitle: 'Differences from Inno Setup',
-  differencesBody: 'What NSH Setup cannot do is an error that names it. It does not skip a part of your script silently.',
-  differencesHead: ['Subject', 'Inno Setup', 'NSH Setup'],
-  differences: [
-    ['Build on', 'Windows', 'Windows, Linux and macOS'],
-    ['Installers run on', '32-bit and 64-bit Windows', '64-bit Windows'],
-    ['DLLs that `[Code]` can call', '32-bit, or 64-bit with a 64-bit Setup', '64-bit'],
-    ['Events in `[Code]`', 'All', 'All'],
-    ['Custom styles', '`.vsf` files', '`theme.json`'],
-    ['Size of a small installer', '2.3 MB', '4.6 MB'],
-  ],
-  differencesArchitecture: 'A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. NSH Setup makes a 64-bit one and warns you.',
-  differencesMore: `The [design document](${repo}/blob/main/docs/design.md#differences-from-the-original) lists the smaller differences. If your script behaves in another way than with Inno Setup, please [open an issue](${repo}/issues) with the script.`,
-
   getNav: 'Get NSH Setup',
   getTitle: 'Get NSH Setup',
   sourceBody: 'There is no download yet. To try NSH Setup today, build it from source. You need Rust, the `nsh` command and, on Linux and macOS, `cargo-xwin`.',
@@ -217,21 +202,6 @@ const zh: typeof en = {
   nshTitle: '打包 Native Shell 应用',
   nshBody: '`nsh package` 使用 `PATH` 中的 `ISCC`。把 NSH Setup 的 `ISCC` 放进 `PATH`，一条命令就能生成应用的安装程序。',
   nshLabel: '打包应用',
-
-  differencesNav: '差异',
-  differencesTitle: '与 Inno Setup 的差异',
-  differencesBody: 'NSH Setup 做不到的功能会报错，并指出是哪一项，不会悄悄跳过脚本的内容。',
-  differencesHead: ['项目', 'Inno Setup', 'NSH Setup'],
-  differences: [
-    ['编译环境', 'Windows', 'Windows、Linux 和 macOS'],
-    ['安装程序可运行于', '32 位和 64 位 Windows', '64 位 Windows'],
-    ['`[Code]` 可调用的 DLL', '32 位；使用 64 位 Setup 时为 64 位', '64 位'],
-    ['`[Code]` 中的事件', '全部', '全部'],
-    ['自定义样式', '`.vsf` 文件', '`theme.json`'],
-    ['小型安装程序的大小', '2.3 MB', '4.6 MB'],
-  ],
-  differencesArchitecture: '脚本没有设置 `SetupArchitecture` 时，Inno Setup 会生成 32 位的 Setup 程序，NSH Setup 则生成 64 位的，并给出警告。',
-  differencesMore: `较小的差异见[设计文档](${repo}/blob/main/docs/design.md#differences-from-the-original)（英文）。如果你的脚本表现与 Inno Setup 不同，请附上脚本[提交 issue](${repo}/issues)。`,
 
   getNav: '获取 NSH Setup',
   getTitle: '获取 NSH Setup',

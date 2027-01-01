@@ -138,7 +138,7 @@ test('the keyboard reaches the content, and the navigation marks the section', a
   await expect(page.getByRole('link', { name: copy.en.skip })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
-  const link = page.locator('.sections').getByRole('link', { name: copy.en.differencesNav });
+  const link = page.locator('.sections').getByRole('link', { name: copy.en.styleNav });
   await link.click();
   await expect(link).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('.sections [aria-current]')).toHaveCount(1);

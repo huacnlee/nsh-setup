@@ -1,6 +1,6 @@
 [package]
 name = "setup-native"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 publish = false
 description = "What the TSX of NSH Setup imports from Rust: the windows of the installer, and what the user does in them."

@@ -24,14 +24,13 @@ use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::{
         CallWindowProcA, CallWindowProcW, CreateWindowExW, DefWindowProcA, DefWindowProcW,
-        GWLP_WNDPROC, GetWindowLongA, GetWindowLongW, HWND_MESSAGE, MSG, PM_NOREMOVE,
-        PM_QS_SENDMESSAGE, PeekMessageW, RegisterClassW, RegisterWindowMessageW, SMTO_NORMAL,
-        SendMessageTimeoutW, SendMessageW, SetWindowLongA, SetWindowLongPtrW, SetWindowLongW,
-        WM_NCDESTROY, WNDCLASSW, WNDPROC,
+        GWLP_WNDPROC, GetWindowLongA, GetWindowLongW, HWND_MESSAGE, RegisterClassW,
+        RegisterWindowMessageW, SMTO_NORMAL, SendMessageTimeoutW, SendMessageW, SetWindowLongA,
+        SetWindowLongPtrW, SetWindowLongW, WM_NCDESTROY, WNDCLASSW, WNDPROC,
     },
 };
 
-use crate::{library::Function, text::wide_zero, timers::is_of_other_thread};
+use crate::{library::Function, messages, text::wide_zero, timers::is_of_other_thread};
 
 /// How long a window waits for a script that is busy. Then the message goes to the procedure of the window itself.
 const PATIENCE: u32 = 2000;
@@ -56,6 +55,9 @@ static HOOKS: Mutex<Vec<Hook>> = Mutex::new(Vec::new());
 thread_local! {
     /// The window on this thread that calls procedures of the script.
     static CALLER: Cell<HWND> = const { Cell::new(std::ptr::null_mut()) };
+
+    /// How many windows wait for a procedure of the script that runs on this thread.
+    static CALLS: Cell<u32> = const { Cell::new(0) };
 }
 
 const WAITING: u8 = 0;
@@ -289,6 +291,11 @@ fn replace(window: HWND, new: isize) -> Option<isize> {
     Some(original)
 }
 
+/// Whether a window waits for a procedure of the script that runs on this thread.
+pub fn is_calling() -> bool {
+    CALLS.get() > 0
+}
+
 /// Gives all windows their own procedures back, as those of the script cannot run anymore.
 pub fn release() {
     for hook in hooks().iter_mut() {
@@ -378,17 +385,7 @@ fn ask_script(hook: &Hook, message: u32, wparam: WPARAM, lparam: LPARAM) -> Opti
     }
     // The script is at it, and may use what the message points to. So this waits, and answers what the script asks.
     while call.state.load(Ordering::Acquire) != DONE {
-        let mut message = MSG::default();
-        // SAFETY: there is a place for the message. It answers the messages that were sent.
-        unsafe {
-            PeekMessageW(
-                &raw mut message,
-                std::ptr::null_mut(),
-                0,
-                0,
-                PM_NOREMOVE | PM_QS_SENDMESSAGE,
-            );
-        }
+        messages::answer_sent();
         std::thread::sleep(Duration::from_millis(1));
     }
     Some(call.result.load(Ordering::Acquire))
@@ -450,6 +447,7 @@ unsafe extern "system" fn caller(
     if started.is_err() {
         return 0;
     }
+    CALLS.set(CALLS.get() + 1);
     // SAFETY: the script gave a window procedure. The window waits, so the values are still good.
     let result = unsafe {
         CallWindowProcW(
@@ -460,6 +458,7 @@ unsafe extern "system" fn caller(
             call.lparam,
         )
     };
+    CALLS.set(CALLS.get() - 1);
     call.result.store(result, Ordering::Release);
     call.state.store(DONE, Ordering::Release);
     0
@@ -470,15 +469,14 @@ mod tests {
     use std::sync::mpsc;
 
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        DestroyWindow, DispatchMessageW, GetMessageW, GetWindowLongPtrW, PostMessageW,
+        DestroyWindow, DispatchMessageW, GetMessageW, GetWindowLongPtrW, MSG, PostMessageW,
         PostQuitMessage, WM_APP, WM_DESTROY,
     };
 
     use super::{
         AtomicIsize, CreateWindowExW, DefWindowProcW, GWLP_WNDPROC, HWND, HWND_MESSAGE, LPARAM,
-        LRESULT, MSG, Mutex, OnceLock, Ordering, PM_NOREMOVE, PeekMessageW, RegisterClassW,
-        SendMessageW, WNDCLASSW, WPARAM, call_procedure, hook, hooks, replace, replacement,
-        wide_zero,
+        LRESULT, Mutex, OnceLock, Ordering, RegisterClassW, SendMessageW, WNDCLASSW, WPARAM,
+        call_procedure, hook, hooks, messages, replace, replacement, wide_zero,
     };
 
     static THREADS: Mutex<Vec<(u32, bool)>> = Mutex::new(Vec::new());
@@ -584,8 +582,7 @@ mod tests {
             let (sender, answer) = mpsc::channel();
             std::thread::spawn(move || sender.send(SendMessageW(target as HWND, WM_APP, 20, 0)));
             let value = loop {
-                let mut message = MSG::default();
-                PeekMessageW(&raw mut message, std::ptr::null_mut(), 0, 0, PM_NOREMOVE);
+                messages::answer_sent();
                 if let Ok(value) = answer.try_recv() {
                     break value;
                 }

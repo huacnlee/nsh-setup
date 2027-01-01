@@ -89,6 +89,7 @@ pub(super) const TABLE: &[(&str, Function)] = &[
             return answer(false);
         };
         let arguments = [c.long(2) as u64, c.long(3) as u64];
+        c.ui.settle();
         // SAFETY: the script says that the function takes two numbers.
         let result = unsafe { library::call(function, &arguments) };
         c.set(4, result.integer as i64);

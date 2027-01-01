@@ -260,6 +260,7 @@ impl App {
         };
         let program = vm.shared_program();
         set_running(self, vm);
+        self.ui.settle();
         let target = Target {
             function,
             object: None,

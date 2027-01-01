@@ -110,7 +110,7 @@ impl Cx<'_> {
     }
 
     fn label_below(&self, form: Id, (x, y): (i32, i32)) -> Option<Target> {
-        let window = self.ui.change().window_of(form);
+        let window = self.ui.window_of(form);
         let (left, top) = control_windows::client_origin(window);
         let forms = self.ui.get();
         let bar = match forms.tree[form].data {

@@ -123,7 +123,7 @@ fn place(app: &App, window: isize, id: Id) {
     }) else {
         return;
     };
-    let window_of_form = app.ui.change().window_of(form);
+    let window_of_form = app.ui.window_of(form);
     let (left, top) = windows::client_origin(window_of_form);
     bounds.left += left;
     bounds.top += top;
@@ -254,7 +254,7 @@ impl Control<'_, '_> {
             }
             Event::Parent => {
                 let form = self.cx.ui.get().tree.form_of(self.id);
-                return Ok(form.map(|form| self.cx.ui.change().window_of(form)));
+                return Ok(form.map(|form| self.cx.ui.window_of(form)));
             }
             Event::Child => self.note("A window within"),
             Event::Message(message, wparam, lparam) => {

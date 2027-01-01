@@ -20,7 +20,7 @@ use setup_forms::{
 };
 use setup_win::{
     dialogs::{self, Answer},
-    fonts, icons, messages,
+    fonts, icons, messages, window_procedures,
 };
 
 use crate::{
@@ -42,11 +42,17 @@ pub trait Screen {
     /// Sets a picture, as a PNG.
     fn set_image(&mut self, number: u32, png: &[u8]);
 
-    /// The handle of the window of a form, which the tree has shown. It may wait until there is one. Without windows,
-    /// it is 0.
-    fn handle(&mut self, form: Id) -> isize {
+    /// The handle of the window of a form that the tree has shown, or nothing while it is not there yet. Without
+    /// windows, it is 0.
+    fn handle(&mut self, form: Id) -> Option<isize> {
         let _ = form;
-        0
+        Some(0)
+    }
+
+    /// Whether Windows shows and hides those windows that a script may ask Windows about, as the tree says.
+    fn is_settled(&self, tree: &Tree) -> bool {
+        let _ = tree;
+        true
     }
 
     /// Lets the control of a form have the key that waits for this, or not if the script `is_taken` it.
@@ -228,6 +234,15 @@ impl std::fmt::Debug for SharedForms {
     }
 }
 
+/// Waits for something that windows do, and answers what they ask meanwhile.
+fn wait_until(limit: Duration, mut is_done: impl FnMut() -> bool) {
+    let start = Instant::now();
+    while !is_done() && start.elapsed() < limit {
+        messages::answer_sent();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
 impl SharedForms {
     /// No windows yet. Without a screen, none of them is ever shown.
     pub fn new(screen: Option<Box<dyn Screen>>) -> Self {
@@ -266,6 +281,40 @@ impl SharedForms {
         self.0.borrow_mut()
     }
 
+    /// The handle of the window of a form. From now on, the form has the same window until it is freed.
+    ///
+    /// Nothing is borrowed while this waits, as windows may ask procedures of the script before they come up.
+    pub(crate) fn window_of(&self, form: Id) -> isize {
+        // NSH may have to start first.
+        const LIMIT: Duration = Duration::from_secs(20);
+        if !self.change().keep_window(form) {
+            return 0;
+        }
+        let mut handle = None;
+        wait_until(LIMIT, || {
+            handle = match &mut self.change().screen {
+                Some(screen) => screen.handle(form),
+                None => Some(0),
+            };
+            handle.is_some()
+        });
+        handle.unwrap_or_default()
+    }
+
+    /// Waits until Windows shows the windows as they are, for a script that is about to ask Windows about them.
+    pub(crate) fn settle(&self) {
+        const LIMIT: Duration = Duration::from_secs(2);
+        // A window that waits for a procedure of the script cannot go on.
+        if window_procedures::is_calling() {
+            return;
+        }
+        wait_until(LIMIT, || {
+            let forms = self.get();
+            let screen = forms.screen.as_ref();
+            screen.is_none_or(|screen| screen.is_settled(&forms.tree))
+        });
+    }
+
     /// Shows the changes now.
     pub fn show(&self) {
         self.change().show();
@@ -274,6 +323,7 @@ impl SharedForms {
     /// Asks a question in a box of Windows, and waits for the answer. The second value tells whether the check box is
     /// checked.
     pub fn ask(&self, question: &Question<'_>) -> (Answer, bool) {
+        self.settle();
         // Nothing is borrowed while the box is open.
         let answer = self.change().answer(question);
         if let Some(answer) = answer {
@@ -536,15 +586,15 @@ impl Forms {
                 .any(|form| self.tree[*form].is_visible)
     }
 
-    /// The handle of the window of a form. From now on, the form has the same window until it is freed.
-    pub(crate) fn window_of(&mut self, form: Id) -> isize {
+    /// Gives a form the same window until it is freed. Returns whether it is a form.
+    fn keep_window(&mut self, form: Id) -> bool {
         let Data::Form { keeps_window, .. } = &mut self.tree[form].data else {
-            return 0;
+            return false;
         };
         if !std::mem::replace(keeps_window, true) || self.is_changed {
             self.show();
         }
-        self.screen.as_mut().map_or(0, |screen| screen.handle(form))
+        true
     }
 
     /// Whether the window of an input can be used. Those behind one that is waited for cannot.

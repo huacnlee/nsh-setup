@@ -15,9 +15,9 @@ use windows_sys::Win32::{
             AppendMenuW, BringWindowToTop, DispatchMessageW, FindWindowExW, FindWindowW,
             GWLP_HWNDPARENT, GetForegroundWindow, GetSystemMenu, GetWindowThreadProcessId,
             IsIconic, IsWindowVisible, MF_SEPARATOR, MF_STRING, MSG, MsgWaitForMultipleObjects,
-            PM_REMOVE, PeekMessageW, PostMessageW, QS_ALLINPUT, RegisterWindowMessageW, SW_RESTORE,
-            SendMessageW, SendNotifyMessageW, SetForegroundWindow, SetWindowLongPtrW,
-            SetWindowTextW, ShowWindow, TranslateMessage,
+            PM_NOREMOVE, PM_QS_SENDMESSAGE, PM_REMOVE, PeekMessageW, PostMessageW, QS_ALLINPUT,
+            RegisterWindowMessageW, SW_RESTORE, SendMessageW, SendNotifyMessageW,
+            SetForegroundWindow, SetWindowLongPtrW, SetWindowTextW, ShowWindow, TranslateMessage,
         },
     },
 };
@@ -149,6 +149,21 @@ pub fn bring_to_front(window: Window) {
         }
         BringWindowToTop(window.handle());
         SetForegroundWindow(window.handle());
+    }
+}
+
+/// Answers the messages that other threads have sent to windows of this one. Posted ones stay where they are.
+pub fn answer_sent() {
+    let mut message = MSG::default();
+    // SAFETY: there is a place for the message.
+    unsafe {
+        PeekMessageW(
+            &raw mut message,
+            null_mut(),
+            0,
+            0,
+            PM_NOREMOVE | PM_QS_SENDMESSAGE,
+        );
     }
 }
 

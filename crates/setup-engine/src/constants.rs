@@ -222,8 +222,7 @@ impl Cx<'_> {
             "language" => self.language_name().to_owned(),
             "wizardhwnd" => {
                 let form = self.ui.get().wizard.as_ref().map(|form| form.form);
-                form.map_or(0, |form| self.ui.change().window_of(form))
-                    .to_string()
+                form.map_or(0, |form| self.ui.window_of(form)).to_string()
             }
             "log" => self.log_file.filename().to_owned(),
             "dotnet11" => dotnet::version_directory(View::Bit32, Some("1.1"), &self.messages)?,

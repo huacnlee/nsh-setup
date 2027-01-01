@@ -240,6 +240,11 @@ Wait-Program (Start-Program "$Output\procedure-setup.exe" @("/OUT=`"$answers`"",
 $differences = Compare-Object (Get-Content "$PSScriptRoot\procedure.txt") (Get-Content $answers) -SyncWindow 0
 $differences | Out-String | Write-Host
 Assert (-not $differences) 'a procedure of the script hears the same as with Inno Setup'
+# Setup and its window may not wait for each other until one of them gives up, which takes two seconds.
+$times = @(Get-Content $log | Where-Object { $_ -match '^.?\d{4}-\d\d-\d\d ' } |
+    ForEach-Object { [datetime]($_.TrimStart([char]0xfeff).Substring(0, 23)) })
+$longest = (1..($times.Count - 1) | ForEach-Object { ($times[$_] - $times[$_ - 1]).TotalSeconds } | Measure-Object -Maximum).Maximum
+Assert ($longest -lt 2) "the window and the script do not wait for each other, and the longest pause is $longest s"
 
 if ($Library) {
     Write-Host '== calling conventions'

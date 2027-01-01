@@ -815,7 +815,7 @@ pub(super) fn get(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
             if kind != Kind::Form {
                 return Ok(Some((super::handles::handle(call, id)? as i64).into()));
             }
-            let handle = call.ui.change().window_of(id);
+            let handle = call.ui.window_of(id);
             return Ok(Some((handle as i64).into()));
         }
         _ => {}
@@ -1203,7 +1203,7 @@ pub(super) fn set(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
                 )
             });
             if has_handle {
-                let window = call.ui.change().window_of(id);
+                let window = call.ui.window_of(id);
                 setup_win::control_windows::set_title(window, &text);
             }
         }

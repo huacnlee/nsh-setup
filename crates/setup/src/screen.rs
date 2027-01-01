@@ -91,30 +91,6 @@ impl Windows {
 }
 
 impl Windows {
-    /// Waits until Windows shows or hides those windows that a script may ask Windows about.
-    fn wait_for_windows(&self, tree: &Tree) {
-        const LIMIT: Duration = Duration::from_secs(2);
-        let start = Instant::now();
-        for form in tree.forms() {
-            let Data::Form {
-                keeps_window: true, ..
-            } = tree[*form].data
-            else {
-                continue;
-            };
-            // A new window is waited for when the script asks for its handle.
-            let Some(window) = self.remote.handle(*form) else {
-                continue;
-            };
-            while messages::is_visible(window) != tree[*form].is_visible && start.elapsed() < LIMIT
-            {
-                thread::sleep(Duration::from_millis(1));
-            }
-        }
-    }
-}
-
-impl Windows {
     /// Ends the program when it waits for the user, and no window came up. It would stay in the background forever.
     fn check_seen(&mut self) {
         /// A computer that is busy needs some time.
@@ -161,7 +137,6 @@ impl Screen for Windows {
             // The first thread waits for it.
             let _ = self.start.send(Start);
         }
-        self.wait_for_windows(tree);
     }
 
     fn wait(&mut self, time: Option<Duration>) -> Option<Input> {
@@ -185,19 +160,24 @@ impl Screen for Windows {
         self.remote.wait(time)
     }
 
-    fn handle(&mut self, form: Id) -> isize {
-        // NSH may have to start first.
-        const LIMIT: Duration = Duration::from_secs(20);
-        let start = Instant::now();
-        loop {
-            if let Some(handle) = self.remote.handle(form) {
-                return handle;
-            }
-            if start.elapsed() > LIMIT {
-                return 0;
-            }
-            thread::sleep(Duration::from_millis(1));
-        }
+    fn handle(&mut self, form: Id) -> Option<isize> {
+        self.remote.handle(form)
+    }
+
+    fn is_settled(&self, tree: &Tree) -> bool {
+        tree.forms().iter().all(|form| {
+            let form_data = &tree[*form];
+            let keeps_window = matches!(
+                form_data.data,
+                Data::Form {
+                    keeps_window: true,
+                    ..
+                }
+            );
+            // A new window is waited for when the script asks for its handle.
+            let window = self.remote.handle(*form).filter(|_| keeps_window);
+            window.is_none_or(|window| messages::is_visible(window) == form_data.is_visible)
+        })
     }
 
     fn answer_key(&mut self, form: Id, is_taken: bool) {

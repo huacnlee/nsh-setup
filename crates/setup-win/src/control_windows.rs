@@ -16,9 +16,9 @@ use windows_sys::{
                 CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetParent,
                 GetWindowLongPtrW, GetWindowTextW, IsWindowVisible, RegisterClassW, SW_HIDE,
                 SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-                SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos, ShowWindow, WINDOWPOS, WM_CREATE,
-                WM_PARENTNOTIFY, WM_WINDOWPOSCHANGING, WNDCLASSW, WS_EX_NOACTIVATE,
-                WS_EX_TOOLWINDOW, WS_POPUP,
+                SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow,
+                WINDOWPOS, WM_CREATE, WM_PARENTNOTIFY, WM_WINDOWPOSCHANGING, WNDCLASSW,
+                WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
             },
         },
     },
@@ -172,6 +172,12 @@ pub fn place(window: isize, [left, top, width, height]: [i32; 4], is_enabled: bo
 pub fn destroy(window: isize) {
     // SAFETY: the function accepts a window that is gone.
     ours(|| unsafe { DestroyWindow(window as HWND) });
+}
+
+/// Sets the title of a window of this program.
+pub fn set_title(window: isize, title: &str) {
+    // SAFETY: the text ends with a zero. A window that is gone has no effect.
+    unsafe { SetWindowTextW(window as HWND, wide_zero(title).as_ptr()) };
 }
 
 /// Where the inside of a window starts on the screen.

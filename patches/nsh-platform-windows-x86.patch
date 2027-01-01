@@ -1,8 +1,7 @@
-diff --git a/src/app.rs b/src/app.rs
-index b681be1..657a8bb 100644
+diff --color -ruN a/src/app.rs b/src/app.rs
 --- a/src/app.rs
 +++ b/src/app.rs
-@@ -1453,7 +1453,7 @@ mod tests {
+@@ -1453,7 +1453,7 @@
              };
              // SAFETY: the test's own window, on its thread.
              unsafe {
@@ -11,11 +10,10 @@ index b681be1..657a8bb 100644
                  SendMessageW(hwnd, WM_SIZE, Some(WPARAM(kind as usize)), Some(LPARAM(0)));
              }
          };
-diff --git a/src/box_none.rs b/src/box_none.rs
-index 6f408df..a2228ef 100644
+diff --color -ruN a/src/box_none.rs b/src/box_none.rs
 --- a/src/box_none.rs
 +++ b/src/box_none.rs
-@@ -217,7 +217,7 @@ pub(crate) fn set_passing(hwnd: HWND, passing: bool) {
+@@ -217,7 +217,7 @@
              ex & !WS_EX_TRANSPARENT.0
          };
          if next != ex {
@@ -24,11 +22,10 @@ index 6f408df..a2228ef 100644
          }
      }
  }
-diff --git a/src/native.rs b/src/native.rs
-index 742ba2b..002e4bb 100644
---- a/src/native.rs
-+++ b/src/native.rs
-@@ -1876,7 +1876,7 @@ fn adopt(parent: HWND, child: HWND) -> bool {
+diff --color -ruN a/src/native.rs b/src/native.rs
+--- a/src/native.rs	2027-01-01 15:58:14
++++ b/src/native.rs	2027-01-01 15:58:14
+@@ -1876,7 +1876,7 @@
      unsafe {
          let style = GetWindowLongPtrW(child, GWL_STYLE) as u32;
          let style = (style & !WS_POPUP.0) | WS_CHILD.0 | WS_CLIPSIBLINGS.0;
@@ -37,11 +34,10 @@ index 742ba2b..002e4bb 100644
          let ok = match SetParent(child, Some(parent)) {
              Ok(_) => true,
              Err(err) => {
-diff --git a/src/popup.rs b/src/popup.rs
-index c29e76b..55dfc19 100644
+diff --color -ruN a/src/popup.rs b/src/popup.rs
 --- a/src/popup.rs
 +++ b/src/popup.rs
-@@ -219,7 +219,7 @@ fn set_crossing(hwnd: HWND, crossing: bool) {
+@@ -219,7 +219,7 @@
          if next == ex {
              return;
          }
@@ -50,7 +46,7 @@ index c29e76b..55dfc19 100644
      }
      if crossing {
          // A layered window shows nothing until it is given an opacity.
-@@ -996,7 +996,7 @@ fn open(
+@@ -996,7 +996,7 @@
      });
      // SAFETY: the window made above, of this thread; `WM_NCDESTROY` frees
      // the box.
@@ -59,11 +55,616 @@ index c29e76b..55dfc19 100644
      let composition = match Composition::new(hwnd) {
          Ok(c) => c,
          Err(err) => {
-diff --git a/src/shell.rs b/src/shell.rs
-index df20cd2..d2c552d 100644
+diff --color -ruN a/src/richedit.rs b/src/richedit.rs
+--- a/src/richedit.rs	2027-01-01 15:58:14
++++ b/src/richedit.rs	2027-01-01 15:58:14
+@@ -23,8 +23,8 @@
+ //!
+ //! `ITextHost` is a C++ interface without a type library: its vtable is
+ //! written here, in its declared order (TextServ.h). Its IIDs, and the
+-//! services', are exported by `msftedit.dll`. On 32-bit x86 the interfaces
+-//! use `thiscall`; the backend is built for 64-bit Windows only.
++//! services', are exported by `msftedit.dll`. On 32-bit x86 the methods
++//! other than `IUnknown`'s use `thiscall`.
+ 
+ use std::{
+     cell::{Cell, RefCell},
+@@ -91,6 +91,22 @@
+     }};
+ }
+ 
++/// As [`guarded_vtable`], for the methods that `ITextServices` and `ITextServices2` add to
++/// `IUnknown`: TextServ.h declares them without `STDMETHODCALLTYPE`, so they are `thiscall` in a
++/// 32-bit process, type-checking the entry against its `extern "system"`
++/// signature before transmuting.
++macro_rules! guarded_services {
++    ($what:expr, $entry:expr, ($($arg:ident: $ty:ty = $val:expr),* $(,)?) -> $ret:ty $(,)?) => {{
++        let entry: unsafe extern "system" fn($($ty),*) -> $ret = $entry;
++        $(let $arg: $ty = $val;)*
++        let call = std::mem::transmute::<
++            unsafe extern "system" fn($($ty),*) -> $ret,
++            unsafe extern "thiscall-unwind" fn($($ty),*) -> $ret,
++        >(entry);
++        guarded($what, || call($($arg),*))
++    }};
++}
++
+ /// `ITextServices::TxSendMessage` on `services`: its result, or `None` when the services threw.
+ fn send_raw(
+     services: *mut c_void,
+@@ -107,7 +123,7 @@
+     let mut result = LRESULT(0);
+     // SAFETY: live services with a local out value.
+     let hr = unsafe {
+-        guarded_vtable!(
++        guarded_services!(
+             "TxSendMessage",
+             entry,
+             (
+@@ -135,7 +151,7 @@
+     entry: unsafe extern "system" fn(*mut c_void) -> HRESULT,
+ ) -> Option<HRESULT> {
+     // SAFETY: live services object.
+-    unsafe { guarded_vtable!(what, entry, (this: *mut c_void = services) -> HRESULT) }
++    unsafe { guarded_services!(what, entry, (this: *mut c_void = services) -> HRESULT) }
+ }
+ 
+ fn try_guarded_bstr(call: impl FnOnce(*mut *mut c_void) -> Option<HRESULT>) -> Option<Vec<u16>> {
+@@ -156,7 +172,7 @@
+             .TxGetText
+     };
+     try_guarded_bstr(|out| unsafe {
+-        guarded_vtable!(
++        guarded_services!(
+             "TxGetText",
+             entry,
+             (this: *mut c_void = services, out: *mut *mut c_void = out) -> HRESULT,
+@@ -974,7 +990,7 @@
+         let raw = editor.services.as_raw();
+         // SAFETY: in-place activation with the client rectangle on live services.
+         unsafe {
+-            guarded_vtable!(
++            guarded_services!(
+                 "OnTxInPlaceActivate",
+                 Interface::vtable(&*editor.services)
+                     .base__
+@@ -1111,7 +1127,7 @@
+                 let raw = self.services.as_raw();
+                 // SAFETY: live services.
+                 unsafe {
+-                    guarded_vtable!(
++                    guarded_services!(
+                         "OnTxPropertyBitsChange",
+                         Interface::vtable(&*self.services)
+                             .base__
+@@ -1542,7 +1558,7 @@
+                 cx: himetric(width),
+                 cy: himetric(height),
+             };
+-            let hr = guarded_vtable!(
++            let hr = guarded_services!(
+                 "TxGetNaturalSize2",
+                 Interface::vtable(&*self.services).TxGetNaturalSize2,
+                 (
+@@ -1667,7 +1683,7 @@
+         // SAFETY: a NUL-terminated string that outlives the call. A text the
+         // services threw out of was not set.
+         let ok = unsafe {
+-            guarded_vtable!(
++            guarded_services!(
+                 "TxSetText",
+                 Interface::vtable(&*self.services).base__.TxSetText,
+                 (this: *mut c_void = raw, text: PCWSTR = PCWSTR(wide.as_ptr())) -> HRESULT,
+@@ -2073,7 +2089,7 @@
+         let raw = self.services.as_raw();
+         // SAFETY: live services with local out values.
+         unsafe {
+-            guarded_vtable!(
++            guarded_services!(
+                 "TxGetVScroll",
+                 Interface::vtable(&*self.services).base__.TxGetVScroll,
+                 (
+@@ -2300,7 +2316,7 @@
+         // SAFETY: a live render target and rectangle; a null update rectangle
+         // draws everything. A draw the services threw out of drew nothing.
+         let hr = unsafe {
+-            guarded_vtable!(
++            guarded_services!(
+                 "TxDrawD2D",
+                 Interface::vtable(&*self.services).TxDrawD2D,
+                 (
+@@ -2386,7 +2402,7 @@
+                 };
+                 // Behind the C++ barrier (`cxx_guard.rs`), as every call into
+                 // the services: a pass the services threw out of drew nothing.
+-                guarded_vtable!(
++                guarded_services!(
+                     "TxDraw",
+                     Interface::vtable(&*self.services).base__.TxDraw,
+                     (
+@@ -2532,59 +2548,59 @@
+     add_ref: unsafe extern "system" fn(This) -> u32,
+     release: unsafe extern "system" fn(This) -> u32,
+     // ITextHost
+-    tx_get_dc: unsafe extern "system" fn(This) -> HDC,
+-    tx_release_dc: unsafe extern "system" fn(This, HDC) -> i32,
+-    tx_show_scroll_bar: unsafe extern "system" fn(This, i32, BOOL) -> BOOL,
+-    tx_enable_scroll_bar: unsafe extern "system" fn(This, i32, i32) -> BOOL,
+-    tx_set_scroll_range: unsafe extern "system" fn(This, i32, i32, i32, BOOL) -> BOOL,
+-    tx_set_scroll_pos: unsafe extern "system" fn(This, i32, i32, BOOL) -> BOOL,
+-    tx_invalidate_rect: unsafe extern "system" fn(This, *const RECT, BOOL),
+-    tx_view_change: unsafe extern "system" fn(This, BOOL),
+-    tx_create_caret: unsafe extern "system" fn(This, HBITMAP, i32, i32) -> BOOL,
+-    tx_show_caret: unsafe extern "system" fn(This, BOOL) -> BOOL,
+-    tx_set_caret_pos: unsafe extern "system" fn(This, i32, i32) -> BOOL,
+-    tx_set_timer: unsafe extern "system" fn(This, u32, u32) -> BOOL,
+-    tx_kill_timer: unsafe extern "system" fn(This, u32),
++    tx_get_dc: unsafe extern "thiscall" fn(This) -> HDC,
++    tx_release_dc: unsafe extern "thiscall" fn(This, HDC) -> i32,
++    tx_show_scroll_bar: unsafe extern "thiscall" fn(This, i32, BOOL) -> BOOL,
++    tx_enable_scroll_bar: unsafe extern "thiscall" fn(This, i32, i32) -> BOOL,
++    tx_set_scroll_range: unsafe extern "thiscall" fn(This, i32, i32, i32, BOOL) -> BOOL,
++    tx_set_scroll_pos: unsafe extern "thiscall" fn(This, i32, i32, BOOL) -> BOOL,
++    tx_invalidate_rect: unsafe extern "thiscall" fn(This, *const RECT, BOOL),
++    tx_view_change: unsafe extern "thiscall" fn(This, BOOL),
++    tx_create_caret: unsafe extern "thiscall" fn(This, HBITMAP, i32, i32) -> BOOL,
++    tx_show_caret: unsafe extern "thiscall" fn(This, BOOL) -> BOOL,
++    tx_set_caret_pos: unsafe extern "thiscall" fn(This, i32, i32) -> BOOL,
++    tx_set_timer: unsafe extern "thiscall" fn(This, u32, u32) -> BOOL,
++    tx_kill_timer: unsafe extern "thiscall" fn(This, u32),
+     tx_scroll_window_ex:
+-        unsafe extern "system" fn(This, i32, i32, *const RECT, *const RECT, HRGN, *mut RECT, u32),
+-    tx_set_capture: unsafe extern "system" fn(This, BOOL),
+-    tx_set_focus: unsafe extern "system" fn(This),
+-    tx_set_cursor: unsafe extern "system" fn(This, HCURSOR, BOOL),
+-    tx_screen_to_client: unsafe extern "system" fn(This, *mut POINT) -> BOOL,
+-    tx_client_to_screen: unsafe extern "system" fn(This, *mut POINT) -> BOOL,
+-    tx_activate: unsafe extern "system" fn(This, *mut i32) -> HRESULT,
+-    tx_deactivate: unsafe extern "system" fn(This, i32) -> HRESULT,
+-    tx_get_client_rect: unsafe extern "system" fn(This, *mut RECT) -> HRESULT,
+-    tx_get_view_inset: unsafe extern "system" fn(This, *mut RECT) -> HRESULT,
+-    tx_get_char_format: unsafe extern "system" fn(This, *mut *const CHARFORMATW) -> HRESULT,
+-    tx_get_para_format: unsafe extern "system" fn(This, *mut *const PARAFORMAT) -> HRESULT,
+-    tx_get_sys_color: unsafe extern "system" fn(This, i32) -> COLORREF,
+-    tx_get_back_style: unsafe extern "system" fn(This, *mut TXTBACKSTYLE) -> HRESULT,
+-    tx_get_max_length: unsafe extern "system" fn(This, *mut u32) -> HRESULT,
+-    tx_get_scroll_bars: unsafe extern "system" fn(This, *mut u32) -> HRESULT,
+-    tx_get_password_char: unsafe extern "system" fn(This, *mut u16) -> HRESULT,
+-    tx_get_accelerator_pos: unsafe extern "system" fn(This, *mut i32) -> HRESULT,
+-    tx_get_extent: unsafe extern "system" fn(This, *mut SIZE) -> HRESULT,
+-    on_tx_char_format_change: unsafe extern "system" fn(This, *const CHARFORMATW) -> HRESULT,
+-    on_tx_para_format_change: unsafe extern "system" fn(This, *const PARAFORMAT) -> HRESULT,
+-    tx_get_property_bits: unsafe extern "system" fn(This, u32, *mut u32) -> HRESULT,
+-    tx_notify: unsafe extern "system" fn(This, u32, *mut c_void) -> HRESULT,
+-    tx_imm_get_context: unsafe extern "system" fn(This) -> HIMC,
+-    tx_imm_release_context: unsafe extern "system" fn(This, HIMC),
+-    tx_get_selection_bar_width: unsafe extern "system" fn(This, *mut i32) -> HRESULT,
++        unsafe extern "thiscall" fn(This, i32, i32, *const RECT, *const RECT, HRGN, *mut RECT, u32),
++    tx_set_capture: unsafe extern "thiscall" fn(This, BOOL),
++    tx_set_focus: unsafe extern "thiscall" fn(This),
++    tx_set_cursor: unsafe extern "thiscall" fn(This, HCURSOR, BOOL),
++    tx_screen_to_client: unsafe extern "thiscall" fn(This, *mut POINT) -> BOOL,
++    tx_client_to_screen: unsafe extern "thiscall" fn(This, *mut POINT) -> BOOL,
++    tx_activate: unsafe extern "thiscall" fn(This, *mut i32) -> HRESULT,
++    tx_deactivate: unsafe extern "thiscall" fn(This, i32) -> HRESULT,
++    tx_get_client_rect: unsafe extern "thiscall" fn(This, *mut RECT) -> HRESULT,
++    tx_get_view_inset: unsafe extern "thiscall" fn(This, *mut RECT) -> HRESULT,
++    tx_get_char_format: unsafe extern "thiscall" fn(This, *mut *const CHARFORMATW) -> HRESULT,
++    tx_get_para_format: unsafe extern "thiscall" fn(This, *mut *const PARAFORMAT) -> HRESULT,
++    tx_get_sys_color: unsafe extern "thiscall" fn(This, i32) -> COLORREF,
++    tx_get_back_style: unsafe extern "thiscall" fn(This, *mut TXTBACKSTYLE) -> HRESULT,
++    tx_get_max_length: unsafe extern "thiscall" fn(This, *mut u32) -> HRESULT,
++    tx_get_scroll_bars: unsafe extern "thiscall" fn(This, *mut u32) -> HRESULT,
++    tx_get_password_char: unsafe extern "thiscall" fn(This, *mut u16) -> HRESULT,
++    tx_get_accelerator_pos: unsafe extern "thiscall" fn(This, *mut i32) -> HRESULT,
++    tx_get_extent: unsafe extern "thiscall" fn(This, *mut SIZE) -> HRESULT,
++    on_tx_char_format_change: unsafe extern "thiscall" fn(This, *const CHARFORMATW) -> HRESULT,
++    on_tx_para_format_change: unsafe extern "thiscall" fn(This, *const PARAFORMAT) -> HRESULT,
++    tx_get_property_bits: unsafe extern "thiscall" fn(This, u32, *mut u32) -> HRESULT,
++    tx_notify: unsafe extern "thiscall" fn(This, u32, *mut c_void) -> HRESULT,
++    tx_imm_get_context: unsafe extern "thiscall" fn(This) -> HIMC,
++    tx_imm_release_context: unsafe extern "thiscall" fn(This, HIMC),
++    tx_get_selection_bar_width: unsafe extern "thiscall" fn(This, *mut i32) -> HRESULT,
+     // ITextHost2
+-    tx_is_double_click_pending: unsafe extern "system" fn(This) -> BOOL,
+-    tx_get_window: unsafe extern "system" fn(This, *mut HWND) -> HRESULT,
+-    tx_set_foreground_window: unsafe extern "system" fn(This) -> HRESULT,
+-    tx_get_palette: unsafe extern "system" fn(This) -> HPALETTE,
+-    tx_get_east_asian_flags: unsafe extern "system" fn(This, *mut i32) -> HRESULT,
+-    tx_set_cursor2: unsafe extern "system" fn(This, HCURSOR, BOOL) -> HCURSOR,
+-    tx_free_text_services_notification: unsafe extern "system" fn(This),
+-    tx_get_edit_style: unsafe extern "system" fn(This, u32, *mut u32) -> HRESULT,
+-    tx_get_window_styles: unsafe extern "system" fn(This, *mut u32, *mut u32) -> HRESULT,
+-    tx_show_drop_caret: unsafe extern "system" fn(This, BOOL, HDC, *mut RECT) -> HRESULT,
+-    tx_destroy_caret: unsafe extern "system" fn(This) -> HRESULT,
+-    tx_get_horz_extent: unsafe extern "system" fn(This, *mut i32) -> HRESULT,
++    tx_is_double_click_pending: unsafe extern "thiscall" fn(This) -> BOOL,
++    tx_get_window: unsafe extern "thiscall" fn(This, *mut HWND) -> HRESULT,
++    tx_set_foreground_window: unsafe extern "thiscall" fn(This) -> HRESULT,
++    tx_get_palette: unsafe extern "thiscall" fn(This) -> HPALETTE,
++    tx_get_east_asian_flags: unsafe extern "thiscall" fn(This, *mut i32) -> HRESULT,
++    tx_set_cursor2: unsafe extern "thiscall" fn(This, HCURSOR, BOOL) -> HCURSOR,
++    tx_free_text_services_notification: unsafe extern "thiscall" fn(This),
++    tx_get_edit_style: unsafe extern "thiscall" fn(This, u32, *mut u32) -> HRESULT,
++    tx_get_window_styles: unsafe extern "thiscall" fn(This, *mut u32, *mut u32) -> HRESULT,
++    tx_show_drop_caret: unsafe extern "thiscall" fn(This, BOOL, HDC, *mut RECT) -> HRESULT,
++    tx_destroy_caret: unsafe extern "thiscall" fn(This) -> HRESULT,
++    tx_get_horz_extent: unsafe extern "thiscall" fn(This, *mut i32) -> HRESULT,
+ }
+ 
+ static HOST_VTBL: HostVtbl = HostVtbl {
+@@ -2704,29 +2720,29 @@
+     n
+ }
+ 
+-unsafe extern "system" fn tx_get_dc(this: This) -> HDC {
++unsafe extern "thiscall" fn tx_get_dc(this: This) -> HDC {
+     // SAFETY: the host's window.
+     unsafe { GetDC(Some(host(this).hwnd)) }
+ }
+ 
+-unsafe extern "system" fn tx_release_dc(this: This, hdc: HDC) -> i32 {
++unsafe extern "thiscall" fn tx_release_dc(this: This, hdc: HDC) -> i32 {
+     // SAFETY: a DC from `tx_get_dc`.
+     unsafe { ReleaseDC(Some(host(this).hwnd), hdc) }
+ }
+ 
+-unsafe extern "system" fn tx_show_scroll_bar(_: This, _: i32, _: BOOL) -> BOOL {
++unsafe extern "thiscall" fn tx_show_scroll_bar(_: This, _: i32, _: BOOL) -> BOOL {
+     BOOL(1)
+ }
+ 
+-unsafe extern "system" fn tx_enable_scroll_bar(_: This, _: i32, _: i32) -> BOOL {
++unsafe extern "thiscall" fn tx_enable_scroll_bar(_: This, _: i32, _: i32) -> BOOL {
+     BOOL(1)
+ }
+ 
+-unsafe extern "system" fn tx_set_scroll_range(_: This, _: i32, _: i32, _: i32, _: BOOL) -> BOOL {
++unsafe extern "thiscall" fn tx_set_scroll_range(_: This, _: i32, _: i32, _: i32, _: BOOL) -> BOOL {
+     BOOL(1)
+ }
+ 
+-unsafe extern "system" fn tx_set_scroll_pos(this: This, _: i32, _: i32, _: BOOL) -> BOOL {
++unsafe extern "thiscall" fn tx_set_scroll_pos(this: This, _: i32, _: i32, _: BOOL) -> BOOL {
+     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+         // The text scrolled: drawn again (and the field reports it).
+         // SAFETY: a live host.
+@@ -2739,7 +2755,7 @@
+     BOOL(1)
+ }
+ 
+-unsafe extern "system" fn tx_invalidate_rect(this: This, _: *const RECT, _: BOOL) {
++unsafe extern "thiscall" fn tx_invalidate_rect(this: This, _: *const RECT, _: BOOL) {
+     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+         // SAFETY: a live host.
+         let host = unsafe { host(this) };
+@@ -2750,7 +2766,7 @@
+     }));
+ }
+ 
+-unsafe extern "system" fn tx_view_change(this: This, _: BOOL) {
++unsafe extern "thiscall" fn tx_view_change(this: This, _: BOOL) {
+     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+         // SAFETY: a live host.
+         let host = unsafe { host(this) };
+@@ -2761,7 +2777,7 @@
+     }));
+ }
+ 
+-unsafe extern "system" fn tx_create_caret(this: This, _: HBITMAP, width: i32, height: i32) -> BOOL {
++unsafe extern "thiscall" fn tx_create_caret(this: This, _: HBITMAP, width: i32, height: i32) -> BOOL {
+     // SAFETY: a live host.
+     let host = unsafe { host(this) };
+     let mut c = host.caret.get();
+@@ -2771,7 +2787,7 @@
+     BOOL(1)
+ }
+ 
+-unsafe extern "system" fn tx_show_caret(this: This, show: BOOL) -> BOOL {
++unsafe extern "thiscall" fn tx_show_caret(this: This, show: BOOL) -> BOOL {
+     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+         // SAFETY: a live host.
+         let host = unsafe { host(this) };
+@@ -2787,7 +2803,7 @@
+     BOOL(1)
+ }
+ 
+-unsafe extern "system" fn tx_set_caret_pos(this: This, x: i32, y: i32) -> BOOL {
++unsafe extern "thiscall" fn tx_set_caret_pos(this: This, x: i32, y: i32) -> BOOL {
+     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+         // SAFETY: a live host.
+         let host = unsafe { host(this) };
+@@ -2926,7 +2942,7 @@
+     }));
+ }
+ 
+-unsafe extern "system" fn tx_set_timer(this: This, id: u32, ms: u32) -> BOOL {
++unsafe extern "thiscall" fn tx_set_timer(this: This, id: u32, ms: u32) -> BOOL {
+     let host = this as *const Host;
+     // An existing timer of that id is replaced.
+     // SAFETY: as in `tx_kill_timer`.
+@@ -3015,7 +3031,7 @@
+     }
+ }
+ 
+-unsafe extern "system" fn tx_kill_timer(this: This, id: u32) {
++unsafe extern "thiscall" fn tx_kill_timer(this: This, id: u32) {
+     let host = this as *const Host;
+     let _ = TIMERS.try_with(|t| {
+         t.borrow_mut().retain(|&(sys, h, re)| {
+@@ -3030,7 +3046,7 @@
+     });
+ }
+ 
+-unsafe extern "system" fn tx_scroll_window_ex(
++unsafe extern "thiscall" fn tx_scroll_window_ex(
+     this: This,
+     _: i32,
+     _: i32,
+@@ -3050,20 +3066,20 @@
+     }));
+ }
+ 
+-unsafe extern "system" fn tx_set_capture(_: This, _: BOOL) {
++unsafe extern "thiscall" fn tx_set_capture(_: This, _: BOOL) {
+     // The window's pointer handling keeps sending a pressed field the
+     // mouse until it is released.
+ }
+ 
+-unsafe extern "system" fn tx_set_focus(_: This) {
++unsafe extern "thiscall" fn tx_set_focus(_: This) {
+     // The field takes the focus itself (`text_input::set_focus`).
+ }
+ 
+-unsafe extern "system" fn tx_set_cursor(_: This, _: HCURSOR, _: BOOL) {
++unsafe extern "thiscall" fn tx_set_cursor(_: This, _: HCURSOR, _: BOOL) {
+     // The window sets the cursor (the field's is the I-beam).
+ }
+ 
+-unsafe extern "system" fn tx_screen_to_client(this: This, pt: *mut POINT) -> BOOL {
++unsafe extern "thiscall" fn tx_screen_to_client(this: This, pt: *mut POINT) -> BOOL {
+     if pt.is_null() {
+         return BOOL(0);
+     }
+@@ -3081,7 +3097,7 @@
+     BOOL(1)
+ }
+ 
+-unsafe extern "system" fn tx_client_to_screen(this: This, pt: *mut POINT) -> BOOL {
++unsafe extern "thiscall" fn tx_client_to_screen(this: This, pt: *mut POINT) -> BOOL {
+     if pt.is_null() {
+         return BOOL(0);
+     }
+@@ -3098,7 +3114,7 @@
+     BOOL(1)
+ }
+ 
+-unsafe extern "system" fn tx_activate(_: This, old: *mut i32) -> HRESULT {
++unsafe extern "thiscall" fn tx_activate(_: This, old: *mut i32) -> HRESULT {
+     if !old.is_null() {
+         // SAFETY: an out value.
+         unsafe { *old = 0 };
+@@ -3106,11 +3122,11 @@
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_deactivate(_: This, _: i32) -> HRESULT {
++unsafe extern "thiscall" fn tx_deactivate(_: This, _: i32) -> HRESULT {
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_client_rect(this: This, rect: *mut RECT) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_client_rect(this: This, rect: *mut RECT) -> HRESULT {
+     if rect.is_null() {
+         return E_POINTER;
+     }
+@@ -3119,7 +3135,7 @@
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_view_inset(_: This, rect: *mut RECT) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_view_inset(_: This, rect: *mut RECT) -> HRESULT {
+     if rect.is_null() {
+         return E_POINTER;
+     }
+@@ -3128,7 +3144,7 @@
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_char_format(this: This, out: *mut *const CHARFORMATW) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_char_format(this: This, out: *mut *const CHARFORMATW) -> HRESULT {
+     if out.is_null() {
+         return E_POINTER;
+     }
+@@ -3139,7 +3155,7 @@
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_para_format(this: This, out: *mut *const PARAFORMAT) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_para_format(this: This, out: *mut *const PARAFORMAT) -> HRESULT {
+     if out.is_null() {
+         return E_POINTER;
+     }
+@@ -3148,7 +3164,7 @@
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_sys_color(this: This, index: i32) -> COLORREF {
++unsafe extern "thiscall" fn tx_get_sys_color(this: This, index: i32) -> COLORREF {
+     // COLOR_HIGHLIGHT, COLOR_HIGHLIGHTTEXT.
+     // SAFETY: a live host.
+     if let Some((back, text)) = unsafe { host(this) }.props.borrow().highlight {
+@@ -3162,7 +3178,7 @@
+     COLORREF(unsafe { GetSysColor(SYS_COLOR_INDEX(index)) })
+ }
+ 
+-unsafe extern "system" fn tx_get_back_style(_: This, style: *mut TXTBACKSTYLE) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_back_style(_: This, style: *mut TXTBACKSTYLE) -> HRESULT {
+     // The view draws the field's background.
+     // SAFETY: an out value.
+     unsafe { *style = TXTBACK_TRANSPARENT };
+@@ -3190,50 +3206,50 @@
+     try_text_of(services, bits).unwrap_or_default()
+ }
+ 
+-unsafe extern "system" fn tx_get_max_length(this: This, out: *mut u32) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_max_length(this: This, out: *mut u32) -> HRESULT {
+     // SAFETY: a live host and an out value.
+     unsafe { *out = host(this).props.borrow().max_length };
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_scroll_bars(this: This, out: *mut u32) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_scroll_bars(this: This, out: *mut u32) -> HRESULT {
+     // SAFETY: as above.
+     unsafe { *out = host(this).props.borrow().scroll };
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_password_char(this: This, out: *mut u16) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_password_char(this: This, out: *mut u16) -> HRESULT {
+     // SAFETY: as above.
+     unsafe { *out = host(this).props.borrow().password };
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_accelerator_pos(_: This, out: *mut i32) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_accelerator_pos(_: This, out: *mut i32) -> HRESULT {
+     // SAFETY: an out value.
+     unsafe { *out = -1 };
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_extent(_: This, _: *mut SIZE) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_extent(_: This, _: *mut SIZE) -> HRESULT {
+     // No zoom: the services lay out in the client rectangle's pixels.
+     E_NOTIMPL
+ }
+ 
+-unsafe extern "system" fn on_tx_char_format_change(_: This, _: *const CHARFORMATW) -> HRESULT {
++unsafe extern "thiscall" fn on_tx_char_format_change(_: This, _: *const CHARFORMATW) -> HRESULT {
+     S_OK
+ }
+ 
+-unsafe extern "system" fn on_tx_para_format_change(_: This, _: *const PARAFORMAT) -> HRESULT {
++unsafe extern "thiscall" fn on_tx_para_format_change(_: This, _: *const PARAFORMAT) -> HRESULT {
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_property_bits(this: This, mask: u32, out: *mut u32) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_property_bits(this: This, mask: u32, out: *mut u32) -> HRESULT {
+     // SAFETY: a live host and an out value.
+     unsafe { *out = host(this).props.borrow().bits & mask };
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_notify(this: This, code: u32, _: *mut c_void) -> HRESULT {
++unsafe extern "thiscall" fn tx_notify(this: This, code: u32, _: *mut c_void) -> HRESULT {
+     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+         // SAFETY: a live host.
+         let host = unsafe { host(this) };
+@@ -3312,7 +3328,7 @@
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_imm_get_context(this: This) -> HIMC {
++unsafe extern "thiscall" fn tx_imm_get_context(this: This) -> HIMC {
+     // The context of the window the field shows in, which has the keys
+     // (one of the app's own windows has its own): where the services
+     // place the composition and the candidates, in its client pixels.
+@@ -3320,54 +3336,54 @@
+     unsafe { ImmGetContext(host(this).shown_in.get()) }
+ }
+ 
+-unsafe extern "system" fn tx_imm_release_context(this: This, himc: HIMC) {
++unsafe extern "thiscall" fn tx_imm_release_context(this: This, himc: HIMC) {
+     // SAFETY: a context from `tx_imm_get_context`.
+     let _ = unsafe { ImmReleaseContext(host(this).shown_in.get(), himc) };
+ }
+ 
+-unsafe extern "system" fn tx_get_selection_bar_width(_: This, out: *mut i32) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_selection_bar_width(_: This, out: *mut i32) -> HRESULT {
+     // SAFETY: an out value.
+     unsafe { *out = 0 };
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_is_double_click_pending(_: This) -> BOOL {
++unsafe extern "thiscall" fn tx_is_double_click_pending(_: This) -> BOOL {
+     BOOL(0)
+ }
+ 
+-unsafe extern "system" fn tx_get_window(this: This, out: *mut HWND) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_window(this: This, out: *mut HWND) -> HRESULT {
+     // SAFETY: a live host and an out value.
+     unsafe { *out = host(this).hwnd };
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_set_foreground_window(_: This) -> HRESULT {
++unsafe extern "thiscall" fn tx_set_foreground_window(_: This) -> HRESULT {
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_palette(_: This) -> HPALETTE {
++unsafe extern "thiscall" fn tx_get_palette(_: This) -> HPALETTE {
+     HPALETTE::default()
+ }
+ 
+-unsafe extern "system" fn tx_get_east_asian_flags(_: This, out: *mut i32) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_east_asian_flags(_: This, out: *mut i32) -> HRESULT {
+     // SAFETY: an out value.
+     unsafe { *out = 0 };
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_set_cursor2(_: This, _: HCURSOR, _: BOOL) -> HCURSOR {
++unsafe extern "thiscall" fn tx_set_cursor2(_: This, _: HCURSOR, _: BOOL) -> HCURSOR {
+     HCURSOR::default()
+ }
+ 
+-unsafe extern "system" fn tx_free_text_services_notification(_: This) {}
++unsafe extern "thiscall" fn tx_free_text_services_notification(_: This) {}
+ 
+-unsafe extern "system" fn tx_get_edit_style(_: This, _: u32, out: *mut u32) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_edit_style(_: This, _: u32, out: *mut u32) -> HRESULT {
+     // SAFETY: an out value.
+     unsafe { *out = 0 };
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_window_styles(_: This, style: *mut u32, ex: *mut u32) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_window_styles(_: This, style: *mut u32, ex: *mut u32) -> HRESULT {
+     // SAFETY: out values.
+     unsafe {
+         *style = 0;
+@@ -3376,11 +3392,11 @@
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_show_drop_caret(_: This, _: BOOL, _: HDC, _: *mut RECT) -> HRESULT {
++unsafe extern "thiscall" fn tx_show_drop_caret(_: This, _: BOOL, _: HDC, _: *mut RECT) -> HRESULT {
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_destroy_caret(this: This) -> HRESULT {
++unsafe extern "thiscall" fn tx_destroy_caret(this: This) -> HRESULT {
+     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+         // SAFETY: a live host.
+         let host = unsafe { host(this) };
+@@ -3394,7 +3410,7 @@
+     S_OK
+ }
+ 
+-unsafe extern "system" fn tx_get_horz_extent(_: This, out: *mut i32) -> HRESULT {
++unsafe extern "thiscall" fn tx_get_horz_extent(_: This, out: *mut i32) -> HRESULT {
+     // SAFETY: an out value.
+     unsafe { *out = 0 };
+     S_FALSE
+diff --color -ruN a/src/shell.rs b/src/shell.rs
 --- a/src/shell.rs
 +++ b/src/shell.rs
-@@ -830,8 +830,8 @@ fn restyle(hwnd: HWND, shell: &Shell, attrs: &Attrs) {
+@@ -830,8 +830,8 @@
              && GetClientRect(hwnd, &mut client).is_ok())
          .then(|| (client.right - client.left, client.bottom - client.top))
          .filter(|&(w, h)| w > 0 && h > 0);
@@ -74,11 +675,10 @@ index df20cd2..d2c552d 100644
          if ex & WS_EX_LAYERED.0 != 0 && current.1 & WS_EX_LAYERED.0 == 0 {
              opaque_layer(hwnd);
          }
-diff --git a/src/surface.rs b/src/surface.rs
-index f57d060..acbf8b4 100644
+diff --color -ruN a/src/surface.rs b/src/surface.rs
 --- a/src/surface.rs
 +++ b/src/surface.rs
-@@ -4334,7 +4334,7 @@ mod tests {
+@@ -4334,7 +4334,7 @@
          // SAFETY: the test's own window, wrapped until it is destroyed.
          unsafe {
              WRAPPED.set(GetWindowLongPtrW(hwnd, GWLP_WNDPROC));
@@ -87,11 +687,10 @@ index f57d060..acbf8b4 100644
          }
          let fit = |height| MountItem::Command {
              id: ROOT_ID,
-diff --git a/src/tray.rs b/src/tray.rs
-index 40a128f..faae39f 100644
---- a/src/tray.rs
-+++ b/src/tray.rs
-@@ -251,7 +251,7 @@ impl Item {
+diff --color -ruN a/src/tray.rs b/src/tray.rs
+--- a/src/tray.rs	2027-01-01 15:58:14
++++ b/src/tray.rs	2027-01-01 15:58:14
+@@ -251,7 +251,7 @@
          data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
          data.uCallbackMessage = WM_NSH_TRAY;
          if crate::headless::is_enabled() {
@@ -100,7 +699,7 @@ index 40a128f..faae39f 100644
              data.dwState = NIS_HIDDEN;
              data.dwStateMask = NIS_HIDDEN;
          }
-@@ -261,9 +261,12 @@ impl Item {
+@@ -261,9 +261,12 @@
          } else {
              self.tray.tooltip.clone()
          };
@@ -114,11 +713,10 @@ index 40a128f..faae39f 100644
          let added = place(self.added.get(), |message| {
              if message == NIM_SETVERSION {
                  data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
-diff --git a/src/window.rs b/src/window.rs
-index e9a9774..b707187 100644
+diff --color -ruN a/src/window.rs b/src/window.rs
 --- a/src/window.rs
 +++ b/src/window.rs
-@@ -215,7 +215,7 @@ fn attach(hwnd: HWND) {
+@@ -215,7 +215,7 @@
      if let Some(data) = CREATING.take() {
          // SAFETY: a window of this thread and class: `WM_NCDESTROY` releases
          // the ref stored here.
@@ -127,7 +725,7 @@ index e9a9774..b707187 100644
      }
  }
  
-@@ -764,7 +764,7 @@ fn toggle_full_screen_inner(hwnd: HWND) {
+@@ -764,7 +764,7 @@
      let frame = (WS_OVERLAPPEDWINDOW.0 | WS_POPUP.0) as isize;
      // SAFETY: plain calls on a live window with local structures.
      unsafe {
@@ -136,7 +734,7 @@ index e9a9774..b707187 100644
          match data.windowed.take() {
              None => {
                  let mut placement = WINDOWPLACEMENT {
-@@ -783,7 +783,7 @@ fn toggle_full_screen_inner(hwnd: HWND) {
+@@ -783,7 +783,7 @@
                  }
                  data.windowed.set(Some(placement));
                  data.windowed_style.set(style & frame);
@@ -145,7 +743,7 @@ index e9a9774..b707187 100644
                  let r = info.rcMonitor;
                  let _ = SetWindowPos(
                      hwnd,
-@@ -801,7 +801,7 @@ fn toggle_full_screen_inner(hwnd: HWND) {
+@@ -801,7 +801,7 @@
                  SetWindowLongPtrW(
                      hwnd,
                      GWL_STYLE,
@@ -154,7 +752,7 @@ index e9a9774..b707187 100644
                  );
                  let _ = SetWindowPlacement(hwnd, &placement);
                  let _ = SetWindowPos(
-@@ -1432,8 +1432,13 @@ pub(crate) fn modifiers() -> Modifiers {
+@@ -1432,8 +1432,13 @@
  fn data(hwnd: HWND) -> Option<Rc<WindowData>> {
      use windows::Win32::{
          System::Threading::{GetCurrentProcessId, GetCurrentThreadId},
@@ -169,7 +767,7 @@ index e9a9774..b707187 100644
      let mut process = 0;
      // SAFETY: plain queries; an out value for the process id.
      let ours = unsafe {
-@@ -1441,7 +1446,7 @@ fn data(hwnd: HWND) -> Option<Rc<WindowData>> {
+@@ -1441,7 +1446,7 @@
          tid != 0
              && tid == GetCurrentThreadId()
              && process == GetCurrentProcessId()
@@ -178,7 +776,7 @@ index e9a9774..b707187 100644
      };
      if !ours {
          return None;
-@@ -5204,7 +5209,7 @@ mod tests {
+@@ -5204,7 +5209,7 @@
                  None,
                  Some(LPARAM(&raw const forged as isize)),
              );

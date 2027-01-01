@@ -45,7 +45,8 @@ for architecture in ${TARGETS:-x86_64 i686}; do
   case "$architecture" in
     x86_64) build_for x86_64 e64 --locked ;;
     i686)
-      # NSH 0.12.0 does not compile for 32-bit Windows, so a copy of its crate gets the few casts that it needs.
+      # NSH 0.12.0 is made for 64-bit Windows, so a copy of its crate gets the casts that 32-bit Windows needs, and the
+      # calling convention that its rich edit control has there.
       copy="target/patched/$crate"
       rm -rf "$copy"
       mkdir -p "$copy"

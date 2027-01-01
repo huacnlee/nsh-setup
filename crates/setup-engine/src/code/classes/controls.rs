@@ -1192,6 +1192,20 @@ pub(super) fn set(call: &mut Call<'_>, object: ObjectRef, id: Id, key: &str) -> 
         "caption" | "text" => {
             let text = call.text(last);
             set_text(call, id, &text)?;
+            // The window gets its title later, and a script that has its handle may ask it at once.
+            let has_handle = call.read_tree(|tree| {
+                matches!(
+                    tree[id].data,
+                    Data::Form {
+                        keeps_window: true,
+                        ..
+                    }
+                )
+            });
+            if has_handle {
+                let window = call.ui.change().window_of(id);
+                setup_win::control_windows::set_title(window, &text);
+            }
         }
         "color" => call.change_tree(|tree| tree[id].color = Some(tree_color(number))),
         "parentcolor" => call.change_tree(|tree| {

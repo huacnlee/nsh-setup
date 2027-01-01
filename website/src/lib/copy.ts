@@ -141,8 +141,6 @@ const en = {
   checksums: 'Checksums', allReleases: 'All releases',
 
   contribute: 'Contribute', docs: 'Design document', issues: 'Issues', license: 'MIT license',
-  footer: 'NSH Setup is a separate project, and is not made or endorsed by the authors of [Inno Setup](https://jrsoftware.org/isinfo.php).',
-  pascal: '`[Code]` is made using [RemObjects Pascal Script](https://github.com/remobjects/pascalscript).',
 };
 
 const zh: typeof en = {
@@ -228,8 +226,6 @@ const zh: typeof en = {
   checksums: '校验和', allReleases: '所有版本',
 
   contribute: '参与贡献', docs: '设计文档', issues: 'Issues', license: 'MIT 许可证',
-  footer: 'NSH Setup 是独立的项目，并非由 [Inno Setup](https://jrsoftware.org/isinfo.php) 的作者制作或认可。',
-  pascal: '`[Code]` 使用 [RemObjects Pascal Script](https://github.com/remobjects/pascalscript) 制作。',
 };
 
 export const copy: Record<Language, typeof en> = { en, 'zh-CN': zh };

@@ -37,8 +37,6 @@ for (const { path, lang, address, t } of languages) {
       await expect(get.getByRole('link', { name: t.build })).toHaveAttribute('href', `${repo}/blob/main/CONTRIBUTING.md#build`);
       await expect(page.locator(`a[href^="${releases}"]`)).toHaveCount(0);
     }
-    await expect(page.locator('footer')).toContainText('RemObjects Pascal Script');
-    await expect(page.locator('footer a[href="https://github.com/remobjects/pascalscript"]')).toBeVisible();
   });
 
   test(`${lang}: links within the page and the site lead somewhere`, async ({ page }) => {

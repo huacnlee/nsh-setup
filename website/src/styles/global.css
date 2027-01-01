@@ -165,7 +165,6 @@ tbody td:nth-child(2) { color: var(--soft); }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 40px; margin-top: var(--between); padding-block: 26px 40px; border-top: 1px solid var(--line); color: var(--soft); font-size: 13px; }
 footer ul { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--ink); }
 footer a { text-decoration: none; }
-footer p a { text-decoration: underline; text-decoration-color: var(--line); }
 footer a:hover { text-decoration: underline; }
 
 @media (max-width: 559px) {

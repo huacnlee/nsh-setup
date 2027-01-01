@@ -3,7 +3,7 @@
 import { cleanup, computed, effect, Image, keymap, signal, untracked, View, type ViewRef } from "nsh";
 import { Window, type WindowRef } from "nsh/desktop";
 import { Installer, type Form, type ViewNode } from "setup-native";
-import { type FieldRef, hasOwnControls, isListOpen, TITLE_BAR_HEIGHT, TitleBar } from "../ui";
+import { type FieldRef, hasOwnControls, isListOpen, mirrorScrollBars, TITLE_BAR_HEIGHT, TitleBar } from "../ui";
 import { fieldLetters } from "./events";
 import { Nodes, type FormContext } from "./node";
 
@@ -182,6 +182,7 @@ function Content(props: { form: Form; isMaximized: boolean }) {
   const backImage = computed(() => (props.form.backImage == null ? null : Installer.image(props.form.backImage)));
   // The buttons lie on a bar of their own, below the line above them.
   const footer = computed(() => props.form.nodes.find((node) => node.name === "Bevel")?.y ?? null);
+  if (untracked(() => props.form.isRightToLeft)) mirrorScrollBars();
   const activations = computed(() => props.form.activations);
   effect(() => {
     activations();

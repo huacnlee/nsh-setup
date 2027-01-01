@@ -72,8 +72,9 @@ const DRAWN: Record<number, { icon: IconName; tone: "foreground" | "destructive"
 /** The height of a line of Segoe UI, by the size of its letters. Windows rounds that of small ones down. */
 const LINE_HEIGHT = 1.25;
 const HEADING_LINE_HEIGHT = 4 / 3;
-/** A box for lines cuts what is higher than a line, such as the signs above the letters of Hindi. */
-const BOX_LINE_HEIGHT = 1.4;
+/** A box for lines cuts what is higher than a line, such as the signs above the letters of Hindi and Thai. */
+const TALL_LINE_HEIGHT = 1.4;
+const TALL_LETTERS = /[\u0900-\u0fff]/;
 
 function textStyle({ node, form }: NodeProps): TextStyle {
   return {
@@ -161,7 +162,7 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
   const letters = computed(() => fieldLetters(props.node));
   const style = (): TextStyle => ({
     ...textStyle(props),
-    ...(props.multiline ? { lineHeight: props.node.fontSize * BOX_LINE_HEIGHT } : {}),
+    ...(props.multiline && TALL_LETTERS.test(props.node.text) ? { lineHeight: props.node.fontSize * TALL_LINE_HEIGHT } : {}),
     // The font of the theme has no Arabic and no Hebrew letters. A field would take them from one that looks different.
     ...(props.form.isRightToLeft() && !props.node.fontFamily && token("font-sans").startsWith("Segoe UI Variable")
       ? { fontFamily: "Segoe UI" }

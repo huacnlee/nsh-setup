@@ -81,7 +81,7 @@ export function Field(props: {
         onChange={(e) => props.onChange(e.value)}
         onSelectionChange={props.onSelectionChange}
         onKeyPress={props.onKeyPress}
-        class={`size-full min-h-0 px-3 py-2 rtl:ps-5 ${props.readOnly && props.hasBorder !== false ? "rounded-(--radius-card) border-transparent bg-card text-foreground" : ""}`}
+        class={`size-full min-h-0 px-3 py-2 ${props.readOnly && props.hasBorder !== false ? "rounded-(--radius-card) border-transparent bg-card text-foreground" : ""}`}
         style={props.textStyle}
       />
     </If>

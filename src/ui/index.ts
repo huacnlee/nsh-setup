@@ -11,3 +11,4 @@ export { fast, focusRing, instant } from "./motion";
 export { ProgressBar } from "./progress";
 export { isListOpen, Select } from "./select";
 export { hasOwnControls, TITLE_BAR_HEIGHT, TitleBar } from "./title-bar";
+export { mirrorScrollBars } from "./scroll-bar";

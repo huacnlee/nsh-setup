@@ -1,10 +1,10 @@
 # Third-party notices
 
-nsh-setup is an independent project. It is not Inno Setup, and it is not made or endorsed by the authors of Inno Setup.
+NSH Setup is an independent project. It is not Inno Setup, and it is not made or endorsed by the authors of Inno Setup.
 
-Parts of nsh-setup are ported from, or contain texts taken from, the projects below. They have been altered: they are
+Parts of NSH Setup are ported from, or contain texts taken from, the projects below. They have been altered: they are
 rewritten in Rust and are not the original software. The licenses below apply to those parts, in addition to the
-license of nsh-setup.
+license of NSH Setup.
 
 ## Inno Setup
 
@@ -61,7 +61,7 @@ in `files/Languages`, whose files name their authors, and the icons and images i
 
 https://github.com/remobjects/pascalscript
 
-The `[Code]` support of nsh-setup is made using RemObjects Pascal Script, through UniPs, the version that Inno Setup
+The `[Code]` support of NSH Setup is made using RemObjects Pascal Script, through UniPs, the version that Inno Setup
 includes.
 
 ```

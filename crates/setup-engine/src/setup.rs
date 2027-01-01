@@ -47,7 +47,7 @@ use crate::{
 };
 
 /// The name of this program in logs.
-pub const TITLE: &str = "nsh-setup";
+pub const TITLE: &str = "NSH Setup";
 
 const FILE_MISSING: &str = "The file %1 is missing from the installation directory. Please correct the problem or obtain a new copy of the program.";
 const CORRUPT: &str = "The setup files are corrupted. Please obtain a new copy of the program.";

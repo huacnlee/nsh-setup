@@ -392,7 +392,7 @@ impl Console {
 
     fn banner() {
         out(&format!(
-            "Inno Setup 7 compatible Command-Line Compiler (nsh-setup {})",
+            "Inno Setup 7 compatible Command-Line Compiler (NSH Setup {})",
             env!("CARGO_PKG_VERSION")
         ));
         out("An altered version of Inno Setup, which is not made or endorsed by its authors:");
@@ -592,7 +592,7 @@ fn run() -> ExitCode {
     };
     if !console.quiet {
         out(&format!(
-            "Compiler engine version: Inno Setup {ENGINE_VERSION} (nsh-setup {})",
+            "Compiler engine version: Inno Setup {ENGINE_VERSION} (NSH Setup {})",
             env!("CARGO_PKG_VERSION")
         ));
         out("");

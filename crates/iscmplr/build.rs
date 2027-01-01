@@ -15,7 +15,7 @@ fn main() {
                 ),
                 ("FileVersion", version),
                 ("OriginalFilename", "ISCmplr.dll"),
-                ("ProductName", "nsh-setup"),
+                ("ProductName", "NSH Setup"),
                 ("ProductVersion", version),
             ],
         )

@@ -11,7 +11,7 @@ interface.
 
 ## Scope
 
-nsh-setup is a compatible replacement for Inno Setup. Existing scripts, build commands and installer command lines
+NSH Setup is a compatible replacement for Inno Setup. Existing scripts, build commands and installer command lines
 keep working when only the command is replaced. That goal decides what is accepted:
 
 - **Compatibility fixes** come first: a script, parameter or `[Code]` function that behaves differently from the

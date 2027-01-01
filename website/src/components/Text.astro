@@ -1,13 +1,13 @@
 ---
 // A text of copy.ts: `code` between backticks, and [links](https://...). The name of the project is kept on one line.
 interface Props { text: string }
-const pieces = Astro.props.text.split(/(`[^`]+`|\[[^\]]+\]\([^)]+\)|nsh-setup)/).filter(Boolean);
+const pieces = Astro.props.text.split(/(`[^`]+`|\[[^\]]+\]\([^)]+\)|NSH Setup)/).filter(Boolean);
 const parts = pieces.map((piece, i) => {
   const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(piece);
   if (link) return { text: link[1], href: link[2] };
   // A line may end after a Chinese comma, also where a slash follows.
   if (piece.startsWith('`')) return { code: piece.slice(1, -1), afterComma: pieces[i - 1]?.endsWith('、') };
-  return { text: piece, name: piece === 'nsh-setup' };
+  return { text: piece, name: piece === 'NSH Setup' };
 });
 ---
 {parts.map(({ text, href, code, afterComma, name }) =>

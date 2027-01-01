@@ -12,7 +12,6 @@ import {
   type MotionSpec,
   type TextStyle,
   type ViewRef,
-  type ViewStyle,
 } from "nsh";
 import { Installer, type ViewNode } from "setup-native";
 import {
@@ -33,6 +32,7 @@ import {
   RadioButton,
   Select,
 } from "../ui";
+import { PAGE_SLIDES } from "../ui/motion";
 import { fieldLetters, listKeys, mouse } from "./events";
 
 /** What the controls of a window share. */
@@ -49,6 +49,8 @@ export interface FormContext {
   choose: (node: ViewNode) => void;
   /** The radio button that was pressed last. */
   chosen: () => number | null;
+  /** Notes that a page opens. Returns the side it comes from, 1 for the right, or null if it is there at once. */
+  openPage: (id: number) => 1 | -1 | null;
 }
 
 interface NodeProps {
@@ -449,12 +451,12 @@ function Content(props: NodeProps) {
   }
 }
 
-/** A page fades in and rises a little as it opens. */
-const PAGE_OPENS: MotionSpec = {
-  duration: 180,
-  easing: "easeOut",
-  keyframes: { opacity: [0, 1], translateY: [6, 0] },
-};
+/** A page slides in: from the right as the user goes on, and from the left on the way back. */
+const pageOpens = (side: 1 | -1): MotionSpec => ({
+  duration: PAGE_SLIDES.duration,
+  easing: PAGE_SLIDES.easing,
+  keyframes: { opacity: [0, 1], translateX: [side * PAGE_SLIDES.distance, 0] },
+});
 
 /** What the view around a control does by itself: labels, pictures and panels are pressed as a whole. */
 function press(node: ViewNode) {
@@ -466,8 +468,8 @@ function press(node: ViewNode) {
 }
 
 function Node(props: NodeProps) {
-  const isPage = untracked(() => props.node.kind === "page");
-  const motion = isPage ? createMotion({ enter: PAGE_OPENS }) : null;
+  const side = untracked(() => (props.node.kind === "page" ? props.form.openPage(props.node.id) : null));
+  const motion = side === null ? null : createMotion({ enter: pageOpens(side) });
   const isPanel = untracked(() => props.node.kind === "panel");
   return (
     <View
@@ -482,7 +484,7 @@ function Node(props: NodeProps) {
         height: props.node.height,
         ...motion?.style,
         ...(props.node.background ? { backgroundColor: props.node.background } : {}),
-        ...(props.node.cursor ? { cursor: props.node.cursor as ViewStyle["cursor"] } : {}),
+        ...(props.node.cursor ? { cursor: props.node.cursor } : {}),
       }}
     >
       <Content {...props} />

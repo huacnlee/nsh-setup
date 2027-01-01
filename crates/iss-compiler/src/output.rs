@@ -102,7 +102,7 @@ impl Compiler<'_> {
                 None => {
                     self.at_directive(directive);
                     return Err(format!(
-                        "\"{directive}\" names a VCL style file, which nsh-setup does not support. Use a theme in a \
+                        "\"{directive}\" names a VCL style file, which NSH Setup does not support. Use a theme in a \
                          .json file, or a style that is built in, such as \"builtin:slate\""
                     )
                     .into());
@@ -232,7 +232,7 @@ impl Compiler<'_> {
         let info = &self.settings.version_info;
         let copyright = info.copyright.replace("(C)", "\u{a9}");
         let mut strings = vec![
-            ("Comments", "This installation was built with nsh-setup."),
+            ("Comments", "This installation was built with NSH Setup."),
             ("CompanyName", info.company.as_str()),
         ];
         match program_version {

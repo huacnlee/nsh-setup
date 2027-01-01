@@ -5,7 +5,7 @@ import type { Language } from '../lib/copy';
 interface Props { language: Language; code: string; label: string; id: string; script?: boolean; wrap?: boolean }
 const { language, code, label, id, script = false, wrap = false } = Astro.props;
 ---
-<div class="pane code">
+<div class="code">
   <div class="pane-bar"><span id={`${id}-label`}>{label}</span><Copy {language} of={id} what={label} /></div>
   <pre class:list={{ wrap }} id={id} tabindex="0" role="region" aria-labelledby={`${id}-label`}><code>{script
     ? code.split('\n').map((line, i) => <>{i > 0 && '\n'}{line.startsWith('[') ? <b>{line}</b> : line}</>)

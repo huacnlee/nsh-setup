@@ -1635,7 +1635,7 @@ impl Cx<'_> {
     pub(crate) fn show_about(&mut self) {
         let messages = self.messages.clone();
         let mut text = [
-            concat!("nsh-setup version ", env!("CARGO_PKG_VERSION")),
+            concat!("NSH Setup version ", env!("CARGO_PKG_VERSION")),
             "",
             "Based on Inno Setup",
             "Copyright \u{a9} 1997-2026 Jordan Russell",

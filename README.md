@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>nsh-setup</h1>
+<h1>NSH Setup</h1>
 
 <p><strong>Modern Windows installers from your Inno Setup script.</strong></p>
 
@@ -19,12 +19,12 @@
 
 </div>
 
-nsh-setup builds Windows installers from the scripts of [Inno Setup](https://jrsoftware.org/isinfo.php). Keep your
+NSH Setup builds Windows installers from the scripts of [Inno Setup](https://jrsoftware.org/isinfo.php). Keep your
 `.iss` file and your build command, and replace only the compiler. The wizard asks the same questions in the same order,
 with windows drawn by [Native Shell](https://nsh.dev).
 
 > [!WARNING]
-> nsh-setup is new. On real Windows, only a small installer has been tested so far, the rest in Wine. Try your installer
+> NSH Setup is new. On real Windows, only a small installer has been tested so far, the rest in Wine. Try your installer
 > on the versions of Windows that you support before you ship it.
 
 ## Install
@@ -51,7 +51,7 @@ export PATH="$HOME/nsh-setup:$PATH"
 
 ## Switch from Inno Setup
 
-Run `ISCC` of nsh-setup in place of that of Inno Setup. Your script and your parameters stay the same:
+Run `ISCC` of NSH Setup in place of that of Inno Setup. Your script and your parameters stay the same:
 
 ```bat
 ISCC /Odist /DMyAppVersion=1.2.0 my-app.iss
@@ -119,7 +119,7 @@ WizardStyle=modern dynamic
 WizardStyleFile=theme.json
 ```
 
-The installer and the uninstaller both use it. `Themes/default.json` of nsh-setup lists every token with its default,
+The installer and the uninstaller both use it. `Themes/default.json` of NSH Setup lists every token with its default,
 and the [gallery of nsh-ui](https://ui.nsh.dev) shows what they do. The compiler refuses a value that it cannot read. If the
 same script also has to compile with Inno Setup, which takes only `.vsf` files there, put the line between
 `#if FileExists(CompilerPath + "Themes\default.json")` and `#endif`.
@@ -137,11 +137,11 @@ the icon of your app, stands above the heading. A tall one stands at the left.
 - **Your own style.** A `theme.json` gives the wizard your colors, corners and font.
 - **Silent installs.** `/SILENT`, `/VERYSILENT`, `/TASKS`, `/LOADINF` and the other parameters are the same.
 - **Any build machine.** The compiler runs on Windows, Linux and macOS, without Wine.
-- **No surprises.** What nsh-setup cannot do is an error that names it. It never skips a part of your script silently.
+- **No surprises.** What NSH Setup cannot do is an error that names it. It never skips a part of your script silently.
 
 ## Package a Native Shell app
 
-`nsh package` uses the `ISCC` that it finds on your `PATH`. With that of nsh-setup there, one command makes the
+`nsh package` uses the `ISCC` that it finds on your `PATH`. With that of NSH Setup there, one command makes the
 installer of your app:
 
 ```sh
@@ -150,7 +150,7 @@ nsh package --target windows
 
 ## Differences from Inno Setup
 
-| | Inno Setup | nsh-setup |
+| | Inno Setup | NSH Setup |
 |---|---|---|
 | Build on | Windows | Windows, Linux and macOS |
 | Installers run on | 32-bit and 64-bit Windows | 64-bit Windows |
@@ -159,7 +159,7 @@ nsh package --target windows
 | Custom styles | `.vsf` files | `theme.json` |
 | Size of a small installer | 2.3 MB | 5 MB |
 
-A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. nsh-setup makes a 64-bit one
+A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. NSH Setup makes a 64-bit one
 and warns you.
 
 The [design document](docs/design.md#differences-from-the-original) lists the smaller differences. If your script
@@ -168,13 +168,13 @@ the script.
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and change nsh-setup.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and change NSH Setup.
 
 ## License
 
 [MIT](LICENSE), except for parts from other projects, whose licenses are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-nsh-setup is a separate project, and is not made or endorsed by the authors of Inno Setup. Parts of it are ported from
+NSH Setup is a separate project, and is not made or endorsed by the authors of Inno Setup. Parts of it are ported from
 Inno Setup, Copyright (C) 1997-2026 Jordan Russell, portions Copyright (C) 2000-2026 Martijn Laan, and altered. `[Code]`
 is made using RemObjects Pascal Script, which can be found at <https://github.com/remobjects/pascalscript>.

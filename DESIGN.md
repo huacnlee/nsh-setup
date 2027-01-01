@@ -1,4 +1,4 @@
-# The look of nsh-setup
+# The look of NSH Setup
 
 The windows of an installer keep their layout: scripts know each control by its name and its coordinates, and users
 know where each thing is. So this app draws controls where the installer puts them. What is new is the look, the
@@ -12,7 +12,8 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 ## Principles
 
 - The look is that of [Nex](https://github.com/huacnlee/nex): a cool gray ground, cards without borders, quiet buttons,
-  and one blue for the default button, marks, progress and selected rows. Every color has the value that Nex has for it.
+  and no color but those that warn. The default button, marks and progress are black, and white where the window is dark.
+  Selected rows are gray. Each gray has the value that Nex has for it.
 - The first and the last page are like the onboarding of Nex: a picture, a heading and a text below each other, in the
   middle. A tall `WizardImageFile` of the author stands at the left, as in Inno Setup.
 - One thing stands out in each window: its default button.
@@ -31,7 +32,7 @@ Targets: Windows 10 and later, in light and dark. macOS shows the preview only.
 
 ## Tokens
 
-`theme.json` has the base colors of nsh-ui with the values of Nex, a few of its component tokens, and these:
+`theme.json` has the base colors of nsh-ui, with the grays of Nex, a few of its component tokens, and these:
 
 | Token | Use |
 | --- | --- |
@@ -58,7 +59,7 @@ All ease out. With reduced motion, only colors change over time.
 
 | Change | Motion | Tool |
 | --- | --- | --- |
-| A page opens | Fades in and rises 6 pt, `fast` | `createMotion` on the page |
+| A page opens | Slides in by 40 pt and fades in, from the right with Next and from the left with Back, in 160 ms, most of it in the first frames. The first page is there at once | `createMotion` on the page |
 | Buttons, boxes, fields, choices and the progress change | Those of nsh-ui | Its controls |
 | A folder opens | Its arrow turns by 90 degrees, `fast` | `transition-transform` |
 | A list opens | Fades in and moves down 4 pt, `instant` | `popupStartingClass` |

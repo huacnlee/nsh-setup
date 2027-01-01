@@ -55,7 +55,7 @@ for package in sorted((packages[id] for id in linked), key=lambda package: (pack
         texts.setdefault(text, []).append(name)
 
 line = "=" * 80
-parts = ["The programs of nsh-setup contain these Rust crates:\n", "\n".join(crates)]
+parts = ["The programs of NSH Setup contain these Rust crates:\n", "\n".join(crates)]
 if missing:
     parts.append("\nThese come without a file. The licenses named above apply:\n\n" + "\n".join(missing))
 for text, names in texts.items():

@@ -1,4 +1,4 @@
-# Packages nsh-setup for Windows, Linux and macOS, and tries it on Windows. A tag `vX.Y.Z` publishes the packages as one
+# Packages NSH Setup for Windows, Linux and macOS, and tries it on Windows. A tag `vX.Y.Z` publishes the packages as one
 # GitHub release. A push to main, a pull request, or running it by hand only builds them (workflow artifacts).
 #
 # The archives carry no version, so `releases/latest/download/<archive>` always resolves:
@@ -170,5 +170,5 @@ jobs:
           args=()
           # A version such as 1.0.0-beta.1 is no latest release.
           [[ "$GITHUB_REF_NAME" != *-* ]] || args+=(--prerelease)
-          gh release create "$GITHUB_REF_NAME" ./* --verify-tag --title "nsh-setup ${GITHUB_REF_NAME#v}" \
+          gh release create "$GITHUB_REF_NAME" ./* --verify-tag --title "NSH Setup ${GITHUB_REF_NAME#v}" \
             --generate-notes "${args[@]}"

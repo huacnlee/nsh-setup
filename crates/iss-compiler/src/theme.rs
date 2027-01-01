@@ -128,7 +128,7 @@ mod tests {
 
         // The other appearance keeps the default.
         let theme: Value = serde_json::from_str(&short).unwrap();
-        assert_eq!(theme["cssVars"]["dark"]["primary"], "#2f81f7");
+        assert_eq!(theme["cssVars"]["dark"]["primary"], "#e6edf3");
 
         let error = read(r#"{"primary":"no color"}"#).unwrap_err();
         assert_eq!(error, r#""primary" cannot be "no color""#);

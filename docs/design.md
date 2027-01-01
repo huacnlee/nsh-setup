@@ -1,4 +1,4 @@
-# nsh-setup design
+# NSH Setup design
 
 ## Goal
 
@@ -193,13 +193,13 @@ ext/setup-native/  the bridge
 
 ### The compiler and its DLL
 
-- The banner, the title and the version of the compiler name nsh-setup, and `--version` prints `7.2.0`. `Ver` is
+- The banner, the title and the version of the compiler name NSH Setup, and `--version` prints `7.2.0`. `Ver` is
   `0x07020001`, from the source that we follow, while 7.2.0-preview-1 has `0x07020000`. The constants `mrAll`,
   `mrNoToAll` and `mrYesToAll`, and the error for an empty `{code:}`, are those of that source too.
 - The log has the size of the resulting EXE, as in that source, and no `Verification successful` for the programs of
   the compiler, whose signatures we do not check.
 - `ArchiveExtraction=basic` reads 7-Zip archives in Rust. The other values need the original's `is7z.dll`, `is7zxa.dll`
-  or `is7zxr.dll` in the compiler's directory. nsh-setup does not come with these files, which contain LGPL code.
+  or `is7zxr.dll` in the compiler's directory. NSH Setup does not come with these files, which contain LGPL code.
 - The log shows source files without the `\\?\` in front of their paths.
 - `ISCmplr.dll` has the exports, structures and results of the original, but the debug information for the editor is
   empty. The original `ISCC.exe` and editor only load a DLL that is signed by its authors, so they refuse ours.

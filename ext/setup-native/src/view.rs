@@ -291,7 +291,7 @@ pub struct ViewNode {
     /// Whether a progress bar only shows that there is work.
     pub is_marquee: bool,
     /// The mouse pointer above it, by its name in CSS, where a script chose one.
-    pub cursor: Option<String>,
+    pub cursor: Option<Cursor>,
     /// Where its text starts.
     pub alignment: Side,
     /// The case of what is typed.
@@ -471,28 +471,72 @@ fn count(count: usize) -> u32 {
     u32::try_from(count).unwrap_or(u32::MAX)
 }
 
-/// The name of a mouse pointer in CSS, from its number in Delphi.
-fn cursor(number: i32) -> Option<&'static str> {
+/// A mouse pointer, by its name in CSS.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, PropEnum)]
+#[allow(missing_docs, reason = "the names say it")]
+pub enum Cursor {
+    #[prop(rename = "col-resize")]
+    ColResize,
+    #[prop(rename = "copy")]
+    Copy,
+    #[prop(rename = "crosshair")]
+    Crosshair,
+    #[prop(rename = "default")]
+    Default,
+    #[prop(rename = "ew-resize")]
+    EwResize,
+    #[prop(rename = "grabbing")]
+    Grabbing,
+    #[prop(rename = "help")]
+    Help,
+    #[prop(rename = "move")]
+    Move,
+    #[prop(rename = "n-resize")]
+    NResize,
+    #[prop(rename = "nesw-resize")]
+    NeswResize,
+    #[prop(rename = "none")]
+    None,
+    #[prop(rename = "not-allowed")]
+    NotAllowed,
+    #[prop(rename = "ns-resize")]
+    NsResize,
+    #[prop(rename = "nwse-resize")]
+    NwseResize,
+    #[prop(rename = "pointer")]
+    Pointer,
+    #[prop(rename = "progress")]
+    Progress,
+    #[prop(rename = "row-resize")]
+    RowResize,
+    #[prop(rename = "text")]
+    Text,
+    #[prop(rename = "wait")]
+    Wait,
+}
+
+/// A mouse pointer, from its number in Delphi.
+fn cursor(number: i32) -> Option<Cursor> {
     Some(match number {
-        -1 => "none",
-        -2 => "default",
-        -3 => "crosshair",
-        -4 => "text",
-        -6 => "nesw-resize",
-        -7 => "ns-resize",
-        -8 => "nwse-resize",
-        -9 => "ew-resize",
-        -10 => "n-resize",
-        -11 => "wait",
-        -12 => "grabbing",
-        -13 | -18 => "not-allowed",
-        -14 => "row-resize",
-        -15 => "col-resize",
-        -16 => "copy",
-        -19 => "progress",
-        -20 => "help",
-        -21 => "pointer",
-        -5 | -22 => "move",
+        -1 => Cursor::None,
+        -2 => Cursor::Default,
+        -3 => Cursor::Crosshair,
+        -4 => Cursor::Text,
+        -6 => Cursor::NeswResize,
+        -7 => Cursor::NsResize,
+        -8 => Cursor::NwseResize,
+        -9 => Cursor::EwResize,
+        -10 => Cursor::NResize,
+        -11 => Cursor::Wait,
+        -12 => Cursor::Grabbing,
+        -13 | -18 => Cursor::NotAllowed,
+        -14 => Cursor::RowResize,
+        -15 => Cursor::ColResize,
+        -16 => Cursor::Copy,
+        -19 => Cursor::Progress,
+        -20 => Cursor::Help,
+        -21 => Cursor::Pointer,
+        -5 | -22 => Cursor::Move,
         _ => return None,
     })
 }
@@ -590,7 +634,7 @@ impl ViewNode {
             is_error: false,
             is_paused: false,
             is_marquee: false,
-            cursor: cursor(control.look.cursor).map(str::to_owned),
+            cursor: cursor(control.look.cursor),
             alignment: match control.look.alignment {
                 Alignment::Left => Side::Left,
                 Alignment::Right => Side::Right,

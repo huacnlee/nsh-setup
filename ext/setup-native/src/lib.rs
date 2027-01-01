@@ -1,4 +1,4 @@
-//! What the TSX of nsh-setup imports from Rust: the windows of the installer as they are now, and
+//! What the TSX of NSH Setup imports from Rust: the windows of the installer as they are now, and
 //! what the user does in them.
 //!
 //! The installer runs on a thread of its own. It sends its windows with [`Remote`], and waits

@@ -23,7 +23,7 @@ use crate::{
 /// The title does not claim to be the original. The version is the one that scripts and callers can rely on.
 static VERSION: VersionInfo = VersionInfo {
     title: concat!(
-        "nsh-setup ",
+        "NSH Setup ",
         env!("CARGO_PKG_VERSION"),
         ", compatible with Inno Setup\0"
     )

@@ -17,6 +17,26 @@ function press(node: ViewNode | undefined) {
 /** The kinds that leave the arrow keys to the window. */
 const LEAVES_ARROWS = new Set<ViewNode["kind"]>(["button", "pictureButton", "checkBox"]);
 
+/** Knows from which side each page comes: a page that the user has been on before is a step back. */
+function pageTurns(): FormContext["openPage"] {
+  const trail: number[] = [];
+  let isTurning = false;
+  return (id) => {
+    const isFirst = trail.length === 0;
+    const before = trail.indexOf(id);
+    if (before >= 0) trail.length = before;
+    trail.push(id);
+    // A page that opens inside one that slides moves with it.
+    if (isTurning) return null;
+    isTurning = true;
+    queueMicrotask(() => {
+      isTurning = false;
+    });
+    if (isFirst) return null;
+    return before >= 0 ? -1 : 1;
+  };
+}
+
 /** The kinds that never have the keyboard. */
 const NEVER_FOCUSED = new Set<ViewNode["kind"]>(["panel", "page", "label", "image", "progress", "line"]);
 
@@ -149,6 +169,7 @@ function Content(props: { form: Form; isMaximized: boolean }) {
     submit,
     choose,
     chosen: () => chosen(),
+    openPage: pageTurns(),
     onFocus: (id) => {
       if (untracked(() => focused()) === id) return;
       focused.set(id);

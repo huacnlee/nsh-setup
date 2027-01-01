@@ -26,3 +26,6 @@ rustc-ice-*.txt
 # What nsh makes
 .nsh/
 out/
+
+# What macOS makes
+.DS_Store

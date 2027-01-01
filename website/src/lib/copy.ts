@@ -60,17 +60,18 @@ export const theme = `{
 // In texts, `code` is between backticks.
 const en = {
   title: 'Modern Windows installers from your Inno Setup script',
-  description: 'nsh-setup builds Windows installers from Inno Setup scripts, on Windows, Linux and macOS. Keep your .iss file and your build command, and replace only the compiler.',
-  skip: 'Skip to content', nav: 'On this page', site: 'Site', language: 'Language', theme: 'Dark mode', home: 'nsh-setup home',
+  description: 'NSH Setup builds Windows installers from Inno Setup scripts, on Windows, Linux and macOS. Keep your .iss file and your build command, and replace only the compiler.',
+  skip: 'Skip to content', nav: 'On this page', site: 'Site', language: 'Language', theme: 'Dark mode', home: 'NSH Setup home',
   copy: 'Copy', copied: 'Copied', copyFailed: 'Could not copy. Select the text instead.',
 
   headline: ['Keep your Inno Setup script.', 'Replace the compiler.'],
-  lead: 'nsh-setup builds Windows installers from the `.iss` file you already have. The wizard asks the same questions in the same order, in new windows that can have the style of your app.',
-  warning: released ? 'nsh-setup is new.' : 'Not ready for your users yet.',
-  warningUnreleased: 'nsh-setup is in development and has no release. On real Windows, only a small installer has been tested so far, the rest in Wine.',
+  lead: 'NSH Setup builds Windows installers from the `.iss` file you already have. The wizard asks the same questions in the same order, in new windows that can have the style of your app.',
+  warning: released ? 'NSH Setup is new.' : 'Not ready for your users yet.',
+  warningUnreleased: 'NSH Setup is in development and has no release. On real Windows, only a small installer has been tested so far, the rest in Wine.',
   warningReleased: 'On real Windows, only a small installer has been tested so far, the rest in Wine. Try your installer on the versions of Windows that you support before you ship it.',
-  before: 'With Inno Setup', after: 'With nsh-setup', same: 'The same parameters and the same script', swapLabel: 'the command with nsh-setup',
-  build: 'Build from source', download: 'Download', github: 'View on GitHub',
+  statement: 'The pages, the keys and the `[Code]` of your script work as they did.', statementMore: 'What changes is the program that compiles it, and how the windows look.',
+  before: 'With Inno Setup', after: 'With NSH Setup', same: 'The same parameters and the same script', swapLabel: 'the command with NSH Setup',
+  build: 'Build from source', download: 'Download', github: 'GitHub', systems: 'For Windows, Linux and macOS',
 
   wizardNav: 'The wizard',
   wizardTitle: 'The wizard your users know, drawn anew',
@@ -115,13 +116,13 @@ const en = {
 
   nshNav: 'Native Shell apps',
   nshTitle: 'Package a Native Shell app',
-  nshBody: '`nsh package` uses the `ISCC` that it finds on your `PATH`. With that of nsh-setup there, one command makes the installer of your app.',
+  nshBody: '`nsh package` uses the `ISCC` that it finds on your `PATH`. With that of NSH Setup there, one command makes the installer of your app.',
   nshLabel: 'Package the app',
 
   differencesNav: 'Differences',
   differencesTitle: 'Differences from Inno Setup',
-  differencesBody: 'What nsh-setup cannot do is an error that names it. It does not skip a part of your script silently.',
-  differencesHead: ['Subject', 'Inno Setup', 'nsh-setup'],
+  differencesBody: 'What NSH Setup cannot do is an error that names it. It does not skip a part of your script silently.',
+  differencesHead: ['Subject', 'Inno Setup', 'NSH Setup'],
   differences: [
     ['Build on', 'Windows', 'Windows, Linux and macOS'],
     ['Installers run on', '32-bit and 64-bit Windows', '64-bit Windows'],
@@ -130,33 +131,34 @@ const en = {
     ['Custom styles', '`.vsf` files', '`theme.json`'],
     ['Size of a small installer', '2.3 MB', '5 MB'],
   ],
-  differencesArchitecture: 'A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. nsh-setup makes a 64-bit one and warns you.',
+  differencesArchitecture: 'A script that does not set `SetupArchitecture` gets a 32-bit Setup program from Inno Setup. NSH Setup makes a 64-bit one and warns you.',
   differencesMore: `The [design document](${repo}/blob/main/docs/design.md#differences-from-the-original) lists the smaller differences. If your script behaves in another way than with Inno Setup, please [open an issue](${repo}/issues) with the script.`,
 
-  getNav: 'Get nsh-setup',
-  getTitle: 'Get nsh-setup',
-  sourceBody: 'There is no download yet. To try nsh-setup today, build it from source. You need Rust, the `nsh` command and, on Linux and macOS, `cargo-xwin`.',
+  getNav: 'Get NSH Setup',
+  getTitle: 'Get NSH Setup',
+  sourceBody: 'There is no download yet. To try NSH Setup today, build it from source. You need Rust, the `nsh` command and, on Linux and macOS, `cargo-xwin`.',
   downloadBody: 'Unpack the archive, keep its files together, and put its directory on your `PATH`, or call its `ISCC` by its path. The programs are not signed.',
   checksums: 'Checksums', allReleases: 'All releases',
 
   contribute: 'Contribute', docs: 'Design document', issues: 'Issues', license: 'MIT license',
-  footer: 'nsh-setup is a separate project, and is not made or endorsed by the authors of [Inno Setup](https://jrsoftware.org/isinfo.php).',
+  footer: 'NSH Setup is a separate project, and is not made or endorsed by the authors of [Inno Setup](https://jrsoftware.org/isinfo.php).',
   pascal: '`[Code]` is made using [RemObjects Pascal Script](https://github.com/remobjects/pascalscript).',
 };
 
 const zh: typeof en = {
   title: '用你的 Inno Setup 脚本制作现代的 Windows 安装程序',
-  description: 'nsh-setup 用 Inno Setup 脚本制作 Windows 安装程序，可在 Windows、Linux 和 macOS 上编译。.iss 文件和编译命令都不用改，只换编译器。',
-  skip: '跳到正文', nav: '本页内容', site: '站点', language: '语言', theme: '深色模式', home: 'nsh-setup 首页',
+  description: 'NSH Setup 用 Inno Setup 脚本制作 Windows 安装程序，可在 Windows、Linux 和 macOS 上编译。.iss 文件和编译命令都不用改，只换编译器。',
+  skip: '跳到正文', nav: '本页内容', site: '站点', language: '语言', theme: '深色模式', home: 'NSH Setup 首页',
   copy: '复制', copied: '已复制', copyFailed: '复制失败，请手动选中文字。',
 
   headline: ['保留 Inno Setup 脚本，', '只换编译器。'],
-  lead: 'nsh-setup 直接用你现有的 `.iss` 文件制作 Windows 安装程序。向导的问题和顺序都不变，窗口是全新的，还可以换上你的应用的风格。',
-  warning: released ? 'nsh-setup 还很新。' : '目前还不能交付给你的用户。',
-  warningUnreleased: 'nsh-setup 仍在开发，尚未发布版本。真实的 Windows 上目前只测过一个小型安装程序，其余在 Wine 中测试。',
+  lead: 'NSH Setup 直接用你现有的 `.iss` 文件制作 Windows 安装程序。向导的问题和顺序都不变，窗口是全新的，还可以换上你的应用的风格。',
+  warning: released ? 'NSH Setup 还很新。' : '目前还不能交付给你的用户。',
+  warningUnreleased: 'NSH Setup 仍在开发，尚未发布版本。真实的 Windows 上目前只测过一个小型安装程序，其余在 Wine 中测试。',
   warningReleased: '真实 Windows 上目前只测过一个小型安装程序，其余在 Wine 中测试；交付前请在你支持的 Windows 版本上试一遍。',
-  before: '使用 Inno Setup', after: '使用 nsh-setup', same: '参数和脚本都不变', swapLabel: '使用 nsh-setup 的命令',
-  build: '从源码构建', download: '下载', github: '在 GitHub 上查看',
+  statement: '页面、按键和脚本里的 `[Code]` 都和以前一样。', statementMore: '变的是编译它的程序，以及窗口的样子。',
+  before: '使用 Inno Setup', after: '使用 NSH Setup', same: '参数和脚本都不变', swapLabel: '使用 NSH Setup 的命令',
+  build: '从源码构建', download: '下载', github: 'GitHub', systems: '支持 Windows、Linux 和 macOS',
 
   wizardNav: '安装向导',
   wizardTitle: '用户熟悉的向导，重新绘制的窗口',
@@ -201,13 +203,13 @@ const zh: typeof en = {
 
   nshNav: 'Native Shell 应用',
   nshTitle: '打包 Native Shell 应用',
-  nshBody: '`nsh package` 使用 `PATH` 中的 `ISCC`。把 nsh-setup 的 `ISCC` 放进 `PATH`，一条命令就能生成应用的安装程序。',
+  nshBody: '`nsh package` 使用 `PATH` 中的 `ISCC`。把 NSH Setup 的 `ISCC` 放进 `PATH`，一条命令就能生成应用的安装程序。',
   nshLabel: '打包应用',
 
   differencesNav: '差异',
   differencesTitle: '与 Inno Setup 的差异',
-  differencesBody: 'nsh-setup 做不到的功能会报错，并指出是哪一项，不会悄悄跳过脚本的内容。',
-  differencesHead: ['项目', 'Inno Setup', 'nsh-setup'],
+  differencesBody: 'NSH Setup 做不到的功能会报错，并指出是哪一项，不会悄悄跳过脚本的内容。',
+  differencesHead: ['项目', 'Inno Setup', 'NSH Setup'],
   differences: [
     ['编译环境', 'Windows', 'Windows、Linux 和 macOS'],
     ['安装程序可运行于', '32 位和 64 位 Windows', '64 位 Windows'],
@@ -216,17 +218,17 @@ const zh: typeof en = {
     ['自定义样式', '`.vsf` 文件', '`theme.json`'],
     ['小型安装程序的大小', '2.3 MB', '5 MB'],
   ],
-  differencesArchitecture: '脚本没有设置 `SetupArchitecture` 时，Inno Setup 会生成 32 位的 Setup 程序，nsh-setup 则生成 64 位的，并给出警告。',
+  differencesArchitecture: '脚本没有设置 `SetupArchitecture` 时，Inno Setup 会生成 32 位的 Setup 程序，NSH Setup 则生成 64 位的，并给出警告。',
   differencesMore: `较小的差异见[设计文档](${repo}/blob/main/docs/design.md#differences-from-the-original)（英文）。如果你的脚本表现与 Inno Setup 不同，请附上脚本[提交 issue](${repo}/issues)。`,
 
-  getNav: '获取 nsh-setup',
-  getTitle: '获取 nsh-setup',
+  getNav: '获取 NSH Setup',
+  getTitle: '获取 NSH Setup',
   sourceBody: '目前还没有可下载的版本。想现在试用，可以从源码构建。你需要 Rust、`nsh` 命令，在 Linux 和 macOS 上还需要 `cargo-xwin`。',
   downloadBody: '解压后保持文件在同一目录，把该目录加入 `PATH`，或用完整路径调用其中的 `ISCC`。这些程序没有签名。',
   checksums: '校验和', allReleases: '所有版本',
 
   contribute: '参与贡献', docs: '设计文档', issues: 'Issues', license: 'MIT 许可证',
-  footer: 'nsh-setup 是独立的项目，并非由 [Inno Setup](https://jrsoftware.org/isinfo.php) 的作者制作或认可。',
+  footer: 'NSH Setup 是独立的项目，并非由 [Inno Setup](https://jrsoftware.org/isinfo.php) 的作者制作或认可。',
   pascal: '`[Code]` 使用 [RemObjects Pascal Script](https://github.com/remobjects/pascalscript) 制作。',
 };
 

@@ -1,4 +1,4 @@
-// Copyright (C) 2026 the nsh-setup authors.
+// Copyright (C) 2026 the NSH Setup authors.
 
 //! The keys that go to the windows of a thread, whatever then uses them, and the item that we add to their menus.
 

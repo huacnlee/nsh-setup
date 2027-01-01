@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the logo: two equal parts that hold each other, and so an S.
+"""Draws the logo: three blocks in place, and the last one on its way.
 
 Writes the icons of installers, the default pictures of the wizard, and the icons of the website. Needs rsvg-convert and
 ImageMagick. The files are in the repository, so that a build needs neither.
@@ -25,17 +25,23 @@ PICTURES = {
 }
 SIZES = [256, 64, 48, 40, 32, 24, 20, 16]
 RT_ICON, RT_GROUP_ICON, ENGLISH = 3, 14, 1033
-PART = "M164 68H102a30 30 0 0 0 0 60"
+# Left, top and turn of each block.
+BLOCKS = [(54, 54, 0), (54, 126, 0), (126, 126, 0), (136, 44, 14)]
+BLOCK, CORNER = 60, 15
 
 
 def svg(colors, size=256):
-    # Small icons have less room around the letter.
-    scale = 1.3 if size <= 24 else 1.14 if size <= 48 else 1
+    # Small icons have less room around the blocks.
+    scale = 1.25 if size <= 24 else 1.12 if size <= 48 else 1
     tile, edge = colors
+    blocks = "".join(
+        f'<rect x="{x}" y="{y}" width="{BLOCK}" height="{BLOCK}" rx="{CORNER}"'
+        + (f' transform="rotate({turn} {x + BLOCK // 2} {y + BLOCK // 2})"/>' if turn else "/>")
+        for x, y, turn in BLOCKS
+    )
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
 <rect x="2" y="2" width="236" height="236" rx="54" fill="{tile}" stroke="{edge}" stroke-width="4"/>
-<g transform="translate(120 120) scale({scale}) translate(-120 -120)" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round">
-<path d="{PART}"/><path transform="rotate(180 120 120)" d="{PART}"/></g></svg>
+<g transform="translate(120 120) scale({scale}) translate(-124 -116)" fill="#fff">{blocks}</g></svg>
 """.encode()
 
 

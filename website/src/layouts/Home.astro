@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
-import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
-import martian from '@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2?url';
+import geist from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import geistMono from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url';
 import { Image } from 'astro:assets';
 import Code from '../components/Code.astro';
 import Copy from '../components/Copy.astro';
@@ -10,7 +10,6 @@ import Parameters from '../components/Parameters.astro';
 import Text from '../components/Text.astro';
 import Theme from '../components/Theme.astro';
 import welcomeLight from '../assets/welcome-light.webp';
-import welcomeDark from '../assets/welcome-dark.webp';
 import componentsLight from '../assets/components-light.webp';
 import componentsDark from '../assets/components-dark.webp';
 import { checksums, ci, compile, compilers, copy, downloads, nshPackage, released, releases, repo, script, silent, type Language } from '../lib/copy';
@@ -23,31 +22,25 @@ const absolute = (path: string) => new URL(asset(path), Astro.site);
 const home = language === 'en' ? '' : 'zh-CN/';
 const file = (path: string) => `${repo}/blob/main/${path}`;
 const buildGuide = file('CONTRIBUTING.md#build');
-const sections = [
-  ['wizard', t.wizardNav], ['style', t.styleNav], ['switch', t.switchNav], ['first', t.firstNav], ['machines', t.machinesNav],
-  ['native-shell', t.nshNav], ['differences', t.differencesNav], ['get', t.getNav],
-];
-const modes = [
-  { name: t.light, pictures: [[welcomeLight, t.welcomeAlt], [componentsLight, t.componentsAlt]] as const },
-  { name: t.dark, pictures: [[welcomeDark, t.welcomeAlt], [componentsDark, t.componentsAlt]] as const },
-];
+const sections = [['wizard', t.wizardNav], ['style', t.styleNav], ['differences', t.differencesNav], ['get', t.download]];
+const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 640px, 88vw' };
 ---
 <!doctype html>
 <html lang={language} data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>nsh-setup: {t.title}</title>
+    <title>NSH Setup: {t.title}</title>
     <meta name="description" content={t.description} />
-    <meta name="theme-color" content="#f6f7f9" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="canonical" href={absolute(home)} />
     <link rel="alternate" hreflang="en" href={absolute('')} />
     <link rel="alternate" hreflang="zh-CN" href={absolute('zh-CN/')} />
     <link rel="alternate" hreflang="x-default" href={absolute('')} />
-    {[archivo, martian].map(font => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
+    {[geist, geistMono].map(font => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
     <link rel="icon" type="image/svg+xml" href={asset('icon.svg')} />
     <link rel="apple-touch-icon" href={asset('icon.png')} />
-    <meta property="og:title" content={`nsh-setup: ${t.title}`} />
+    <meta property="og:title" content={`NSH Setup: ${t.title}`} />
     <meta property="og:description" content={t.description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={absolute(home)} />
@@ -62,8 +55,8 @@ const modes = [
   <body>
     <a class="skip" href="#main">{t.skip}</a>
 
-    <header class="panel">
-      <a class="brand" href={asset(home)} aria-label={t.home}><Mark /><span>nsh-setup</span></a>
+    <header class="bar">
+      <a class="brand" href={asset(home)} aria-label={t.home}><Mark /><span>NSH Setup</span></a>
       <nav class="sections" aria-label={t.nav}>
         <ul>{sections.map(([id, name]) => <li><a href={`#${id}`}>{name}</a></li>)}</ul>
       </nav>
@@ -76,117 +69,108 @@ const modes = [
       </div>
     </header>
 
-    <div class="window">
-      <main id="main" tabindex="-1">
-        <div class="hero">
-          <h1>{t.headline.map((part, i) => <>{i > 0 && language === 'en' && ' '}<span>{part}</span></>)}</h1>
-          <p class="lead"><Text text={t.lead} /></p>
-
-          <div class="pane swap">
-            <dl>
-              <div class="old"><dt>{t.before}</dt><dd><code><span class="program">{compilers.inno}</span> <Parameters /></code></dd></div>
-              <div class="new"><dt>{t.after}</dt><dd><code id="swap"><span class="program">{compilers.nsh}</span> <Parameters /></code></dd></div>
-            </dl>
-            <div class="swap-foot"><p>{t.same}</p><Copy {language} of="swap" what={t.swapLabel} /></div>
-          </div>
-
-          <p class="warning" role="note">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 1.8 20.5h20.4Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M12 9.5v5m0 2.6v.4" stroke="var(--page)" stroke-width="2.2" stroke-linecap="round" /></svg>
-            <span><strong>{t.warning}</strong> <Text text={released ? t.warningReleased : t.warningUnreleased} /></span>
-          </p>
-        </div>
-
+    <main id="main" tabindex="-1">
+      <div class="tile hero">
+        <Mark />
+        <h1>{t.headline.map((part, i) => <>{i > 0 && language === 'en' && ' '}<span>{part}</span></>)}</h1>
         <div class="buttons">
-          {released ? <a class="button primary" href="#get">{t.download}</a> : <a class="button primary" href={buildGuide}>{t.build}</a>}
+          {released ? (
+            <a class="button primary" href="#get"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.500v11M3.500 9 8 13.500 12.500 9" /></svg>{t.download}</a>
+          ) : <a class="button primary" href={buildGuide}>{t.build}</a>}
           <a class="button" href={repo}>{t.github}</a>
         </div>
+        <p class="systems">{t.systems}</p>
+      </div>
+      <div class="tile stage"><Image src={welcomeLight} alt={t.welcomeAlt} loading="eager" {...picture} /></div>
 
-        <section id="wizard" aria-labelledby="wizard-title">
-          <h2 id="wizard-title">{t.wizardTitle}</h2>
-          <p><Text text={t.wizardBody} /></p>
-          <div class="modes">
-            {modes.map(({ name, pictures }) => (
-              <figure class={name === t.dark ? 'dark' : 'light'}>
-                <figcaption>{name}</figcaption>
-                {pictures.map(([src, alt]) => <Image {src} {alt} widths={[480, 800, 1192]} sizes="(min-width: 1240px) 470px, (min-width: 700px) 45vw, 88vw" />)}
-              </figure>
-            ))}
-          </div>
-          <p class="note">{t.wizardNote}</p>
-        </section>
+      <section class="tile night command" aria-label={t.same}>
+        <p class="say"><Text text={t.statement} /> <span class="soft">{t.statementMore}</span></p>
+        <dl>
+          <div class="old"><dt>{t.before}</dt><dd><code><span class="program">{compilers.inno}</span> <Parameters /></code></dd></div>
+          <div class="new"><dt>{t.after}</dt><dd><code id="swap"><span class="program">{compilers.nsh}</span> <Parameters /></code></dd></div>
+        </dl>
+        <div class="swap-foot"><p>{t.same}</p><Copy {language} of="swap" what={t.swapLabel} /></div>
+      </section>
 
-        <section id="style" aria-labelledby="style-title">
-          <h2 id="style-title">{t.styleTitle}</h2>
-          <p><Text text={t.styleBody} /></p>
-          <Theme {language} />
-          <p class="note"><Text text={t.styleNote} /></p>
-        </section>
+      <section id="wizard" class="tile shown" aria-labelledby="wizard-title">
+        <h2 id="wizard-title">{t.wizardTitle}</h2>
+        <p><Text text={t.wizardBody} /></p>
+        <Image src={componentsLight} alt={`${t.componentsAlt} (${t.light})`} {...picture} />
+      </section>
+      <div class="tile stage dark"><Image src={componentsDark} alt={`${t.componentsAlt} (${t.dark})`} {...picture} /></div>
 
-        <section id="switch" aria-labelledby="switch-title">
-          <h2 id="switch-title">{t.switchTitle}</h2>
-          <dl class="keeps">{t.keeps.map(([name, body]) => <div><dt>{name}</dt><dd><Text text={body} /></dd></div>)}</dl>
-          <Code {language} id="silent" label={t.silentLabel} code={silent} wrap />
-        </section>
+      <section id="style" class="tile" aria-labelledby="style-title">
+        <h2 id="style-title">{t.styleTitle}</h2>
+        <p><Text text={t.styleBody} /></p>
+        <Theme {language} />
+        <p class="note"><Text text={t.styleNote} /></p>
+      </section>
 
-        <section id="first" aria-labelledby="first-title">
-          <h2 id="first-title">{t.firstTitle}</h2>
-          <p><Text text={t.firstBody} /></p>
-          <Code {language} id="script" label="my-app.iss" code={script} script />
-          <p><Text text={t.firstCompile} /></p>
-          <Code {language} id="compile" label={t.firstCompileLabel} code={compile} wrap />
-          <p><Text text={t.firstHelp} /></p>
-        </section>
+      <section id="switch" class="tile" aria-labelledby="switch-title">
+        <h2 id="switch-title">{t.switchTitle}</h2>
+        <dl class="keeps">{t.keeps.map(([name, body]) => <div><dt>{name}</dt><dd><Text text={body} /></dd></div>)}</dl>
+        <Code {language} id="silent" label={t.silentLabel} code={silent} wrap />
+      </section>
 
-        <section id="machines" aria-labelledby="machines-title">
-          <h2 id="machines-title">{t.machinesTitle}</h2>
-          <p><Text text={t.machinesBody} /></p>
-          <Code {language} id="ci" label={t.machinesLabel} code={ci} />
-          <ul class="facts">{t.machines.map(fact => <li><Text text={fact} /></li>)}</ul>
-        </section>
+      <section id="first" class="tile" aria-labelledby="first-title">
+        <h2 id="first-title">{t.firstTitle}</h2>
+        <p><Text text={t.firstBody} /></p>
+        <Code {language} id="script" label="my-app.iss" code={script} script />
+        <p><Text text={t.firstCompile} /></p>
+        <Code {language} id="compile" label={t.firstCompileLabel} code={compile} wrap />
+        <p class="note"><Text text={t.firstHelp} /></p>
+      </section>
 
-        <section id="native-shell" aria-labelledby="native-shell-title">
-          <h2 id="native-shell-title">{t.nshTitle}</h2>
-          <p><Text text={t.nshBody} /></p>
-          <Code {language} id="nsh-package" label={t.nshLabel} code={nshPackage} wrap />
-        </section>
+      <section id="machines" class="tile night" aria-labelledby="machines-title">
+        <h2 id="machines-title">{t.machinesTitle}</h2>
+        <p><Text text={t.machinesBody} /></p>
+        <Code {language} id="ci" label={t.machinesLabel} code={ci} />
+        <ul class="facts">{t.machines.map(fact => <li><Text text={fact} /></li>)}</ul>
+      </section>
 
-        <section id="differences" aria-labelledby="differences-title">
-          <h2 id="differences-title">{t.differencesTitle}</h2>
-          <p><Text text={t.differencesBody} /></p>
-          <table>
-            <thead><tr>{t.differencesHead.map(head => <th scope="col">{head}</th>)}</tr></thead>
-            <tbody>{t.differences.map(([subject, inno, nsh]) => <tr><th scope="row"><Text text={subject} /></th><td><Text text={inno} /></td><td><Text text={nsh} /></td></tr>)}</tbody>
-          </table>
-          <p><Text text={t.differencesArchitecture} /></p>
-          <p><Text text={t.differencesMore} /></p>
-        </section>
+      <section id="native-shell" class="tile" aria-labelledby="native-shell-title">
+        <h2 id="native-shell-title">{t.nshTitle}</h2>
+        <p><Text text={t.nshBody} /></p>
+        <Code {language} id="nsh-package" label={t.nshLabel} code={nshPackage} wrap />
+      </section>
 
-        <section id="get" aria-labelledby="get-title">
-          <h2 id="get-title">{t.getTitle}</h2>
-          {released ? (
-            <p><Text text={t.downloadBody} /></p>
-            <ul class="downloads">{downloads.map(({ system, processor, file }) => (
-              <li><span><strong>{system}</strong> {processor}</span><a class="button primary" href={`${releases}/latest/download/${file}`} aria-label={`${t.download} ${file}`}>{t.download}</a></li>
-            ))}</ul>
-            <p><a href={`${releases}/latest/download/${checksums}`}>{t.checksums}</a> <a class="next" href={releases}>{t.allReleases}</a></p>
-          ) : (
-            <p><Text text={t.sourceBody} /></p>
-            <p class="action"><a class="button primary" href={buildGuide}>{t.build}</a></p>
-          )}
-        </section>
-      </main>
+      <section id="differences" class="tile" aria-labelledby="differences-title">
+        <h2 id="differences-title">{t.differencesTitle}</h2>
+        <p><Text text={t.differencesBody} /></p>
+        <table>
+          <thead><tr>{t.differencesHead.map(head => <th scope="col">{head}</th>)}</tr></thead>
+          <tbody>{t.differences.map(([subject, inno, nsh]) => <tr><th scope="row"><Text text={subject} /></th><td><Text text={inno} /></td><td><Text text={nsh} /></td></tr>)}</tbody>
+        </table>
+        <p><Text text={t.differencesArchitecture} /></p>
+        <p><Text text={t.differencesMore} /></p>
+      </section>
 
-      <footer>
-        <ul>
-          <li><a href={repo}>GitHub</a></li>
-          <li><a href={file('docs/design.md')}>{t.docs}</a></li>
-          <li><a href={file('CONTRIBUTING.md')}>{t.contribute}</a></li>
-          <li><a href={`${repo}/issues`}>{t.issues}</a></li>
-          <li><a href={file('LICENSE')}>{t.license}</a></li>
-        </ul>
-        <p><Text text={t.footer} /> <Text text={t.pascal} /></p>
-      </footer>
-    </div>
+      <section id="get" class="tile" aria-labelledby="get-title">
+        <h2 id="get-title">{t.getTitle}</h2>
+        {released ? (
+          <p><Text text={t.downloadBody} /></p>
+          <ul class="downloads">{downloads.map(({ system, processor, file }) => (
+            <li><span>{system} <span>{processor}</span></span><a class="button primary" href={`${releases}/latest/download/${file}`} aria-label={`${t.download} ${file}`}>{t.download}</a></li>
+          ))}</ul>
+          <p class="more"><a href={`${releases}/latest/download/${checksums}`}>{t.checksums}</a> <a class="next" href={releases}>{t.allReleases}</a></p>
+        ) : (
+          <p><Text text={t.sourceBody} /></p>
+          <p class="buttons"><a class="button primary" href={buildGuide}>{t.build}</a></p>
+        )}
+        <p class="warning" role="note"><strong>{t.warning}</strong> <Text text={released ? t.warningReleased : t.warningUnreleased} /></p>
+      </section>
+    </main>
+
+    <footer>
+      <ul>
+        <li><a href={repo}>GitHub</a></li>
+        <li><a href={file('docs/design.md')}>{t.docs}</a></li>
+        <li><a href={file('CONTRIBUTING.md')}>{t.contribute}</a></li>
+        <li><a href={`${repo}/issues`}>{t.issues}</a></li>
+        <li><a href={file('LICENSE')}>{t.license}</a></li>
+      </ul>
+      <p><Text text={t.footer} /> <Text text={t.pascal} /></p>
+    </footer>
     <p id="status" class="sr-only" role="status" data-copied={t.copied} data-error={t.copyFailed}></p>
 
     <script>
@@ -198,7 +182,7 @@ const modes = [
       const apply = (dark: boolean) => {
         root.dataset.theme = dark ? 'dark' : 'light';
         toggle.setAttribute('aria-pressed', String(dark));
-        document.querySelector('meta[name="theme-color"]')!.setAttribute('content', dark ? '#0c0e11' : '#f6f7f9');
+        document.querySelector('meta[name="theme-color"]')!.setAttribute('content', dark ? '#000000' : '#ffffff');
       };
       apply(root.dataset.theme === 'dark');
       toggle.addEventListener('click', () => {
@@ -230,7 +214,7 @@ const modes = [
         });
       });
 
-      // The panel marks the section that is being read.
+      // The bar marks the section that is being read.
       const links = [...document.querySelectorAll<HTMLAnchorElement>('.sections a')];
       const sections = links.map(link => document.querySelector<HTMLElement>(link.hash)!);
       const mark = () => {

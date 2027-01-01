@@ -3,7 +3,7 @@ name = "setup-native"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "What the TSX of nsh-setup imports from Rust: the windows of the installer, and what the user does in them."
+description = "What the TSX of NSH Setup imports from Rust: the windows of the installer, and what the user does in them."
 
 [workspace]
 

@@ -162,6 +162,10 @@ tbody td:nth-child(2) { color: var(--soft); }
 .more { margin-top: 20px; font-size: 14px; }
 .next { margin-left: 20px; }
 
+.sponsor { align-items: center; gap: 16px; }
+.sponsor p { font-weight: 500; }
+.controls .sponsor-link { display: none; }
+
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 40px; margin-top: var(--between); padding-block: 26px 40px; border-top: 1px solid var(--line); color: var(--soft); font-size: 13px; }
 footer ul { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--ink); }
 footer a { text-decoration: none; }
@@ -179,6 +183,7 @@ footer a:hover { text-decoration: underline; }
 }
 @media (min-width: 640px) {
   .sections { display: block; }
+  .controls .sponsor-link { display: grid; }
   .theme .modes { grid-template-columns: 1fr 1fr; gap: 24px; }
 }
 @media (min-width: 860px) {

@@ -4,6 +4,7 @@ export type Language = 'en' | 'zh-CN';
 export const released: boolean = true;
 
 export const repo = 'https://github.com/huacnlee/nsh-setup';
+export const sponsors = 'https://github.com/sponsors/huacnlee';
 export const releases = `${repo}/releases`;
 export const downloads = [
   { system: 'Windows', processor: 'x86_64', file: 'nsh-setup-windows-x86_64.zip' },
@@ -140,6 +141,8 @@ const en = {
   downloadBody: 'Unpack the archive, keep its files together, and put its directory on your `PATH`, or call its `ISCC` by its path. The programs are not signed.',
   checksums: 'Checksums', allReleases: 'All releases',
 
+  sponsor: 'Sponsor me', sponsorText: 'If NSH Setup is useful to you, please sponsor me.', sponsorButton: 'Sponsor on GitHub',
+
   contribute: 'Contribute', docs: 'Design document', issues: 'Issues', license: 'MIT license',
 };
 
@@ -224,6 +227,8 @@ const zh: typeof en = {
   sourceBody: '目前还没有可下载的版本。想现在试用，可以从源码构建。你需要 Rust、`nsh` 命令，在 Linux 和 macOS 上还需要 `cargo-xwin`。',
   downloadBody: '解压后保持文件在同一目录，把该目录加入 `PATH`，或用完整路径调用其中的 `ISCC`。这些程序没有签名。',
   checksums: '校验和', allReleases: '所有版本',
+
+  sponsor: '赞助我', sponsorText: '如果 NSH Setup 对你有用，欢迎赞助我。', sponsorButton: '在 GitHub 上赞助',
 
   contribute: '参与贡献', docs: '设计文档', issues: 'Issues', license: 'MIT 许可证',
 };

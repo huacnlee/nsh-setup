@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ci, compile, compilers, copy, downloads, nshPackage, parameters, released, releases, repo, script, silent, theme, themeScript } from '../src/lib/copy';
+import { ci, compile, compilers, copy, downloads, nshPackage, parameters, released, releases, repo, script, silent, sponsors, theme, themeScript } from '../src/lib/copy';
 
 const site = 'https://huacnlee.github.io/nsh-setup';
 const languages = [
@@ -36,6 +36,15 @@ for (const { path, lang, address, t } of languages) {
     } else {
       await expect(get.getByRole('link', { name: t.build })).toHaveAttribute('href', `${repo}/blob/main/CONTRIBUTING.md#build`);
       await expect(page.locator(`a[href^="${releases}"]`)).toHaveCount(0);
+    }
+  });
+
+  test(`${lang}: asks for sponsors`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('.sponsor')).toContainText(t.sponsorText);
+    for (const name of [t.sponsor, t.sponsorButton]) {
+      await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', sponsors);
+      await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
     }
   });
 

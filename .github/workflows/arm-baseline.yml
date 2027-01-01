@@ -1,0 +1,25 @@
+# Temporary: what the released versions do on Windows on Arm. Removed before the pull request is merged.
+name: Arm baseline
+on:
+  push:
+    branches: [agent/T-J1478-x64-on-arm]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["0.1.1", "0.1.2"]
+        os: [windows-11-arm, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v${{ matrix.version }} -p nsh-setup-windows-x86_64.zip
+          Expand-Archive nsh-setup-windows-x86_64.zip out
+          tests/installer/architectures.ps1 -Compiler out/nsh-setup/ISCC.exe -Output "$env:RUNNER_TEMP\architectures"

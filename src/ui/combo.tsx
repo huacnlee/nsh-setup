@@ -52,7 +52,7 @@ export function ComboBox(props: {
         onKeyPress={props.onKeyPress}
         submitBehavior="submit"
         onSubmit={() => props.onSubmit?.()}
-        class="h-full min-h-0 flex-1 py-0 pr-0 pl-2"
+        class="h-full min-h-0 flex-1 py-0 ps-2 pe-0"
         style={props.textStyle}
       />
       <BaseSelect

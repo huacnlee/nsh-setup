@@ -32,18 +32,20 @@ pub(super) fn create(call: &mut Call<'_>, class: &'static str) -> Id {
     control.is_visible = false;
     control.bounds = Rect::new(0, 0, 320, 240);
     let mut forms = call.ui.change();
-    let flips_own = class == "TSetupForm" && forms.style.right_to_left;
+    let reads_right_to_left = forms.style.right_to_left;
     if let Data::Form {
         is_resizable,
         can_minimize,
         is_dialog,
+        right_to_left,
         flips,
         centers,
         ..
     } = &mut control.data
     {
         (*is_resizable, *can_minimize, *is_dialog) = (true, true, false);
-        *flips = flips_own;
+        *right_to_left = reads_right_to_left;
+        *flips = class == "TSetupForm" && reads_right_to_left;
         *centers = class == "TSetupForm";
     }
     forms.tree.add(control)

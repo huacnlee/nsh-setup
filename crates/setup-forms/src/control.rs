@@ -370,6 +370,8 @@ pub enum Data {
         base_size: (i32, i32),
         /// The smallest and the largest size with its frame, or 0 for none.
         limits: [(i32, i32); 2],
+        /// Whether its texts are written from right to left.
+        right_to_left: bool,
         /// Whether its controls are mirrored when it is shown.
         flips: bool,
         /// Whether they are.
@@ -568,6 +570,7 @@ impl Control {
                 place: None,
                 base_size: (0, 0),
                 limits: [(0, 0); 2],
+                right_to_left: false,
                 flips: false,
                 is_flipped: false,
                 centers: true,

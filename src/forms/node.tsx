@@ -38,6 +38,8 @@ import { fieldLetters, listKeys, mouse } from "./events";
 /** What the controls of a window share. */
 export interface FormContext {
   nodes: () => ViewNode[];
+  /** Whether the texts are written from right to left. The installer has mirrored the places of the controls itself. */
+  isRightToLeft: () => boolean;
   /** Knows the views that can get the keyboard. */
   refs: Map<number, ViewRef>;
   /** Knows the fields, to type into them. */
@@ -66,13 +68,14 @@ const DRAWN: Record<number, { icon: IconName; tone: "foreground" | "destructive"
   5: { icon: "disk", tone: "foreground" },
 };
 
-/** The height of a line of Segoe UI, by the size of its letters. */
+/** The height of a line of Segoe UI, by the size of its letters. Windows rounds that of small ones down. */
 const LINE_HEIGHT = 1.25;
+const HEADING_LINE_HEIGHT = 4 / 3;
 
-function textStyle(node: ViewNode): TextStyle {
+function textStyle({ node, form }: NodeProps): TextStyle {
   return {
     fontSize: node.fontSize,
-    lineHeight: node.fontSize * LINE_HEIGHT,
+    lineHeight: node.fontSize * (node.fontSize > 12 ? HEADING_LINE_HEIGHT : LINE_HEIGHT),
     ...(node.isBold ? { fontWeight: "600" } : {}),
     ...(node.isItalic ? { fontStyle: "italic" } : {}),
     ...(node.isUnderlined || node.isStruckOut
@@ -84,7 +87,12 @@ function textStyle(node: ViewNode): TextStyle {
               : "line-through",
         }
       : {}),
-    ...(node.alignment === "left" ? {} : { textAlign: node.alignment }),
+    // A text that starts with the name of an app is still one of the language. As in Windows, the sides change places.
+    ...(form.isRightToLeft()
+      ? { writingDirection: "rtl", textAlign: ({ left: "right", right: "left", center: "center" } as const)[node.alignment] }
+      : node.alignment === "left"
+        ? {}
+        : { textAlign: node.alignment }),
     ...(node.fontFamily ? { fontFamily: node.fontFamily } : {}),
     ...(node.textColor ? { color: node.textColor } : {}),
   };
@@ -161,7 +169,7 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
         tabStop={props.node.isTabStop}
         maxLength={props.node.maxLength}
         label={labelOf(props)}
-        textStyle={textStyle(props.node)}
+        textStyle={textStyle(props)}
         onKeyPress={letters()}
         onOpen={() => props.node.hearsOpening && Installer.opens(props.node.id)}
         onSelect={(index) => {
@@ -185,7 +193,8 @@ function TextField(props: NodeProps & { multiline?: boolean }) {
       maxLength={props.node.maxLength}
       label={labelOf(props)}
       placeholder={props.node.placeholder}
-      textStyle={textStyle(props.node)}
+      // The letters of some languages are higher than a line of Segoe UI, and a field would cut them.
+      textStyle={props.multiline ? { ...textStyle(props), lineHeight: undefined } : textStyle(props)}
       onKeyPress={letters()}
     />
   );
@@ -204,7 +213,7 @@ function RichText(props: NodeProps) {
       paragraphs={paragraphs()}
       hasBorder={props.node.hasBorder}
       label={labelOf(props)}
-      textStyle={textStyle(props.node)}
+      textStyle={textStyle(props)}
       onFocus={() => props.form.onFocus(props.node.id)}
       onLink={(link) => Installer.openLink(props.node.id, link)}
     />
@@ -279,7 +288,7 @@ function Label(props: NodeProps) {
     <Text
       testID={props.node.name}
       class={`${tone()} ${props.node.wraps ? "" : "truncate"}`}
-      style={textStyle(props.node)}
+      style={textStyle(props)}
     >
       <Each of={parts()} key={(_part: unknown, index: number) => index}>
         {(part) => (
@@ -317,7 +326,7 @@ function Content(props: NodeProps) {
           disabled={!props.node.enabled}
           tabStop={props.node.isTabStop}
           tooltip={props.node.hint ?? undefined}
-          textStyle={textStyle(props.node)}
+          textStyle={textStyle(props)}
           onPress={click}
         />
       );
@@ -353,7 +362,7 @@ function Content(props: NodeProps) {
           disabled={!props.node.enabled}
           tabStop={props.node.isTabStop && !isBesideChecked()}
           isTall={isTall()}
-          textStyle={textStyle(props.node)}
+          textStyle={textStyle(props)}
           onChange={click}
         />
       );
@@ -374,7 +383,7 @@ function Content(props: NodeProps) {
           label={labelOf(props)}
           disabled={!props.node.enabled}
           tabStop={props.node.isTabStop}
-          textStyle={textStyle(props.node)}
+          textStyle={textStyle(props)}
           onFocus={focus.onFocus}
           onOpen={() => props.node.hearsOpening && Installer.opens(id)}
           onChange={(index) => Installer.select(id, index)}
@@ -391,7 +400,7 @@ function Content(props: NodeProps) {
           hasBorder={props.node.hasBorder}
           label={labelOf(props)}
           disabled={!props.node.enabled}
-          textStyle={textStyle(props.node)}
+          textStyle={textStyle(props)}
           onSelect={(index) => Installer.select(id, index)}
           onSelectMany={(indexes) => Installer.selectMany(id, indexes)}
           onDoubleClick={() => Installer.doubleClick(id)}
@@ -410,7 +419,7 @@ function Content(props: NodeProps) {
           showsLines={props.node.showsLines}
           label={labelOf(props)}
           disabled={!props.node.enabled}
-          textStyle={textStyle(props.node)}
+          textStyle={textStyle(props)}
           onSelect={(index) => Installer.select(id, index)}
           onToggle={(index) => Installer.toggle(id, index)}
         />
@@ -423,7 +432,7 @@ function Content(props: NodeProps) {
           index={props.node.index ?? null}
           label={labelOf(props)}
           disabled={!props.node.enabled}
-          textStyle={textStyle(props.node)}
+          textStyle={textStyle(props)}
           onFocus={focus.onFocus}
           onSelect={(index) => Installer.select(id, index)}
           onExpand={(index, isOpen) => Installer.expand(id, index, isOpen)}
@@ -451,7 +460,7 @@ function Content(props: NodeProps) {
   }
 }
 
-/** A page slides in: from the right as the user goes on, and from the left on the way back. */
+/** A page slides in: from the right as the user goes on, and from the left on the way back. Right to left, it is mirrored. */
 const pageOpens = (side: 1 | -1): MotionSpec => ({
   duration: PAGE_SLIDES.duration,
   easing: PAGE_SLIDES.easing,
@@ -469,7 +478,7 @@ function press(node: ViewNode) {
 
 function Node(props: NodeProps) {
   const side = untracked(() => (props.node.kind === "page" ? props.form.openPage(props.node.id) : null));
-  const motion = side === null ? null : createMotion({ enter: pageOpens(side) });
+  const motion = side === null ? null : createMotion({ enter: pageOpens(untracked(props.form.isRightToLeft) ? -side as 1 | -1 : side) });
   const isPanel = untracked(() => props.node.kind === "panel");
   return (
     <View

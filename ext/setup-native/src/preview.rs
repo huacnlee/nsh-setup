@@ -2,7 +2,7 @@
 //!
 //! `NSH_SETUP_PREVIEW` names what is shown: `wizard`, which is the default, `uninstall`,
 //! `language`, `folder`, `disk` or `shared-file`. With `:dark` or `:light` behind it, the
-//! windows are so. `NSH_SETUP_PREVIEW_PAGE` is the name of the page that the wizard opens with.
+//! windows are so. `NSH_SETUP_PREVIEW_MESSAGES` is the path of an `.isl` file with the texts. `NSH_SETUP_PREVIEW_PAGE` is the name of the page that the wizard opens with.
 
 use std::{collections::HashMap, sync::Once, time::Duration};
 
@@ -14,23 +14,38 @@ use setup_forms::{
 
 use crate::{Appearance, Remote};
 
-struct English(HashMap<&'static str, String>);
+struct Messages(HashMap<String, String>);
 
-impl English {
+impl Messages {
     fn new() -> Self {
-        let lines = include_str!("../../../files/Default.isl").lines();
+        let wanted = std::env::var_os("NSH_SETUP_PREVIEW_MESSAGES");
+        let wanted = wanted.and_then(|file| std::fs::read_to_string(file).ok());
+        let english = include_str!("../../../files/Default.isl");
+        let lines = english
+            .lines()
+            .chain(wanted.iter().flat_map(|text| text.lines()));
         let texts = lines.filter(|line| !line.starts_with(';'));
         let texts = texts.filter_map(|line| line.split_once('='));
         let texts = texts.map(|(name, text)| {
             let text = text.replace("%n", "\n").replace("%1", "My Program");
             let text = text.replace("[name/ver]", "My Program version 1.5");
-            (name, text.replace("[name]", "My Program"))
+            (name.to_owned(), text.replace("[name]", "My Program"))
         });
         Self(texts.collect())
     }
+
+    fn style(&self) -> Style {
+        Style {
+            right_to_left: self
+                .0
+                .get("RightToLeft")
+                .is_some_and(|answer| answer == "yes"),
+            ..Style::default()
+        }
+    }
 }
 
-impl Texts for English {
+impl Texts for Messages {
     fn text(&self, name: &str) -> String {
         self.0.get(name).cloned().unwrap_or_default()
     }
@@ -57,7 +72,7 @@ pub(crate) fn start() {
 struct Sample {
     tree: Tree,
     remote: Remote,
-    texts: English,
+    texts: Messages,
     appearance: Appearance,
     /// What the page of the script heard of the keys and the mouse.
     typed: String,
@@ -69,7 +84,7 @@ fn run(remote: Remote) {
     let mut sample = Sample {
         tree: Tree::default(),
         remote,
-        texts: English::new(),
+        texts: Messages::new(),
         appearance: match look {
             "dark" => Appearance::Dark,
             "light" => Appearance::Light,
@@ -163,13 +178,13 @@ impl Sample {
     fn language(&mut self) -> Id {
         let languages = ["English", "Deutsch", "Nederlands", "日本語", "简体中文"];
         let languages = languages.map(str::to_owned);
-        let style = Style::default();
+        let style = self.texts.style();
         let choice = (languages.as_slice(), 0);
         LanguageForm::new(&mut self.tree, &style, &Approximate, &self.texts, choice).form
     }
 
     fn folder(&mut self, directory: Option<&str>) -> Id {
-        let style = Style::default();
+        let style = self.texts.style();
         let form = FolderForm::new(&mut self.tree, &style, &Approximate, &self.texts, false);
         let directory = directory.unwrap_or(r"C:\Program Files\My Program");
         self.tree.set_edit(form.path_edit, directory);
@@ -200,12 +215,12 @@ impl Sample {
             .texts
             .text("SelectDiskLabel2")
             .replace("My Program", "2");
-        let (style, contents) = (Style::default(), (label.as_str(), r"C:\Downloads"));
+        let (style, contents) = (self.texts.style(), (label.as_str(), r"C:\Downloads"));
         DiskForm::new(&mut self.tree, &style, &Approximate, &self.texts, contents).form
     }
 
     fn shared_file(&mut self) -> Id {
-        let (style, file) = (Style::default(), ("shared.dll", r"C:\Windows\System32"));
+        let (style, file) = (self.texts.style(), ("shared.dll", r"C:\Windows\System32"));
         SharedFileForm::new(&mut self.tree, &style, &Approximate, &self.texts, file).form
     }
 
@@ -214,7 +229,7 @@ impl Sample {
         let description = self.texts.text("UninstallStatusLabel");
         let status = self.texts.text("StatusUninstalling");
         let texts = (title.as_str(), description.as_str(), status.as_str());
-        let style = Style::default();
+        let style = self.texts.style();
         let form = UninstallForm::new(&mut self.tree, &style, &Approximate, &self.texts, texts);
         if let Data::Progress { position, .. } = &mut self.tree[form.progress_bar].data {
             *position = 150;
@@ -254,7 +269,7 @@ impl Sample {
             has_square_image: true,
             ..Contents::default()
         };
-        let (style, metrics) = (Style::default(), Approximate);
+        let (style, metrics) = (self.texts.style(), Approximate);
         let form = WizardForm::new(&mut self.tree, &style, &metrics, &self.texts, &contents);
         self.tree[form.form].is_visible = true;
         self.tree

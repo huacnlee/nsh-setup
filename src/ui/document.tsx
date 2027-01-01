@@ -50,8 +50,15 @@ export function Document(props: {
           <Each of={props.paragraphs} key={(_paragraph: Paragraph, index: number) => index}>
             {(paragraph) => (
               <Text
-                class={`text-foreground ${paragraph().isCentered ? "text-center" : paragraph().isAtEnd ? "text-right" : ""}`}
-                style={{ ...props.textStyle, lineHeight: lineHeight(paragraph()), marginLeft: paragraph().indent }}
+                class="text-foreground"
+                style={{
+                  ...props.textStyle,
+                  // A license may be in another language than the installer.
+                  writingDirection: "auto",
+                  textAlign: paragraph().isCentered ? "center" : paragraph().isAtEnd ? "right" : "auto",
+                  lineHeight: lineHeight(paragraph()),
+                  marginLeft: paragraph().indent,
+                }}
               >
                 {paragraph().isItem ? "•  " : paragraph().runs.length === 0 ? "\u00a0" : ""}
                 <Each of={paragraph().runs} key={(_run: Paragraph["runs"][number], index: number) => index}>

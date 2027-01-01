@@ -140,6 +140,8 @@ pub struct Form {
     pub is_visible: bool,
     /// Whether the user can change its size.
     pub is_resizable: bool,
+    /// Whether its texts are written from right to left. Its controls are where they belong then.
+    pub is_right_to_left: bool,
     /// Where it starts on the screen, or nothing for the middle.
     pub x: Option<f64>,
     /// Where it starts on the screen, or nothing for the middle.
@@ -404,6 +406,7 @@ impl Form {
             frame,
             is_modal,
             is_resizable,
+            right_to_left,
             place,
             active,
             activations,
@@ -432,6 +435,7 @@ impl Form {
             is_modal,
             is_visible: control.is_visible,
             is_resizable,
+            is_right_to_left: right_to_left,
             x: place.map(|(left, _)| f64::from(left) / scale),
             y: place.map(|(_, top)| f64::from(top) / scale),
             active: active.map(|id| id.0),

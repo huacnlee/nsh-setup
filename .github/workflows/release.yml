@@ -94,6 +94,12 @@ jobs:
           rustc +nightly-2026-12-16 --edition 2024 --crate-type cdylib --target i686-pc-windows-msvc -C panic=abort -o $library tests/installer/abi.rs
           tests/installer/smoke.ps1 -Compiler out/nsh-setup/ISCC.exe -Output "$env:RUNNER_TEMP\smoke\x86" -Architecture x86 -Library $library
 
+      - name: Install and uninstall in other languages
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 15
+        run: tests/installer/languages.ps1 -Compiler out/nsh-setup/ISCC.exe -Output "$env:RUNNER_TEMP\smoke\languages"
+
       - if: always()
         uses: actions/upload-artifact@v4
         with:

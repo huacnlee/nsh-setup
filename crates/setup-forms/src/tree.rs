@@ -798,10 +798,14 @@ impl Tree {
             bounds.height = mul_div(bounds.height, percent_y, 100);
         }
         if let Data::Form {
-            base_size, flips, ..
+            base_size,
+            right_to_left,
+            flips,
+            ..
         } = &mut self[form].data
         {
             *base_size = size;
+            *right_to_left = style.right_to_left;
             *flips = style.right_to_left;
         }
         self.set_bounds(form, bounds);

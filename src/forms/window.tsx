@@ -166,6 +166,7 @@ function Content(props: { form: Form; isMaximized: boolean }) {
   );
   const context: FormContext = {
     nodes: () => props.form.nodes,
+    isRightToLeft: () => props.form.isRightToLeft,
     refs,
     fields,
     submit,
@@ -205,7 +206,12 @@ function Content(props: { form: Form; isMaximized: boolean }) {
           canClose={props.form.canClose}
         />
       </If>
-      <View style={props.form.isResizable ? { flex: 1 } : { height: props.form.height }}>
+      <View
+        style={{
+          direction: props.form.isRightToLeft ? "rtl" : "ltr",
+          ...(props.form.isResizable ? { flex: 1 } : { height: props.form.height }),
+        }}
+      >
       <If when={backImage()}>
         <Image
           src={backImage() ?? ""}

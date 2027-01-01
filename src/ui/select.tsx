@@ -58,7 +58,7 @@ export function Select(props: {
           focusable={props.tabStop}
           class={`flex-1 flex-row items-center gap-2 rounded-(--radius-control) border border-input bg-input-background px-2 transition-colors ${instant} focus-visible:border-ring`}
         >
-          <Text class="flex-1 truncate text-input-foreground" style={props.textStyle}>
+          <Text class="flex-1 truncate text-foreground" style={props.textStyle}>
             {props.index === null ? "" : (props.items[props.index] ?? "")}
           </Text>
           <Icon name="chevronDown" size={13} tone="select-icon-foreground" />

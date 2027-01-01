@@ -11,10 +11,10 @@ New-Item -ItemType Directory -Force $Output, $Pictures | Out-Null
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 $element = [Windows.Automation.AutomationElement]
 
-# The window on top of those of Setup, or nothing within a minute.
-function Find-Window {
+# The window on top of those of Setup, or nothing within a minute or once Setup has ended.
+function Find-Window($process) {
     $condition = New-Object Windows.Automation.PropertyCondition($element::ClassNameProperty, 'NshWindow')
-    for ($i = 0; $i -lt 300; $i++) {
+    for ($i = 0; $i -lt 300 -and -not $process.HasExited; $i++) {
         $window = $element::RootElement.FindFirst('Children', $condition)
         if ($window -and -not $window.Current.IsOffscreen) { return $window }
         Start-Sleep -Milliseconds 200
@@ -24,6 +24,10 @@ function Find-Window {
 function Find-Control($window, [string] $id) {
     $condition = New-Object Windows.Automation.PropertyCondition($element::AutomationIdProperty, $id)
     $window.FindFirst('Descendants', $condition)
+}
+
+function Push-Button($window, [string] $id) {
+    (Find-Control $window $id).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
 function Save-Picture($window, [string] $name) {
@@ -41,11 +45,11 @@ if ($LASTEXITCODE -ne 0) { throw 'The script does not compile.' }
 $setup = "$Output\languages-setup.exe"
 
 $process = Start-Process $setup -PassThru
-$window = Find-Window
+$window = Find-Window $process
 if (-not $window) { throw 'The dialog for the language does not open.' }
 Start-Sleep -Seconds 1
 Save-Picture $window 'dialog'
-(Find-Control $window 'CancelButton').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+Push-Button $window 'CancelButton'
 if (-not $process.WaitForExit(30000)) { throw 'Setup does not end after Cancel.' }
 
 foreach ($language in $Languages) {
@@ -54,7 +58,7 @@ foreach ($language in $Languages) {
     $null = $process.Handle
     $last = ''
     for ($page = 1; $page -le 15 -and -not $process.HasExited; $page++) {
-        $window = Find-Window
+        $window = Find-Window $process
         if (-not $window) { break }
         Start-Sleep -Milliseconds 900
         try {
@@ -64,7 +68,15 @@ foreach ($language in $Languages) {
                 Start-Sleep -Milliseconds 300
             }
             Save-Picture $window ('{0}-{1:d2}' -f $language, $page)
-            (Find-Control $window 'NextButton').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            if (Find-Control $window 'DirBrowseButton') {
+                Push-Button $window 'DirBrowseButton'
+                Start-Sleep -Seconds 1
+                $folders = Find-Window $process
+                Save-Picture $folders "$language-folders"
+                Push-Button $folders 'CancelButton'
+                Start-Sleep -Milliseconds 500
+            }
+            Push-Button $window 'NextButton'
             $last = $window.Current.Name
         }
         # The page of the progress has no such button to press, and the window goes at the end.

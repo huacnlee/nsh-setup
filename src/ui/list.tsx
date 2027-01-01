@@ -190,7 +190,7 @@ export function CheckList(props: {
                 class={`shrink-0 flex-row items-center gap-3 rounded-(--radius-box) transition-colors ${instant} ${
                   row().boxKind && hasFrame() ? "hover:bg-glass-hover" : ""
                 }`}
-                style={{ minHeight: rowHeight(), paddingLeft: inset() + row().level * 20, paddingRight: props.hasBorder ? 6 : 0 }}
+                style={{ minHeight: rowHeight(), paddingStart: inset() + row().level * 20, paddingEnd: props.hasBorder ? 6 : 0 }}
                 onKeyDown={(e) => {
                   if (e.key === "ArrowDown") move(index(), 1);
                   if (e.key === "ArrowUp") move(index(), -1);
@@ -205,7 +205,7 @@ export function CheckList(props: {
                 <If when={props.showsLines && row().level > 0}>
                   <View
                     class="absolute top-0 bottom-0 w-px bg-border"
-                    style={{ left: inset() + 7 + (row().level - 1) * 20 }}
+                    style={{ start: inset() + 7 + (row().level - 1) * 20 }}
                   />
                 </If>
                 <If
@@ -401,8 +401,8 @@ export function FolderTree(props: {
       listClass="p-1.5"
       itemClass={`group h-[22px] rounded-(--radius-box) transition-colors ${instant} hover:bg-glass-hover selected:bg-accent ${focusRing}`}
       renderItem={(entry) => (
-        <View class="h-[22px] flex-row items-center gap-1.5" style={{ paddingLeft: 4 + entry.depth * 16 }}>
-          <View class={`size-3 transition-transform ${fast} group-aria-expanded:rotate-90`}>
+        <View class="h-[22px] flex-row items-center gap-1.5" style={{ paddingStart: 4 + entry.depth * 16 }}>
+          <View class={`size-3 transition-transform ${fast} rtl:rotate-180 group-aria-expanded:rotate-90`}>
             <If when={entry.folder}>
               <Icon name="chevronRight" size={12} tone={isSelected(entry.id) ? "accent-foreground" : "fg-secondary"} />
             </If>

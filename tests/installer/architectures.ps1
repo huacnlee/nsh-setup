@@ -21,7 +21,8 @@ function Start-Program([string] $path, [string] $log) {
 
 function Get-ExitCode($process) {
     if ($process.WaitForExit(120000)) { return $process.ExitCode }
-    $process.Kill()
+    # Setup.exe is a child of the program that was started.
+    taskkill /T /F /PID $process.Id | Out-Null
     'no exit code in time'
 }
 

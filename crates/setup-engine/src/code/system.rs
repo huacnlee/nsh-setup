@@ -151,15 +151,7 @@ fn windows_version(call: &mut Call<'_>) -> Answer {
 }
 
 fn is_dark_mode(app: &App) -> bool {
-    use setup_format::model::DarkStyle;
-    if system::has_high_contrast() || app.parameters.no_style {
-        return false;
-    }
-    match app.setup.header.wizard_dark_style {
-        DarkStyle::Dark => true,
-        DarkStyle::Dynamic => system::is_dark(),
-        _ => false,
-    }
+    app.is_dark()
 }
 
 fn is_product_installed(call: &mut Call<'_>) -> Answer {

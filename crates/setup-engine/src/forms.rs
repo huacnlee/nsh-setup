@@ -707,6 +707,22 @@ pub fn page_control(form: &WizardForm, page: &Page) -> Option<Id> {
 }
 
 impl App {
+    /// Whether the windows have the look that the script asks for. People who need a high contrast, or who pass
+    /// `/NOSTYLE`, get that of Setup itself.
+    pub fn has_style(&self) -> bool {
+        !setup_win::system::has_high_contrast() && !self.parameters.no_style
+    }
+
+    /// Whether the windows are dark.
+    pub fn is_dark(&self) -> bool {
+        self.has_style()
+            && match self.setup.header.wizard_dark_style {
+                DarkStyle::Light => false,
+                DarkStyle::Dark => true,
+                DarkStyle::Dynamic => setup_win::system::is_dark(),
+            }
+    }
+
     /// Takes the look of the windows from the compiled script.
     pub fn set_style(&mut self) {
         let setup = self.setup.clone();
@@ -732,18 +748,16 @@ impl App {
                 language.welcome_font_size,
             );
         }
+        let (has_style, is_dark) = (self.has_style(), self.is_dark());
         let mut forms = self.ui.change();
         forms.style = style;
         if let Some(screen) = &mut forms.screen
+            && has_style
             && !header.wizard_theme.is_empty()
         {
             screen.set_theme(&header.wizard_theme);
         }
-        forms.is_dark = match header.wizard_dark_style {
-            DarkStyle::Light => false,
-            DarkStyle::Dark => true,
-            DarkStyle::Dynamic => setup_win::system::is_dark(),
-        };
+        forms.is_dark = is_dark;
         const ICON_SIZE: u32 = 64;
         for (number, name) in [
             (images::SETUP, "MAINICON"),
@@ -872,10 +886,13 @@ impl Cx<'_> {
             &texts,
             &contents,
         );
-        let back_color = color(
-            header.wizard_back_color,
-            header.wizard_back_color_dynamic_dark,
-        );
+        let back_color = match self.has_style() {
+            true => color(
+                header.wizard_back_color,
+                header.wizard_back_color_dynamic_dark,
+            ),
+            false => NO_COLOR,
+        };
         forms.tree[form.form].color = (back_color != NO_COLOR).then_some(back_color);
         let alpha = match header.wizard_image_alpha_format {
             AlphaFormat::Ignored => picture::Alpha::Ignored,

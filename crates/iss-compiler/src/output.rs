@@ -26,7 +26,7 @@ use crate::{
     path,
     pe::{self, Id},
     settings::{Architecture, LzmaLevel},
-    theme,
+    style, theme,
 };
 
 /// Room for the settings to grow by, for each file, as the compile fills in where the files are.
@@ -48,29 +48,61 @@ impl Architecture {
 }
 
 impl Compiler<'_> {
-    /// Reads the theme that a directive for a style names.
-    fn read_theme(&mut self, directive: &str, file: &str, dark: bool) -> Result<()> {
+    /// Takes the style that a directive names: one that is built in, a file of a VCL style, or a theme.
+    fn read_style(&mut self, is_dynamic_dark: bool) -> Result<()> {
+        let (directive, files) = if is_dynamic_dark {
+            ("WizardStyleFileDynamicDark", &self.settings.wizard_dark)
+        } else {
+            ("WizardStyleFile", &self.settings.wizard)
+        };
+        let file = files.style.clone();
+        if file.is_empty() {
+            return Ok(());
+        }
+        let is_dark = is_dynamic_dark || self.setup.header.wizard_dark_style == DarkStyle::Dark;
+        if let Some(name) = file.strip_prefix("builtin:") {
+            let header = &mut self.setup.header;
+            *(if is_dynamic_dark {
+                &mut header.wizard_style_dynamic_dark
+            } else {
+                &mut header.wizard_style
+            }) = name.to_owned();
+            if let Some(tokens) = style::built_in(name, is_dark) {
+                self.setup.header.wizard_theme =
+                    theme::with(&self.setup.header.wizard_theme, is_dark, tokens);
+            }
+            return Ok(());
+        }
+
         self.at_directive(directive);
-        if dark {
+        let is_theme = theme::is_theme(&file);
+        if is_theme && is_dynamic_dark {
             return Err(format!(
                 "\"{directive}\" names a theme. The one of \"WizardStyleFile\" has the values for dark mode too"
             )
             .into());
         }
-        let file = self.in_source_dir(file)?;
+        let file = self.in_source_dir(&file)?;
         self.status(&message!(STATUS_READING_IN_FILE, file))?;
         let data = match fs::read(path::on_disk(&file)) {
             Ok(data) => data,
             Err(error) => abort!(READ_ERROR, file, ispp::system_message(&error)),
         };
-        let (theme, unknown) = theme::read(&data)
-            .map_err(|error| format!("The theme \"{file}\" is not valid: {error}"))?;
-        for name in unknown {
-            self.warn(format!(
-                "The theme \"{file}\" sets \"{name}\", which is no token of nsh-ui."
-            ));
+        if is_theme {
+            let (theme, unknown) = theme::read(&data)
+                .map_err(|error| format!("The theme \"{file}\" is not valid: {error}"))?;
+            for name in unknown {
+                self.warn(format!(
+                    "The theme \"{file}\" sets \"{name}\", which is no token of nsh-ui."
+                ));
+            }
+            self.setup.header.wizard_theme = theme;
+        } else {
+            let tokens = style::read(&data)
+                .map_err(|error| format!("The style \"{file}\" is not valid: {error}"))?;
+            self.setup.header.wizard_theme =
+                theme::with(&self.setup.header.wizard_theme, is_dark, tokens);
         }
-        self.setup.header.wizard_theme = theme;
         self.at_no_line();
         Ok(())
     }
@@ -80,41 +112,8 @@ impl Compiler<'_> {
         let architecture = self.settings.architecture;
         self.setup.header.is_64bit = architecture == Architecture::X64;
         let (name, mut program) = self.read_program("Setup", architecture)?;
-        for dark in [false, true] {
-            let files = if dark {
-                &self.settings.wizard_dark
-            } else {
-                &self.settings.wizard
-            };
-            let directive = if dark {
-                "WizardStyleFileDynamicDark"
-            } else {
-                "WizardStyleFile"
-            };
-            let style = files.style.clone();
-            let style = match style.strip_prefix("builtin:") {
-                Some(style) => style.to_owned(),
-                None if style.is_empty() => String::new(),
-                None if theme::is_theme(&style) => {
-                    self.read_theme(directive, &style, dark)?;
-                    String::new()
-                }
-                None => {
-                    self.at_directive(directive);
-                    return Err(format!(
-                        "\"{directive}\" names a VCL style file, which NSH Setup does not support. Use a theme in a \
-                         .json file, or a style that is built in, such as \"builtin:slate\""
-                    )
-                    .into());
-                }
-            };
-            let header = &mut self.setup.header;
-            *(if dark {
-                &mut header.wizard_style_dynamic_dark
-            } else {
-                &mut header.wizard_style
-            }) = style;
-        }
+        self.read_style(false)?;
+        self.read_style(true)?;
 
         let mut resources = pe::resources(&program)?;
         let status = if self.setup.header.wizard_dark_style == DarkStyle::Light

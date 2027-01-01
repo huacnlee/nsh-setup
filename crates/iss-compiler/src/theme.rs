@@ -1,4 +1,4 @@
-//! `WizardStyleFile` with a theme in JSON, in the place of the original's files for VCL styles.
+//! `WizardStyleFile` with a theme in JSON, which the original does not have. `style` makes themes of VCL styles.
 //!
 //! A theme has the format of `theme.json` in apps made with NSH: `cssVars`, with the sections `theme`, `light` and
 //! `dark`. It names tokens of nsh-ui, and only those that it changes.
@@ -62,6 +62,16 @@ pub(crate) fn read(data: &[u8]) -> Result<(String, Vec<String>), String> {
         .cloned()
         .collect();
     Ok((result, unknown))
+}
+
+/// Puts tokens for one of light and dark over those of a theme, which may be an empty text.
+pub(crate) fn with(theme: &str, is_dark: bool, tokens: Map<String, Value>) -> String {
+    let mut theme = serde_json::from_str(theme).unwrap_or_else(|_| json!({ "cssVars": {} }));
+    let section = if is_dark { "dark" } else { "light" };
+    for (name, value) in tokens {
+        theme["cssVars"][section][name] = value;
+    }
+    theme.to_string()
 }
 
 /// Gives a token that only one of `light` and `dark` sets its default in the other. NSH would take the light value for
@@ -136,6 +146,16 @@ mod tests {
         assert!(super::read(b"{}").is_err());
         assert!(super::read(br#"{"cssVars":{"night":{}}}"#).is_err());
         assert!(super::read(DEFAULT.as_bytes()).unwrap().1.is_empty());
+    }
+
+    #[test]
+    fn a_style_goes_over_a_theme() {
+        let tokens = |color: &str| Map::from_iter([("background".to_owned(), color.into())]);
+        let light = with("", false, tokens("#ffffff"));
+        assert_eq!(light, r##"{"cssVars":{"light":{"background":"#ffffff"}}}"##);
+        let both: Value = serde_json::from_str(&with(&light, true, tokens("#000000"))).unwrap();
+        assert_eq!(both["cssVars"]["light"]["background"], "#ffffff");
+        assert_eq!(both["cssVars"]["dark"]["background"], "#000000");
     }
 
     #[test]

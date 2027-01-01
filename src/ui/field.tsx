@@ -59,7 +59,7 @@ export function Field(props: {
           onSelectionChange={props.onSelectionChange}
           onKeyPress={props.onKeyPress}
           onSubmit={() => props.onSubmit?.()}
-          class={`size-full px-2 py-0 ${props.readOnly ? "bg-card" : ""}`}
+          class={`size-full px-2 py-0 ${props.readOnly ? "bg-card text-foreground" : ""}`}
           style={props.textStyle}
         />
       }
@@ -81,7 +81,7 @@ export function Field(props: {
         onChange={(e) => props.onChange(e.value)}
         onSelectionChange={props.onSelectionChange}
         onKeyPress={props.onKeyPress}
-        class={`size-full min-h-0 px-3 py-2 ${props.readOnly && props.hasBorder !== false ? "rounded-(--radius-card) border-transparent bg-card" : ""}`}
+        class={`size-full min-h-0 px-3 py-2 ${props.readOnly && props.hasBorder !== false ? "rounded-(--radius-card) border-transparent bg-card text-foreground" : ""}`}
         style={props.textStyle}
       />
     </If>

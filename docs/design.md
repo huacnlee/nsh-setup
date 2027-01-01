@@ -187,8 +187,9 @@ ext/setup-native/  the bridge
 - A large image that is a square, as the default one is, stands above the heading of the first and the last page, and
   their texts are centered. Other images stand at the left, as in the original.
 - Controls are those of nsh-ui, and the default pictures of the wizard and the colors behind them are our own.
-- `WizardStyleFile` takes a theme in a `.json` file. `.vsf` files are an error, and the styles that are built in, such
-  as `slate`, are accepted without an effect.
+- `WizardStyleFile` also takes a theme in a `.json` file. A `.vsf` file gives its colors: those of the window, the text,
+  the borders, the fields and the buttons. Its pictures of controls are not used. The styles that are built in, such as
+  `slate`, have colors of our own. Each of these styles the title bar too, with and without `includetitlebar`.
 - The width of texts is measured with the font of the language, so a theme with a wider `font-sans` can cut them.
 
 ### The compiler and its DLL

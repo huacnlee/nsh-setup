@@ -1387,6 +1387,7 @@ dependencies = [
  "ctrlc",
  "differential",
  "encoding_rs",
+ "flate2",
  "ispp",
  "iss",
  "nsh-base",

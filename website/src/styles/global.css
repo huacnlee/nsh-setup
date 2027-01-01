@@ -94,10 +94,13 @@ h1:lang(zh-CN) { font-size: clamp(32px, 5.6vw, 56px); line-height: 1.22; letter-
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 30px; }
 .systems { margin-inline: 4px; color: var(--soft); font-size: 14px; }
 .window, .windows img { border-radius: 2.8% / 3.6%; box-shadow: var(--window); }
-/* The light window is in front, and the dark one looks out behind it. */
+/* The first page is in front, and a later one looks out behind it. */
 .windows { position: relative; margin-top: clamp(40px, 6vw, 68px); padding-top: 7%; }
 .windows img { position: relative; width: 66%; }
 .windows img:first-child { position: absolute; top: 0; right: 0; }
+
+/* Two pages of the wizard, one after the other */
+.pages { display: grid; gap: 28px; }
 
 /* The parts: what each says, and beside it what it shows */
 .part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: var(--between); }

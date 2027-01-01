@@ -18,8 +18,15 @@ for (const { path, lang, address, t } of languages) {
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.headline.join(lang === 'en' ? ' ' : ''));
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', address);
+    for (const name of ['og:image', 'twitter:image']) {
+      const shared = await page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute('content');
+      const answer = await page.request.get(new URL(shared!).pathname);
+      expect(answer.ok(), shared!).toBe(true);
+      const png = await answer.body();
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    }
     const pictures = page.locator('.windows img, #wizard img, .theme .themed');
-    await expect(pictures).toHaveCount(5);
+    await expect(pictures).toHaveCount(6);
     for (const picture of await pictures.all()) {
       await picture.scrollIntoViewIfNeeded();
       await expect.poll(() => picture.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);

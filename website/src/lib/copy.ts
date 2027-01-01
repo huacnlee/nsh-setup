@@ -79,6 +79,8 @@ const en = {
   wizardBody: 'Pages, buttons, texts and keyboard shortcuts are those of Inno Setup. The windows are drawn by [Native Shell](https://nsh.dev): sharp on every display. With `WizardStyle=modern dynamic`, they follow the light or dark mode of Windows.',
   light: 'Light', dark: 'Dark',
   welcomeAlt: 'The welcome page, with the picture of the installer above the heading',
+  sharedAlt: 'Keep your Inno Setup script. Replace the compiler. Beside it, the welcome page of an installer.',
+  installingAlt: 'The page that shows the progress of the installation',
   folderAlt: 'The page that selects the folder of the app', componentsAlt: 'The page that selects components, with a list of check boxes and their sizes',
   wizardNote: 'Two pages of a sample installer, with the window buttons of Windows. The pictures were taken on macOS: on Windows, the text is in Segoe UI.',
 
@@ -166,6 +168,8 @@ const zh: typeof en = {
   wizardBody: '页面、按钮、文字和键盘快捷键都与 Inno Setup 相同。窗口由 [Native Shell](https://nsh.dev) 绘制，在各种屏幕上都清晰。设置 `WizardStyle=modern dynamic` 后，会跟随 Windows 的浅色或深色模式。',
   light: '浅色', dark: '深色',
   welcomeAlt: '欢迎页，安装程序的图标在标题上方',
+  sharedAlt: '保留 Inno Setup 脚本，只换编译器。旁边是安装程序的欢迎页。',
+  installingAlt: '显示安装进度的页面',
   folderAlt: '选择安装文件夹的页面', componentsAlt: '选择组件的页面，列出各组件的复选框和大小',
   wizardNote: '图中是示例安装程序的两个页面，窗口按钮为 Windows 样式。图片在 macOS 上截取，在 Windows 上文字使用 Segoe UI 字体。',
 

@@ -12,10 +12,7 @@
   <a href="https://nsh.dev">Native Shell</a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/wizard-dark.png">
-  <img width="1000" alt="The welcome page and the components page of an installer" src="docs/images/wizard-light.png">
-</picture>
+<img width="1000" alt="Four pages of an installer: the welcome page, the folder, the components and the installation" src="docs/images/wizard.png">
 
 </div>
 

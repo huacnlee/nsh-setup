@@ -10,9 +10,10 @@ import Mark from '../components/Mark.astro';
 import Parameters from '../components/Parameters.astro';
 import Text from '../components/Text.astro';
 import Theme from '../components/Theme.astro';
-import welcomeLight from '../assets/welcome-light.webp';
-import componentsLight from '../assets/components-light.webp';
-import componentsDark from '../assets/components-dark.webp';
+import components from '../assets/wizard-components.webp';
+import folder from '../assets/wizard-folder.webp';
+import installing from '../assets/wizard-installing.webp';
+import welcome from '../assets/wizard-welcome.webp';
 import { checksums, ci, compile, compilers, copy, downloads, nshPackage, released, releases, repo, script, silent, sponsors, type Language } from '../lib/copy';
 interface Props { language: Language }
 const { language } = Astro.props;
@@ -20,6 +21,8 @@ const t = copy[language];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const asset = (path: string) => `${base}/${path}`;
 const absolute = (path: string) => new URL(asset(path), Astro.site);
+// The picture that a link to this page shows. scripts/shared.mjs draws it.
+const shared = language === 'en' ? 'og.png' : 'og-zh-CN.png';
 const home = language === 'en' ? '' : 'zh-CN/';
 const file = (path: string) => `${repo}/blob/main/${path}`;
 const buildGuide = file('CONTRIBUTING.md#build');
@@ -41,12 +44,23 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88
     {[display, sans, mono].map(font => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
     <link rel="icon" type="image/svg+xml" href={asset('icon.svg')} />
     <link rel="apple-touch-icon" href={asset('icon.png')} />
+    <meta property="og:site_name" content="NSH Setup" />
+    <meta property="og:locale" content={language.replace('-', '_').replace('en', 'en_US')} />
+    <meta property="og:locale:alternate" content={language === 'en' ? 'zh_CN' : 'en_US'} />
     <meta property="og:title" content={`NSH Setup: ${t.title}`} />
     <meta property="og:description" content={t.description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={absolute(home)} />
-    <meta property="og:image" content={absolute('og.png')} />
+    <meta property="og:image" content={absolute(shared)} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t.sharedAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={`NSH Setup: ${t.title}`} />
+    <meta name="twitter:description" content={t.description} />
+    <meta name="twitter:image" content={absolute(shared)} />
+    <meta name="twitter:image:alt" content={t.sharedAlt} />
     <script is:inline>
       let mode;
       try { mode = localStorage.getItem('nsh-setup-mode'); } catch {}
@@ -86,8 +100,8 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88
           <span class="systems">{t.systems}</span>
         </div>
         <div class="windows">
-          <Image src={componentsDark} alt={`${t.componentsAlt} (${t.dark})`} loading="eager" {...picture} />
-          <Image src={welcomeLight} alt={t.welcomeAlt} loading="eager" {...picture} />
+          <Image src={components} alt={t.componentsAlt} loading="eager" {...picture} />
+          <Image src={welcome} alt={t.welcomeAlt} loading="eager" {...picture} />
         </div>
       </div>
 
@@ -110,7 +124,10 @@ const picture = { widths: [480, 800, 1192], sizes: '(min-width: 760px) 660px, 88
           <h2 id="wizard-title">{t.wizardTitle}</h2>
           <p><Text text={t.wizardBody} /></p>
         </div>
-        <Image class="window" src={componentsLight} alt={`${t.componentsAlt} (${t.light})`} {...picture} />
+        <div class="pages">
+          <Image class="window" src={folder} alt={t.folderAlt} {...picture} />
+          <Image class="window" src={installing} alt={t.installingAlt} {...picture} />
+        </div>
       </section>
 
       <Theme {language} />

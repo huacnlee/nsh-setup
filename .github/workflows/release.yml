@@ -94,6 +94,12 @@ jobs:
           rustc +nightly-2026-12-16 --edition 2024 --crate-type cdylib --target i686-pc-windows-msvc -C panic=abort -o $library tests/installer/abi.rs
           tests/installer/smoke.ps1 -Compiler out/nsh-setup/ISCC.exe -Output "$env:RUNNER_TEMP\smoke\x86" -Architecture x86 -Library $library
 
+      - name: Refuse the computers that a script leaves out
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 10
+        run: tests/installer/architectures.ps1 -Compiler out/nsh-setup/ISCC.exe -Output "$env:RUNNER_TEMP\smoke\architectures"
+
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -112,6 +118,28 @@ jobs:
           name: nsh-setup-windows-x86_64
           path: dist
           if-no-files-found: error
+
+  # Windows on Arm runs the same installers, and answers differently when they ask which programs it can run.
+  arm:
+    needs: windows
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: nsh-setup-windows-x86_64
+          path: dist
+      - name: Refuse the computers that a script leaves out
+        shell: pwsh
+        run: |
+          Expand-Archive dist/nsh-setup-windows-x86_64.zip out
+          tests/installer/architectures.ps1 -Compiler out/nsh-setup/ISCC.exe -Output "$env:RUNNER_TEMP\architectures"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: architectures-arm
+          path: ${{ runner.temp }}/architectures/*.log
 
   compiler:
     needs: windows
@@ -163,7 +191,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [windows, compiler]
+    needs: [windows, arm, compiler]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:

@@ -49,8 +49,9 @@ use windows_sys::{
                 IMAGE_FILE_MACHINE_ARMNT, IMAGE_FILE_MACHINE_I386, OSVERSIONINFOEXW,
             },
             Threading::{
-                GetCurrentProcess, GetProcessMitigationPolicy, OpenProcessToken,
-                ProcessRedirectionTrustPolicy, SetProcessMitigationPolicy,
+                GetCurrentProcess, GetProcessMitigationPolicy, MACHINE_ATTRIBUTES,
+                OpenProcessToken, ProcessRedirectionTrustPolicy, SetProcessMitigationPolicy,
+                UserEnabled,
             },
             Time::{FileTimeToSystemTime, SystemTimeToFileTime},
             WindowsProgramming::{GetComputerNameW, GetUserNameW},
@@ -433,6 +434,11 @@ impl Machine {
             Architecture::X86,
             runs_guest(IMAGE_FILE_MACHINE_I386) || files::file_exists(&library),
         );
+        // Windows 11 on Arm runs x64 programs, but not as guests of WOW64, so `runs_guest` denies them.
+        add(
+            Architecture::X64,
+            runs_in_user_mode(IMAGE_FILE_MACHINE_AMD64),
+        );
         supported.sort_by_key(|&architecture| architecture as u8);
         Self {
             processor,
@@ -487,6 +493,18 @@ fn runs_guest(machine: IMAGE_FILE_MACHINE) -> bool {
     unsafe {
         kernel_function::<Function>(c"IsWow64GuestMachineSupported")
             .is_some_and(|function| function(machine, &raw mut supported) == 0 && supported != 0)
+    }
+}
+
+/// Whether Windows 11 runs programs for a processor, natively or not. Older versions do not have the function.
+fn runs_in_user_mode(machine: IMAGE_FILE_MACHINE) -> bool {
+    type Function = unsafe extern "system" fn(u16, *mut MACHINE_ATTRIBUTES) -> i32;
+    let mut attributes = 0;
+    // SAFETY: the type is that of the function, which only writes the answer.
+    unsafe {
+        kernel_function::<Function>(c"GetMachineTypeAttributes").is_some_and(|function| {
+            function(machine, &raw mut attributes) == 0 && attributes & UserEnabled != 0
+        })
     }
 }
 

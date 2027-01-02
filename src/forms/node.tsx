@@ -39,7 +39,7 @@ import { fieldLetters, listKeys, mouse } from "./events";
 export interface FormContext {
   nodes: () => ViewNode[];
   /** Knows the views that can get the keyboard. */
-  refs: Map<number, ViewRef>;
+  refs: Map<number, Pick<ViewRef, "focus">>;
   /** Knows the fields, to type into them. */
   fields: Map<number, FieldRef>;
   onFocus: (id: number) => void;
@@ -298,7 +298,7 @@ function Label(props: NodeProps) {
 function Content(props: NodeProps) {
   const id = untracked(() => props.node.id);
   const focus = {
-    ref: (ref: ViewRef) => {
+    ref: (ref: Pick<ViewRef, "focus">) => {
       props.form.refs.set(id, ref);
     },
     onFocus: () => props.form.onFocus(id),
@@ -418,15 +418,19 @@ function Content(props: NodeProps) {
     case "folders":
       return (
         <FolderTree
+          {...focus}
           testID={props.node.name}
           rows={props.node.rows}
           index={props.node.index ?? null}
+          renamed={props.node.renamed ?? null}
           label={labelOf(props)}
           disabled={!props.node.enabled}
           textStyle={textStyle(props.node)}
-          onFocus={focus.onFocus}
           onSelect={(index) => Installer.select(id, index)}
           onExpand={(index, isOpen) => Installer.expand(id, index, isOpen)}
+          onRename={(index, name) =>
+            name === null ? Installer.editFolder(id, index, false) : Installer.rename(id, index, name)
+          }
         />
       );
     case "progress":

@@ -1,5 +1,8 @@
-import { effect, Scroll, signal, Text, type KeyEvent, View, type JSX, type TextStyle, untracked, type ViewRef } from "nsh";
-import { Tree as BaseTree, type TreeItem } from "nsh/base";
+import {
+  computed, effect, keymap, Scroll, signal, Text, type KeyEvent, View, type JSX, type TextStyle, untracked, type ViewRef,
+} from "nsh";
+import { Tree as BaseTree, type TreeItem, type TreeRef } from "nsh/base";
+import { Input } from "nsh-ui";
 import { baseline, CheckBox, RadioButton, type CheckState } from "./check";
 import { Icon } from "./icon";
 import { fast, focusRing, instant } from "./motion";
@@ -371,10 +374,49 @@ function folders(rows: Row[], parent: number | null): TreeItem[] {
   );
 }
 
+/** The temporary field of a new folder. A click elsewhere accepts the name too. */
+function FolderName(props: {
+  name: string;
+  textStyle?: TextStyle;
+  testID?: string;
+  finish: (name: string | null, focusTree: boolean) => void;
+}) {
+  let name = untracked(() => props.name);
+  let done = false;
+  const finish = (value: string | null, focusTree: boolean) => {
+    if (done) return;
+    done = true;
+    props.finish(value, focusTree);
+  };
+  keymap.bind("escape", () => finish(null, true), { when: "always" });
+  // WORKAROUND(nsh 0.12.0): on Windows autoFocus can select before the initial text is set.
+  return (
+    <Input
+      ref={(field) => queueMicrotask(() => {
+        field.focus();
+        field.setSelection(0, name.length);
+      })}
+      testID={props.testID}
+      accessibilityLabel={props.name}
+      defaultValue={name}
+      autoCorrect={false}
+      autoCapitalize="none"
+      submitBehavior="submit"
+      onChange={(e) => (name = e.value)}
+      onSubmit={(e) => finish(e.value, true)}
+      onBlur={() => finish(name, false)}
+      class="h-full min-h-0 flex-1 px-1 py-0"
+      style={props.textStyle}
+    />
+  );
+}
+
 /** Folders in folders, of which one is selected. */
 export function FolderTree(props: {
   rows: Row[];
   index: number | null;
+  renamed: number | null;
+  ref?: (tree: TreeRef) => void;
   label?: string;
   disabled?: boolean;
   textStyle?: TextStyle;
@@ -382,10 +424,21 @@ export function FolderTree(props: {
   onFocus?: () => void;
   onSelect: (index: number) => void;
   onExpand: (index: number, isOpen: boolean) => void;
+  onRename: (index: number, name: string | null) => void;
 }) {
+  let tree: TreeRef | undefined;
+  const renamed = computed(() => props.renamed);
+  effect(() => {
+    const index = renamed();
+    if (index !== null) queueMicrotask(() => tree?.revealItem(String(index)));
+  });
   const isSelected = (id: string) => id === String(props.index);
   return (
     <BaseTree
+      ref={(ref) => {
+        tree = ref;
+        props.ref?.(ref);
+      }}
       testID={props.testID}
       items={folders(props.rows, null)}
       expanded={props.rows.flatMap((row, index) => (row.isExpanded ? [String(index)] : []))}
@@ -408,9 +461,24 @@ export function FolderTree(props: {
             </If>
           </View>
           <Icon name="folder" size={14} tone={isSelected(entry.id) ? "accent-foreground" : "fg-secondary"} />
-          <Text class={`shrink truncate ${isSelected(entry.id) ? "text-accent-foreground" : "text-foreground"}`} style={props.textStyle}>
-            {entry.label}
-          </Text>
+          <If
+            when={renamed() === Number(entry.id)}
+            else={
+              <Text class={`shrink truncate ${isSelected(entry.id) ? "text-accent-foreground" : "text-foreground"}`} style={props.textStyle}>
+                {entry.label}
+              </Text>
+            }
+          >
+            <FolderName
+              testID={props.testID && `${props.testID}-name`}
+              name={entry.label}
+              textStyle={props.textStyle}
+              finish={(name, focusTree) => {
+                props.onRename(Number(entry.id), name);
+                if (focusTree) tree?.focus();
+              }}
+            />
+          </If>
         </View>
       )}
     />

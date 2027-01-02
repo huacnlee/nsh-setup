@@ -152,6 +152,7 @@ impl Browser {
     pub(crate) fn fill(&self, folders: &mut Folders) {
         folders.items = self.source.roots();
         folders.selected = None;
+        folders.renamed = None;
         if matches!(self.source, Source::StartMenu { .. }) && !folders.items.is_empty() {
             self.open(folders, 0);
         }
@@ -200,6 +201,7 @@ impl Browser {
     /// Selects a directory. `creates` is whether there are folders for the parts that do not exist, too.
     pub(crate) fn go_to(&self, folders: &mut Folders, directory: &str, creates: bool) {
         folders.selected = None;
+        folders.renamed = None;
         let (mut current, rest) = match self.source {
             Source::Drives => {
                 let Some((root, rest)) = directory.split_at_checked(3) else {
@@ -264,6 +266,22 @@ impl Browser {
         let index = Self::add_new(folders, parent, &own);
         folders.selected = Some(index);
         folders.renamed = Some(index);
+    }
+
+    /// A new folder can itself contain new folders. Their parents always come first.
+    pub(crate) fn rename(folders: &mut Folders, index: usize, name: String) {
+        let Some(folder) = folders.items.get_mut(index).filter(|folder| folder.is_new) else {
+            return;
+        };
+        folder.name = name;
+        for i in index..folders.items.len() {
+            let folder = &folders.items[i];
+            if folder.is_new
+                && let Some(parent) = folder.parent
+            {
+                folders.items[i].path = path::combine(&folders.items[parent].path, &folder.name);
+            }
+        }
     }
 }
 
@@ -363,10 +381,6 @@ impl App {
                 }
             }
             Input::Rename(id, index, name) if *id == browser.tree => {
-                let folders = browser.folders(forms);
-                if folders.renamed.take() != Some(*index) {
-                    return;
-                }
                 let name = iss::text::trim(name);
                 let is_bad = name.contains(|letter| BAD_CHARACTERS.contains(letter));
                 if is_bad || name.is_empty() || path::has_invalid_characters(name, false) {
@@ -382,9 +396,7 @@ impl App {
                     error_box(forms, &messages, &text, right_to_left);
                     return;
                 }
-                let folder = &mut folders.items[*index];
-                folder.path = path::combine(path::dir(&folder.path), name);
-                name.clone_into(&mut folder.name);
+                Browser::rename(browser.folders(forms), *index, name.to_owned());
                 update(forms, true);
             }
             Input::Click(id) if *id == form.new_folder_button => {
@@ -555,5 +567,93 @@ impl App {
             matches!(result, modal_result::YES | modal_result::YES_TO_ALL),
             matches!(result, modal_result::YES_TO_ALL | modal_result::NO_TO_ALL),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use setup_forms::Tree;
+
+    use super::*;
+    use crate::{forms::Screen, system::System};
+
+    #[test]
+    fn renaming_a_new_folder_updates_its_children() {
+        let mut folders = Folders::default();
+        folders.items.push(Folder {
+            path: r"C:\".into(),
+            ..Folder::default()
+        });
+        let parent = Browser::add_new(&mut folders, 0, "Old");
+        let child = Browser::add_new(&mut folders, parent, "Child");
+        folders.selected = Some(child);
+        Browser::rename(&mut folders, parent, "New".into());
+        assert_eq!(folders.directory(), r"C:\New\Child");
+    }
+
+    #[test]
+    fn only_the_new_folder_can_be_renamed_and_an_invalid_name_can_be_corrected() {
+        #[derive(Default)]
+        struct Dialog {
+            tree: Tree,
+            step: usize,
+            rejected: bool,
+        }
+
+        impl Screen for Dialog {
+            fn show(&mut self, tree: &Tree, _: i32, _: bool) {
+                self.tree.clone_from(tree);
+            }
+
+            fn set_image(&mut self, _: u32, _: &[u8]) {}
+
+            fn answer(&mut self, _: &Question<'_>) -> Option<(Answer, bool)> {
+                self.rejected = true;
+                Some((Answer::OK, false))
+            }
+
+            fn wait(&mut self, _: Option<Duration>) -> Option<Input> {
+                let find = |name| self.tree.find(self.tree.forms()[0], name).unwrap();
+                let id = find("FolderTreeView");
+                let Data::Folders(folders) = &self.tree[id].data else {
+                    unreachable!()
+                };
+                let index = folders.selected.unwrap();
+                self.step += 1;
+                Some(match self.step {
+                    1 => Input::EditFolder(id, index, true),
+                    2 => {
+                        assert_eq!(folders.renamed, None);
+                        Input::Click(find("NewFolderButton"))
+                    }
+                    3 => Input::Rename(id, index + 1, "Stale".into()),
+                    4 => Input::Rename(id, index, "bad?".into()),
+                    5 => {
+                        assert!(self.rejected);
+                        assert_eq!(folders.renamed, None);
+                        assert_eq!(self.tree[find("PathEdit")].text, "Default");
+                        Input::EditFolder(id, index, true)
+                    }
+                    6 => Input::Rename(id, index, "  Tools  ".into()),
+                    7 => Input::Click(find("OKButton")),
+                    _ => unreachable!(),
+                })
+            }
+        }
+
+        let ui = SharedForms::new(Some(Box::new(Dialog::default())));
+        let mut app = App::new(System::detect().unwrap(), ui);
+        let chosen = app.browse(Browse {
+            appends: false,
+            new_name: "Default",
+            path: "",
+            source: Source::StartMenu {
+                roots: vec![app.self_exe.clone()],
+                startups: Vec::new(),
+            },
+        });
+        assert_eq!(chosen.as_deref(), Some("Tools"));
     }
 }

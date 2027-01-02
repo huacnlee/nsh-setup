@@ -27,6 +27,8 @@ pub enum Input {
     Toggle(Id, usize),
     /// A folder was opened or closed.
     Expand(Id, usize, bool),
+    /// Editing a folder name was started or canceled.
+    EditFolder(Id, usize, bool),
     /// A folder got a name.
     Rename(Id, usize, String),
     /// A link in a label was pressed.
@@ -113,6 +115,7 @@ impl Input {
             | Self::SelectMany(id, _)
             | Self::Toggle(id, _)
             | Self::Expand(id, ..)
+            | Self::EditFolder(id, ..)
             | Self::Rename(id, ..)
             | Self::Link(id, _)
             | Self::Selection(id, ..)
@@ -255,6 +258,26 @@ impl Tree {
                 }
                 _ => return false,
             },
+            Input::EditFolder(_, index, true) => match &mut self[id].data {
+                Data::Folders(folders)
+                    if folders.selected == Some(*index)
+                        && folders
+                            .items
+                            .get(*index)
+                            .is_some_and(|folder| folder.is_new) =>
+                {
+                    folders.renamed = Some(*index);
+                }
+                _ => return false,
+            },
+            Input::EditFolder(_, index, false) | Input::Rename(_, index, _) => {
+                match &mut self[id].data {
+                    Data::Folders(folders) if folders.renamed == Some(*index) => {
+                        folders.renamed = None;
+                    }
+                    _ => return false,
+                }
+            }
             Input::SelectMany(_, indexes) => {
                 if let Data::List(list) = &mut self[id].data {
                     list.selected.clone_from(indexes);

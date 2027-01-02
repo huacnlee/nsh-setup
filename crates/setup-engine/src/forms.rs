@@ -469,6 +469,10 @@ impl Forms {
             Some((_, _, true)) => false,
             _ => self.tree.apply(&input),
         };
+        if counts && matches!(input, Input::EditFolder(..) | Input::Rename(..)) {
+            // Show or remove the editor even when a script refuses the new name.
+            self.is_changed = true;
+        }
         if let Some((id, start, _)) = place {
             self.tree.restore_edit(id, start);
             self.show();

@@ -346,6 +346,15 @@ impl Installer {
         send(Input::Expand(setup_forms::Id(id), index as usize, is_open));
     }
 
+    /// The user started or canceled editing a folder name.
+    pub fn edit_folder(id: u32, index: u32, editing: bool) {
+        send(Input::EditFolder(
+            setup_forms::Id(id),
+            index as usize,
+            editing,
+        ));
+    }
+
     /// The user gave a folder a name.
     pub fn rename(id: u32, index: u32, name: String) {
         send(Input::Rename(setup_forms::Id(id), index as usize, name));

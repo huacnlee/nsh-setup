@@ -20,7 +20,7 @@ use crate::{
     app::{Cx, RETRY_IGNORE_CANCEL},
     files::{Tree, remove},
     path,
-    uninstall_log::{DirFlags, Kind, LogFlags, RunFlags, UninstallLog, encode_name, registry_key},
+    uninstall_log::{DirFlags, Kind, LogFlags, RunFlags, UninstallLog, name_fits, registry_key},
 };
 
 mod dirs;
@@ -449,7 +449,7 @@ impl Installation<'_, '_> {
                 .cx
                 .internal_error("Failed to get a non empty installation \"AppId\""));
         }
-        if encode_name(&app_id).len() + 1 > 128 {
+        if !name_fits(&app_id) {
             return Err(self
                 .cx
                 .internal_error("\"AppId\" cannot exceed 128 bytes (encoded)"));

@@ -227,6 +227,12 @@ pub fn encode_name(name: &str) -> Vec<u8> {
     out
 }
 
+/// Whether the entire name fits in its field in the header.
+#[cfg(any(windows, test))]
+pub(crate) fn name_fits(name: &str) -> bool {
+    encode_name(name).len() <= NAME_SIZE
+}
+
 fn decode_name(field: &[u8]) -> String {
     let end = field
         .iter()
@@ -619,6 +625,18 @@ mod tests {
             data: b"\x02ab\xfd\x01\0c\xfe\xfe\xff\xff\xffd\0\xffrest".to_vec(),
         };
         assert_eq!(record.texts::<4>(), ["ab", "c", "d", ""]);
+    }
+
+    #[test]
+    fn app_id_fits_up_to_the_last_byte_of_its_field() {
+        let mut header = Header([0; HEADER_SIZE]);
+        for id in ["a".repeat(126), "a".repeat(127), "中".repeat(42)] {
+            assert!(name_fits(&id));
+            header.set_name(APP_ID, &id);
+            assert_eq!(header.name(APP_ID), id);
+        }
+        assert!(!name_fits(&"a".repeat(128)));
+        assert!(!name_fits(&format!("{}a", "中".repeat(42))));
     }
 
     #[test]

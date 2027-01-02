@@ -48,5 +48,8 @@ fn main() {
         // Windows copies the program into memory first, so that the disk it is on may be changed.
         println!("cargo::rustc-link-arg-bins=/SWAPRUN:CD");
         println!("cargo::rustc-link-arg-bins=/SWAPRUN:NET");
+        // Windows looks for the libraries that the program is linked with in its own directory only, as with
+        // LOAD_LIBRARY_SEARCH_SYSTEM32, and not beside the installer.
+        println!("cargo::rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
     }
 }

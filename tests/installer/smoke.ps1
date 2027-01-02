@@ -47,14 +47,45 @@ function Assert-Installed {
     Assert ((Get-ItemProperty $entry).DisplayName -like 'Smoke Test*') 'Windows lists the app'
 }
 
-function Uninstall {
-    $log = "$Output\uninstall.log"
+function Uninstall([string] $log = "$Output\uninstall.log") {
     Wait-Program (Start-Program "$app\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES') $log) 'the uninstaller' $log
     # A copy of the uninstaller removes the last files after the first one has ended.
     for ($i = 0; $i -lt 50 -and (Test-Path $app); $i++) { Start-Sleep -Milliseconds 200 }
     Assert (-not (Test-Path $app)) 'the directory is gone'
     Assert (-not (Test-Path $key)) 'the registry key is gone'
     Assert (-not (Test-Path $entry)) 'Windows does not list the app'
+}
+
+function Test-Upgrade {
+    $Output = (Resolve-Path -LiteralPath $Output).Path
+    $id = "nsh-setup-upgrade-$(New-Guid)"
+    $app = "$Output\$id"
+    $key = "HKCU:\Software\$id"
+    $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+    $entry = "$uninstall\${id}_is1"
+    foreach ($version in 1, 2) {
+        $payload = "$Output\upgrade-$version.txt"
+        Set-Content -LiteralPath $payload -Value $version
+        $defines = @("/DArchitecture=$Architecture", "/DId=$id", "/DVersion=$version", "/DPayload=$payload")
+        & $Compiler /Q "/O$Output" @defines "$PSScriptRoot\upgrade.iss"
+        Assert ($LASTEXITCODE -eq 0) "version $version compiles"
+
+        $parameters = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+        # The upgrade must pick up both choices from the previous installation.
+        if ($version -eq 1) { $parameters += @("/DIR=`"$app`"", '/TASKS=extra') }
+        $log = "$Output\upgrade-$version.log"
+        Wait-Program (Start-Program "$Output\upgrade-$version.exe" $parameters $log) "version $version" $log
+        Assert ((Get-Content "$app\current.txt") -eq $version) "the file is at version $version in the chosen directory"
+        Assert (Test-Path "$app\extra-$version.iss") "the task ran for version $version"
+        Assert ((Get-ItemProperty $key).Version -eq $version) "the registry value is at version $version"
+        Assert ((Get-ItemProperty $entry).DisplayVersion -eq "$version.0") "Windows lists version $version"
+    }
+    Assert (@(Get-Item "$uninstall\$id*").Count -eq 1) 'Windows lists the app only once'
+    Assert (@(Get-ChildItem "$app\unins*.exe").Count -eq 1) 'there is only one uninstaller'
+    Assert (@(Get-ChildItem "$app\unins*.dat").Count -eq 1) 'there is only one uninstall log'
+    Assert (Test-Path "$app\extra-1.iss") 'the uninstaller still has a file from the first version to remove'
+    Uninstall "$Output\upgrade-uninstall.log"
+    Assert (((Get-Content "$Output\$id.txt") -join ',') -eq '2') 'only the last command with the same RunOnceId ran'
 }
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -114,6 +145,9 @@ foreach ($case in @(
     }
     Assert (-not (Test-Path $stopped)) "${what}: the directory is gone"
 }
+
+Write-Host '== in-place upgrade'
+Test-Upgrade
 
 Write-Host '== Test-Setup.ps1, as authors use it'
 & (Join-Path (Split-Path -Parent $Compiler) 'Test-Setup.ps1') $setup -Log "$Output\test-setup.log"

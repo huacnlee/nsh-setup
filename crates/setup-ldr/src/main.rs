@@ -17,6 +17,7 @@ mod system;
 
 #[cfg(windows)]
 fn main() {
+    system::find_libraries_in_system_only();
     std::process::exit(loader::run());
 }
 

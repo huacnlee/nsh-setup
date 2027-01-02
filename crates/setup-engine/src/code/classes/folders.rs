@@ -87,10 +87,6 @@ impl Cx<'_> {
 
     /// Gives a new folder the name that the user typed, unless the script refuses it.
     pub(crate) fn rename_folder(&mut self, tree: Id, index: usize, name: &str) -> Result<()> {
-        let was_asked = self.with_folders(tree, |_, folders| folders.renamed.take());
-        if was_asked.flatten() != Some(index) {
-            return Ok(());
-        }
         let mut name = name.to_owned();
         let proc = self.handler(tree, "onrename");
         if proc != ProcRef::Nil {
@@ -102,12 +98,7 @@ impl Cx<'_> {
             }
             name = arguments[1].as_string().unwrap_or(name);
         }
-        self.with_folders(tree, |_, folders| {
-            if let Some(folder) = folders.items.get_mut(index) {
-                folder.path = path::combine(path::dir(&folder.path), &name);
-                folder.name = name;
-            }
-        });
+        self.with_folders(tree, |_, folders| Browser::rename(folders, index, name));
         self.fire(tree, "onchange")
     }
 }

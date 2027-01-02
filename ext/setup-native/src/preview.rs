@@ -86,7 +86,7 @@ fn run(remote: Remote) {
     let form = match window {
         "uninstall" => sample.uninstall(),
         "language" => sample.language(),
-        "folder" => sample.folder(None),
+        "folder" => sample.folder(None).form,
         "disk" => sample.disk(),
         "shared-file" => sample.shared_file(),
         _ => return sample.wizard(),
@@ -130,10 +130,45 @@ impl Sample {
 
     /// Does what each control does by itself.
     fn apply(&mut self, input: &Input) {
-        if let (true, Input::Expand(id, index, is_open)) = (self.tree.apply(input), input) {
-            if let Data::Folders(folders) = &mut self.tree[*id].data {
-                folders.items[*index].is_expanded = *is_open;
+        if !self.tree.apply(input) {
+            return;
+        }
+        if let Input::Expand(id, index, is_open) = input
+            && let Data::Folders(folders) = &mut self.tree[*id].data
+        {
+            folders.items[*index].is_expanded = *is_open;
+        }
+        let add =
+            matches!(input, Input::Click(button) if self.tree[*button].name == "NewFolderButton");
+        if (add || matches!(input, Input::Rename(..)))
+            && let Some(form) = self.tree.form_of(input.control())
+            && let Some(id) = self.tree.find(form, "FolderTreeView")
+            && let Some(path) = self.tree.find(form, "PathEdit")
+            && let Data::Folders(folders) = &mut self.tree[id].data
+        {
+            if add && let Some(parent) = folders.selected {
+                let name = self.texts.text("NewFolderName");
+                folders.items[parent].has_children = true;
+                folders.items[parent].is_expanded = true;
+                folders.selected = Some(folders.items.len());
+                folders.renamed = folders.selected;
+                folders.items.push(Folder {
+                    parent: Some(parent),
+                    path: format!("{}\\{name}", folders.items[parent].path),
+                    name,
+                    is_new: true,
+                    ..Folder::default()
+                });
+            } else if let Input::Rename(_, index, name) = input
+                && let Some(parent) = folders.items[*index].parent
+            {
+                folders.items[*index].name = name.clone();
+                folders.items[*index].path = format!("{}\\{name}", folders.items[parent].path);
+            } else {
+                return;
             }
+            let directory = folders.directory().to_owned();
+            self.tree.set_edit(path, &directory);
         }
     }
 
@@ -168,11 +203,13 @@ impl Sample {
         LanguageForm::new(&mut self.tree, &style, &Approximate, &self.texts, choice).form
     }
 
-    fn folder(&mut self, directory: Option<&str>) -> Id {
+    fn folder(&mut self, directory: Option<&str>) -> FolderForm {
         let style = Style::default();
         let form = FolderForm::new(&mut self.tree, &style, &Approximate, &self.texts, false);
         let directory = directory.unwrap_or(r"C:\Program Files\My Program");
         self.tree.set_edit(form.path_edit, directory);
+        self.tree[form.new_folder_button].is_enabled = true;
+        self.tree[form.ok_button].is_enabled = true;
         if let Data::Folders(folders) = &mut self.tree[form.folder_tree_view].data {
             let add = |parent, name: &str, has_children, is_expanded| Folder {
                 parent,
@@ -191,8 +228,10 @@ impl Sample {
                 add(None, "Data (D:)", true, false),
             ];
             folders.selected = Some(3);
+            folders.items[3].path = directory.to_owned();
         }
-        form.form
+        self.tree.focus(form.folder_tree_view);
+        form
     }
 
     fn disk(&mut self) -> Id {
@@ -480,8 +519,11 @@ impl Sample {
                 Some(Input::Click(id)) if id == form.dir_browse_button => {
                     let directory = self.tree[form.dir_edit].text.clone();
                     let dialog = self.folder(Some(&directory));
-                    self.wait_for_dialog(dialog);
-                    self.tree.remove(dialog);
+                    if self.wait_for_dialog(dialog.form) == modal_result::OK {
+                        let path = self.tree[dialog.path_edit].text.clone();
+                        self.tree.set_edit(form.dir_edit, &path);
+                    }
+                    self.tree.remove(dialog.form);
                 }
                 Some(Input::Click(id)) if id == form.no_icons_check => {
                     let is_off = matches!(self.tree[id].data, Data::Check(Some(true)));

@@ -3,7 +3,8 @@
 import { expect, open, test } from "nsh/test";
 
 test("the wizard goes from page to page", async () => {
-  const app = await open("../App.tsx", { width: 800, height: 600 });
+  // The headless runner places the folder dialog below the wizard.
+  const app = await open("../App.tsx", { width: 800, height: 960 });
   await app.waitFor("Welcome to the My Program Setup Wizard\n");
   await app.press("id:NextButton");
 
@@ -21,6 +22,29 @@ test("the wizard goes from page to page", async () => {
   await app.waitFor("Select a folder in the list below, then click OK.");
   await app.keyboard.press("Escape");
   await app.waitUntil(() => !app.shows("Select a folder in the list below, then click OK."));
+
+  // The new folder gets the keyboard. Enter and Escape go to its name first.
+  await app.press("Browse...");
+  await app.waitFor("id:NewFolderButton");
+  await app.press("id:NewFolderButton");
+  const editor = "id:FolderTreeView-name";
+  await app.waitFor(editor);
+  expect(app.value(editor)).toBe("New Folder");
+  for (const letter of "tools") await app.keyboard.press(letter);
+  expect(app.value(editor)).toBe("tools");
+  await app.keyboard.press("Enter");
+  await app.waitUntil(() => !app.shows(editor));
+  expect(app.shows("tools")).toBe(true);
+  expect(app.value("id:PathEdit")).toBe("D:\\Apps\\tools");
+  await app.keyboard.press("F2");
+  await app.waitFor(editor);
+  await app.type(editor, "Discard");
+  await app.keyboard.press("Escape");
+  await app.waitUntil(() => !app.shows(editor));
+  expect(app.shows("tools")).toBe(true);
+  expect(app.value("id:PathEdit")).toBe("D:\\Apps\\tools");
+  await app.press("id:OKButton");
+  await app.waitUntil(() => app.value("id:DirEdit") === "D:\\Apps\\tools");
   await app.press("id:NextButton");
 
   // Unchecking the only child unchecks its parent.

@@ -1,6 +1,6 @@
 // A window of the installer, with the keys that Windows has for its controls.
 
-import { cleanup, computed, effect, Image, keymap, signal, untracked, View, type ViewRef } from "nsh";
+import { cleanup, computed, effect, Image, keymap, signal, untracked, View } from "nsh";
 import { Window, type WindowRef } from "nsh/desktop";
 import { Installer, type Form, type ViewNode } from "setup-native";
 import { type FieldRef, hasOwnControls, isListOpen, TITLE_BAR_HEIGHT, TitleBar } from "../ui";
@@ -43,7 +43,7 @@ const NEVER_FOCUSED = new Set<ViewNode["kind"]>(["panel", "page", "label", "imag
 /** Binds the keys of a window. */
 function bindKeys(
   form: () => Form,
-  refs: Map<number, ViewRef>,
+  refs: FormContext["refs"],
   fields: Map<number, FieldRef>,
   focused: () => number | null,
   choose: (node: ViewNode) => void,
@@ -54,9 +54,10 @@ function bindKeys(
     if (current && PRESSED_BY_ENTER.has(current.kind)) press(current);
     else press(find((node) => node.isDefault));
   };
-  // An open list needs these keys for itself.
+  // An open list and a folder name being edited need these keys for themselves.
+  const renaming = computed(() => find((node) => node.id === focused())?.renamed != null);
   effect(() => {
-    if (isListOpen()) return;
+    if (isListOpen() || renaming()) return;
     keymap.bind("enter", submit, { overFocused: true });
     // The system would press the control with the keyboard, such as a box, which only the space bar does here.
     keymap.bind("enter", submit, { forFocus: true });
@@ -129,6 +130,13 @@ function bindKeys(
   };
   const current = computed(() => find((node) => node.id === focused())?.kind);
   effect(() => {
+    if (current() !== "folders" || renaming()) return;
+    keymap.bind("f2", () => {
+      const tree = find((node) => node.id === focused());
+      if (tree?.index != null) Installer.editFolder(tree.id, tree.index, true);
+    });
+  });
+  effect(() => {
     if (LEAVES_ARROWS.has(current() ?? "panel")) {
       const [back, on] = [() => moveOn(-1), () => moveOn(1)];
       keymap.bind({ up: back, left: back, down: on, right: on });
@@ -145,7 +153,7 @@ function bindKeys(
 }
 
 function Content(props: { form: Form; isMaximized: boolean }) {
-  const refs = new Map<number, ViewRef>();
+  const refs: FormContext["refs"] = new Map();
   const fields = new Map<number, FieldRef>();
   const focused = signal<number | null>(null);
   // The Tab key passes by a radio button beside a checked one, which so cannot have the keyboard until it is chosen.

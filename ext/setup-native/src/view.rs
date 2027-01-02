@@ -266,6 +266,8 @@ pub struct ViewNode {
     pub rows: Vec<RowView>,
     /// The selected row.
     pub index: Option<u32>,
+    /// The folder whose name is being edited.
+    pub renamed: Option<u32>,
     /// The selected rows, where that can be more than one.
     pub selected: Option<Vec<u32>>,
     /// Whether the rows of a tree are joined by lines.
@@ -618,6 +620,7 @@ impl ViewNode {
             revision: 0,
             rows: Vec::new(),
             index: None,
+            renamed: None,
             selected: None,
             shows_lines: false,
             // Notebooks and pages have none, as they only hold the controls of the wizard.
@@ -781,6 +784,10 @@ impl ViewNode {
                     });
                 }
                 self.index = index(folders.selected);
+                // A script may have disabled the tree or its parent in OnChange.
+                if self.enabled {
+                    self.renamed = index(folders.renamed);
+                }
             }
             _ => {}
         }

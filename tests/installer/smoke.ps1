@@ -78,6 +78,43 @@ Wait-Program (Start-Program $setup @('/VERYSILENT', '/SUPPRESSMSGBOXES') $log) '
 Assert-Installed
 Uninstall
 
+Write-Host '== a script that stops the installation'
+& $Compiler /Q "/DArchitecture=$Architecture" "/O$Output" "$PSScriptRoot\cancel.iss"
+Assert ($LASTEXITCODE -eq 0) 'the script that stops compiles'
+$stopped = "$env:LOCALAPPDATA\Programs\Cancel Test"
+# Whether anything is left, and the exit codes, are those of the original, which ignores Close without a window.
+foreach ($case in @(
+        @('/SILENT', 'before close', 5),
+        @('/SILENT', 'after close', 5),
+        @('/SILENT', 'after constant', 5),
+        @('/VERYSILENT', 'after constant', 5),
+        @('/SILENT', 'before abort', 0),
+        @('/SILENT', 'after abort', 0),
+        @('/VERYSILENT', 'after close', 0))) {
+    $silent, $mode, $expected = $case
+    $what = "$silent, $mode"
+    $log = "$Output\cancel $($silent.Trim('/')) $mode.log"
+    $process = Start-Program "$Output\cancel-setup.exe" @($silent, '/SUPPRESSMSGBOXES', "/Mode=`"$mode`"") $log
+    $ended = $process.WaitForExit(60000)
+    if (-not $ended) { taskkill /T /F /PID $process.Id | Out-Null }
+    if (-not $ended -or $process.ExitCode -ne $expected) { Get-Content $log | Write-Host }
+    Assert $ended "${what}: Setup ends"
+    Assert ($process.ExitCode -eq $expected) "${what}: Setup returns $expected, and not $($process.ExitCode)"
+    $isThere = @(
+        "$stopped\cancel.iss"
+        "$([Environment]::GetFolderPath('Programs'))\Cancel Test\Cancel Test.lnk"
+        'HKCU:\Software\nsh-setup-cancel'
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\nsh-setup-cancel_is1'
+    ) | ForEach-Object { Test-Path $_ }
+    Assert ($isThere -notcontains ($expected -ne 0)) "${what}: file, shortcut, registry key and uninstaller are there: $isThere"
+    if ($expected -eq 0) {
+        $log = "$Output\cancel-uninstall.log"
+        Wait-Program (Start-Program "$stopped\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES') $log) 'the uninstaller' $log
+        for ($i = 0; $i -lt 50 -and (Test-Path $stopped); $i++) { Start-Sleep -Milliseconds 200 }
+    }
+    Assert (-not (Test-Path $stopped)) "${what}: the directory is gone"
+}
+
 Write-Host '== Test-Setup.ps1, as authors use it'
 & (Join-Path (Split-Path -Parent $Compiler) 'Test-Setup.ps1') $setup -Log "$Output\test-setup.log"
 Assert (Test-Path "$app\smoke.iss") 'the file is there'

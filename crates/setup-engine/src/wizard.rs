@@ -1655,8 +1655,27 @@ impl Cx<'_> {
         self.message_box(&text, title, BoxKind::Information, Buttons::OK, None);
     }
 
-    /// Does what the Cancel button does before the installation.
+    /// Whether a user could click the Cancel button. Nobody can in a very silent installation, which has no window, and
+    /// while a form of the script is modal.
+    fn can_click_cancel(&self) -> bool {
+        let forms = self.ui.get();
+        forms.modals.is_empty()
+            && forms.wizard.as_ref().is_some_and(|form| {
+                forms.tree[form.form].is_visible && forms.tree.can_focus(form.cancel_button)
+            })
+    }
+
+    /// Does what the Cancel button does. While files are installed, `process_events` stops the installation then.
     pub fn cancel(&mut self) -> Result<()> {
+        if self.wizard.step == Step::Install {
+            if self.can_click_cancel()
+                && self.can_cancel_installation()
+                && self.confirm_cancel(true)?
+            {
+                self.cancelled = true;
+            }
+            return Ok(());
+        }
         if self.wizard.step != Step::PreInstall || !self.wizard.cancel_button.is_enabled {
             return Ok(());
         }

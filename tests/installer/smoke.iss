@@ -30,6 +30,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
 Source: "smoke.iss"; DestDir: "{app}"; Components: main
+Source: "smoke.iss"; DestDir: "{app}"; DestName: "edited.iss"; Components: main; AfterInstall: EditCopy
+Source: "smoke.iss"; DestDir: "{app}"; DestName: "copy.iss"; Components: main
 Source: "smoke.ps1"; DestDir: "{app}\extra"; Components: extra
 
 [Icons]
@@ -49,6 +51,11 @@ function IsWindowVisible(Wnd: HWND): BOOL; external 'IsWindowVisible@user32.dll 
 var
   Page: TInputQueryWizardPage;
   Window: HWND;
+
+procedure EditCopy;
+begin
+  SaveStringToFile(ExpandConstant('{app}\edited.iss'), 'edited', False);
+end;
 
 procedure InitializeWizard;
 begin

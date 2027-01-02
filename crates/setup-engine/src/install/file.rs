@@ -61,6 +61,8 @@ struct Attempt {
     dest: String,
     /// The new file under another name, while it has not its own yet.
     temp: String,
+    /// Only a file extracted from the installer can be the source of later copies.
+    extracted: Option<usize>,
     deletes_temp: bool,
     counted: bool,
     /// The message of what was being done.
@@ -306,7 +308,7 @@ impl Cx<'_> {
 
 impl Installation<'_, '_> {
     /// Remembers where a packed file is, unless the place now has another one.
-    fn set_installed(&mut self, source: Source<'_>, path: &str) {
+    fn set_installed(&mut self, extracted: Option<usize>, path: &str) {
         for installed in &mut self.installed {
             if installed
                 .as_ref()
@@ -315,7 +317,7 @@ impl Installation<'_, '_> {
                 *installed = None;
             }
         }
-        if let Source::Packed(index) = source {
+        if let Some(index) = extracted {
             self.installed[index] = Some(path.to_owned());
         }
     }
@@ -638,6 +640,7 @@ impl Installation<'_, '_> {
                         self.cx.copy_file(&path, &mut to, None, size)
                     }
                     None => {
+                        attempt.extracted = Some(index);
                         let verify = !file.options.contains(FileOptions::DONT_VERIFY_CHECKSUM);
                         self.cx
                             .extract(location, &mut to, verify, &mut |cx, written| {
@@ -846,7 +849,7 @@ impl Installation<'_, '_> {
         if installs {
             self.cx.log("Installing the file.");
             self.write_temp(file, source, time, size, attempt)?;
-            self.put_in_place(file, source, exists, existed, attempt)?;
+            self.put_in_place(file, exists, existed, attempt)?;
             if !file.install_font_name.is_empty() {
                 attempt.operation = None;
                 font_file = self.short_font_file(&attempt.dest);
@@ -890,7 +893,6 @@ impl Installation<'_, '_> {
     fn put_in_place(
         &mut self,
         file: &File,
-        source: Source<'_>,
         exists: bool,
         existed: bool,
         attempt: &mut Attempt,
@@ -937,7 +939,7 @@ impl Installation<'_, '_> {
         if is_uninstaller {
             // The texts were added to it, so it is no copy of anything.
         } else {
-            self.set_installed(source, &place);
+            self.set_installed(attempt.extracted, &place);
         }
         files::add_attributes(&place, file.attribs);
         Ok(())

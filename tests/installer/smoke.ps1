@@ -39,6 +39,8 @@ function Wait-Program($process, [string] $what, [string] $log) {
 
 function Assert-Installed {
     Assert (Test-Path "$app\smoke.iss") 'the file is there'
+    Assert ((Get-Content -Raw "$app\edited.iss") -eq 'edited') 'AfterInstall changed the second copy'
+    Assert ((Get-FileHash "$app\copy.iss").Hash -eq (Get-FileHash "$app\smoke.iss").Hash) 'the third copy matches the first'
     Assert (Test-Path "$app\extra\smoke.ps1") 'the file of the component is there'
     Assert ((Get-Content "$app\name.txt") -eq 'Nobody') '[Code] wrote its file'
     Assert ((Get-Content "$app\user.txt") -eq $app) 'a program ran as the original user'
